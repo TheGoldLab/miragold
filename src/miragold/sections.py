@@ -63,6 +63,8 @@ STANDARD: dict[str, tuple[str, ...]] = {
         "Appendix", "Appendices", "Supplementary Information",
         "Supplementary Material", "Supplementary Materials",
         "Supporting Information", "Supplemental Information",
+        "Supplementary Figures", "Supplemental Figures",
+        "Supplemental Material", "Supplemental Materials",
     ),
     "Other": (
         "Acknowledgements", "Acknowledgments", "References", "Bibliography",

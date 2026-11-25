@@ -201,7 +201,10 @@ it; `miragold check` fails if a gap names a claim not in the record.
 
 Some journals print part of the paper in a separate PDF: often the figure
 supplements' legends, which the paper's PDF gives only as titles. Name that
-file as the manuscript's `supplement`, and its text is searched too.
+file as the manuscript's `supplement`, and its text is searched too. A
+manuscript that prints those legends at its end instead, under a heading
+such as "Supplemental Figures" and each labeled in full ("Figure 2–figure
+supplement 1:"), needs nothing more: each legend is a section of its own.
 
 ### Code on OSF
 

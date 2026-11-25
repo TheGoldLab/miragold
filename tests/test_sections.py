@@ -174,6 +174,7 @@ def test_standard_kinds_cover_common_variants():
     assert standard_kind("STAR★METHODS") == "Methods"
     assert standard_kind("IV. RESULTS AND DISCUSSION") == "Results"
     assert standard_kind("Appendix B") == "Appendices"
+    assert standard_kind("Supplemental Figures") == "Appendices"
     assert standard_kind("Acknowledgments") == "Other"
     assert standard_kind("Subjects learn") is None
 

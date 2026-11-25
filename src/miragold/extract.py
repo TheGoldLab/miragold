@@ -615,6 +615,11 @@ LEGEND = re.compile(r"^(Figure|Fig\.|Table)\s+(\d+)\s*[.:|](?!\s*[a-z]{3,}\b)\s*
 """A legend's label; not if a sentence goes on after it (``Figure 2. shows``)."""
 SUPPLEMENT = re.compile(r"^Figure supplement\s+(\d+)\s*[.:|]\s*")
 """A figure supplement's title, listed under the figure's legend."""
+SUPPLEMENT_LEGEND = re.compile(
+    r"^Figure\s+(\d+)\s*[–—-]\s*figure\s+supplement\s+(\d+)\s*[.:|](?!\s*[a-z]{3,}\b)\s*"
+)
+"""A figure supplement's own legend label (``"Figure 2–figure supplement 1:"``),
+as in a manuscript that prints those legends after the references."""
 ONLINE = re.compile(r"^The online version of this article\b")
 """The note before that list, which says where the supplements are."""
 CONTINUED = re.compile(
@@ -850,10 +855,12 @@ class Layout:
         reach = (self.indent or 0) + ALIGNED
         return any(s - HANGS < x <= s + reach for s in self.starts)
 
-    def heading(self, line: Line) -> bool:
+    def heading(self, line: Line, continued: bool = False) -> bool:
         """Whether a line of body-sized text is a heading below the
         outline's levels: all in another font than the body's, at a
-        column's edge, short, and not ending a sentence."""
+        column's edge, short, and not ending a sentence. A ``continued``
+        heading's second line may start in lower case."""
+        text = line.text[:1].upper() + line.text[1:] if continued else line.text
         return bool(
             self.font
             and line.font != self.font
@@ -861,7 +868,7 @@ class Layout:
             and self.at_edge(line.x)
             and len(line.text) < HEADING * self.full
             and not ENDS_SENTENCE.search(line.text)
-            and WORDS.match(line.text)
+            and WORDS.match(text)
         )
 
     def raised(self, line: Line) -> bool:
@@ -875,24 +882,27 @@ class Layout:
             and WORDS.match(line.text)
         )
 
-    def run_in(self, line: Line, before: str = "") -> str:
+    def run_in(self, line: Line, before: str = "", continued: bool = False) -> str:
         """A heading run in at the start of a paragraph's first line: a few
         words in another font than the body's, ending in a full stop or
         colon, which may be in the body's font, and followed by the start of
         a sentence (``""`` if there is none); or ending in a dash, run
         straight into the sentence. ``before`` is the heading's first line,
-        if it started on the line above."""
+        if it started on the line above. A ``continued`` heading was already
+        found on the line above (:meth:`heading`): its last words here may
+        be any number, and may end in a bracket (``"(Figure 2)."``)."""
         lead = line.lead
         stop = re.match(r" ?[.:]", line.text[len(lead) :])
-        if stop and line.text.startswith(lead) and lead[-1:].isalnum():
+        ends = r"[\w)]" if continued else r"\w"
+        if stop and line.text.startswith(lead) and re.match(ends, lead[-1:]):
             lead += stop.group()
         if (
             self.font
             and lead
             and line.lead_font != self.font
             and self.at_edge(line.x)
-            and len(f"{before} {lead}".split()) <= 10
-            and re.search(r"\w ?[.:]$|\w—$", lead)
+            and (continued or len(f"{before} {lead}".split()) <= 10)
+            and re.search(rf"{ends} ?[.:]$|\w—$", lead)
             and WORDS.match(f"{before} {lead}".strip())
             and line.text.startswith(lead)
             and STARTS_SENTENCE.match(line.text[len(lead) :].lstrip() or "A")
@@ -1731,7 +1741,9 @@ def pdf_paragraphs(
     the title, is its first paragraph. A ``"Figure supplement 1."`` line
     under it starts ``"Figure 3—figure supplement 1 legend"``, as in the
     publisher's XML; the note before such a list ("The online version of
-    this article includes…") is left out. A legend that breaks across pages
+    this article includes…") is left out. So does a line labeled in full,
+    ``"Figure 3–figure supplement 1:"``, as in a manuscript that prints the
+    supplements' legends at its end. A legend that breaks across pages
     goes on in the same paragraph on the next page, and the lines that say so
     ("Figure 2 continued on next page") are left out. Lines in other type sizes are left
     out (and counted), and so is text before the first heading only if it
@@ -1747,7 +1759,9 @@ def pdf_paragraphs(
     stop (:meth:`Layout.run_in`), or a short line in larger type, in any
     font (:meth:`Layout.raised`), with body text at a column's edge below
     it, or below its second line; a line on three or more pages (a label in
-    the margin) is not one. It names a section below the outline's,
+    the margin) is not one. A heading's second line, in its font, may start
+    in lower case, and may end run in to the paragraph's first line
+    (``"... (Figure 4A)."``). It names a section below the outline's,
     ``"Results › Accuracy › Experiment 2"``, or, if it names a different
     main section (``"Discussion"``), a major section.
 
@@ -1952,6 +1966,15 @@ def pdf_paragraphs(
                 above["legend"] = previous = line
                 _join(legend, line, p + 1)
                 continue
+            own = SUPPLEMENT_LEGEND.match(text)
+            if own:
+                section = (
+                    f"Figure {own.group(1)}—figure supplement {own.group(2)} legend"
+                )
+                legend = start(section, where, x=line.x, size=line.size, title=True)
+                _join(legend, line, p + 1, text[own.end() :])
+                above["legend"] = previous = line
+                continue
             label = LEGEND.match(text)
             if label:
                 table = label.group(1) == "Table"
@@ -2059,9 +2082,17 @@ def pdf_paragraphs(
             here = style
             if local is not None and abs(line.size - local) <= SAME_SIZE:
                 here = own_style[place.major]
-            if not front and (raised or here.heading(line)):
+            # the line after a heading's line, in the heading's font, can be
+            # its second line even if it starts in lower case
+            continues = not front and minor_line is not None and previous is minor_line
+            if not front and (
+                raised
+                or here.heading(
+                    line, continued=continues and line.font == minor_line.font
+                )
+            ):
                 kind = standard_kind(text)
-                if minor_line is not None and previous is minor_line:
+                if continues:
                     minor += " " + text  # a heading on two lines
                 elif kind and kind != standard_kind(named(where).split(SEPARATOR)[0]):
                     major, major_where, minor = text, where, ""
@@ -2070,6 +2101,10 @@ def pdf_paragraphs(
                 body, minor_line, previous = None, line, line
                 continue
             run_in = here.run_in(line, before) if not front and cut is None else ""
+            if not run_in and continues and minor and cut is None:
+                # a heading's last words, run into its paragraph's first line
+                before = minor
+                run_in = here.run_in(line, before, continued=True)
             if run_in:
                 minor, minor_where = f"{before} {run_in[:-1]}".strip(), where
                 body, text = None, text[len(run_in) :].lstrip()

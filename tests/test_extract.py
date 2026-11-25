@@ -573,6 +573,50 @@ def test_headings_below_the_outline(tmp_path):
     ]
 
 
+def test_headings_whose_second_line_starts_in_lower_case(tmp_path):
+    # a bold heading wraps onto a line starting in lower case; another's
+    # last words, ending in a bracket, run into its paragraph's first line
+    def para(word):
+        return [indented(f"{word} {FULL}")] + [
+            body(f"{word} {k} {FULL}") for k in range(5)
+        ]
+
+    lines = [("Results", 50, 12, 20), *para("One")]
+    lines += [body("**A made-up heading in bold type that wraps onto**")]
+    lines += [body("**a second line of its own**"), *para("Two")]
+    lines += [body("**Another made-up heading in bold (Figure**")]
+    lines += [body(f"**2A).** Three {FULL}")] + [body(f"{FULL} {k}") for k in range(5)]
+    paras, _ = extract.pdf_paragraphs(read_lines(tmp_path, [lines]), ())
+    assert [(p["section"], p["text"].split()[0]) for p in paras] == [
+        ("Results", "One"),
+        (
+            "Results › A made-up heading in bold type that wraps onto a second line of its own",
+            "Two",
+        ),
+        ("Results › Another made-up heading in bold (Figure 2A)", "Three"),
+    ]
+
+
+def test_figure_supplement_legends_after_the_references(tmp_path):
+    # a manuscript that prints its figure supplements' legends at the end,
+    # each labeled in full, under a heading of their own
+    lines = [("Results", 50, 12, 20), indented(f"One {FULL}")]
+    lines += [body(f"Figure 1-figure supplement 1; this line {FULL}")]  # not a label
+    lines += [body("and ends here."), ("References", 50, 12, 20)]
+    lines += [body("Doe J (2020) A made-up reference. Example Letters 1:1.")]
+    lines += [("Supplemental Figures", 50, 12, 20)]
+    lines += [small("Figure 1-figure supplement 1: A made-up title. Panel A shows", 20)]
+    lines += [small("made-up things.")]
+    lines += [small("Figure 1-figure supplement 2: Another title. It shows more.", 20)]
+    paras, _ = extract.pdf_paragraphs(read_lines(tmp_path, [lines]), ())
+    assert [(p["section"], p["text"]) for p in paras][1:] == [
+        ("Figure 1—figure supplement 1 legend", "A made-up title."),
+        ("Figure 1—figure supplement 1 legend", "Panel A shows made-up things."),
+        ("Figure 1—figure supplement 2 legend", "Another title."),
+        ("Figure 1—figure supplement 2 legend", "It shows more."),
+    ]
+
+
 def test_run_in_headings_from_the_outline(tmp_path):
     # the outline lists the headings; each runs into its paragraph's first
     # line, after its own line or on its own, in larger type
