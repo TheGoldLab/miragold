@@ -172,7 +172,7 @@ RELATIONS = {
 RELATION = r"^\s*(?P<rel><=|>=|[<>≤≥~∼≈=])?\s*"
 PRINTED = re.compile(
     RELATION
-    + r"(?P<num>[-−–]?(?:(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?|\.\d+)|[A-Za-z]+)"
+    + r"(?P<num>[-−–+]?(?:(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?|\.\d+)|[A-Za-z]+)"
     r"\s*(?P<unit>\S.*?)?\s*$"
 )
 POWER = re.compile(
@@ -200,7 +200,7 @@ class Printed:
 
 
 def read_printed(text: str) -> Printed | None:
-    """The value of a number as printed (``"3,600"``, ``"87%"``, ``"< 0.01"``,
+    """The value of a number as printed (``"3,600"``, ``"87%"``, ``"+2"``, ``"< 0.01"``,
     ``"twelve"``, ``"13/16"``, ``"p<10−5"``'s ``"<10−5"``), or ``None`` if it
     is not one number. A power of ten too small to store is not one either."""
     if m := POWER.match(text):
@@ -217,7 +217,7 @@ def read_printed(text: str) -> Printed | None:
         value: int | float = WORDS[num.lower()]
         decimals = 0
     else:
-        digits = num.replace(",", "").replace("−", "-").replace("–", "-")
+        digits = num.replace(",", "").replace("−", "-").replace("–", "-").lstrip("+")
         decimals = len(digits.split(".")[1]) if "." in digits else 0
         value = float(digits) if decimals else int(digits)
     unit = m["unit"]

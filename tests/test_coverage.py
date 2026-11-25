@@ -34,6 +34,11 @@ def test_appendices_and_plural_equations_are_references():
     assert [i.text for i in items(text)] == ["40"]
 
 
+def test_plural_figure_references_are_references():
+    text = "Bounds rose by 12 (Figures 5D– F and 8A–C; Figures 6 D and 7 D; Tables 1 and 2)."
+    assert [i.text for i in items(text)] == ["12"]
+
+
 def test_statistical_tests_are_items():
     assert [i.text for i in items(TEST_TEXT)] == [
         "Wilcoxon", "signed-rank", "linear fit", "95%", "CI",

@@ -72,6 +72,7 @@ def test_example_in_the_instructions_passes():
         ("∼100 ms", 100, "ms", Relation.APPROX, 0),
         ("Twelve", 12, None, Relation.EQ, 0),
         ("−0.3", -0.3, None, Relation.EQ, 1),
+        ("+2 steps", 2, "steps", Relation.EQ, 0),
         # powers of ten, the superscript flattened in the PDF's text or not
         ("<10−317", 1e-317, None, Relation.LT, 317),
         ("10⁻⁵", 1e-5, None, Relation.EQ, 5),
