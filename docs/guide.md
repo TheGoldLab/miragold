@@ -24,7 +24,9 @@ Contents: [What you need](#what-you-need) ·
   (a git commit or archive for the code; checksums or a repository DOI for
   the data).
 - If there is one, the article's XML file, beside the PDF
-  ([Getting the article's XML](#getting-the-articles-xml)). It is optional,
+  ([Getting the article's XML](#getting-the-articles-xml)), or, for a
+  paper not yet typeset, the authors' Word file of the same version
+  ([The authors' Word file](#the-authors-word-file)). It is optional,
   but worth the few minutes it takes to look.
 - Whatever the authors' code needs to run (MATLAB, R, Python packages), if
   values are to be reproduced, and enough memory and disk for it.
@@ -255,6 +257,22 @@ the two are different versions: remove the XML and use the PDF alone. Some
 journals (the Journal of Neuroscience, for one) are free to read in PubMed
 Central but do not share their XML, and older papers often have none.
 
+### The authors' Word file
+
+A paper audited before it is typeset (a submission or a revision) has no
+publisher's XML, but its authors' Word file (`.docx`) does the same job: it
+marks every heading, paragraph, legend, and table, and its words are
+exactly as typed. A PDF saved from Word is worse than a typeset one: its
+text can put spaces inside words and numbers ("collap sed", "3 7"), and a
+number printed that way cannot be read for a claim's value. So when the
+manuscript is a Word file, export the PDF from it (it is still the copy of
+record that quotes are checked against) and put both in
+`materials/manuscript/`, the `.docx` as the only one there (Word's `~$`
+lock files do not count). The manifest names the PDF. The tool reads the
+paragraphs from the Word file, including legends in text boxes, and finds
+each sentence in the PDF for its page, as for the XML; an XML file beside
+the PDF is used instead if there is one.
+
 ## 2. Extract information
 
 ```
@@ -277,18 +295,22 @@ miragold extract
   paragraph of the first Results subsection, and claim IDs are built from
   it (`R1.2.a`).
 
-With the XML, the paragraph breaks are exact, but its words can still
-differ from the printed PDF, and quotes are checked against the PDF.
+With the XML or the Word file, the paragraph breaks are exact, but its
+words can still differ from the printed PDF, and quotes are checked against
+the PDF.
 Where the XML only leaves out a few characters the PDF prints (a "∼"
 before a number, a "θ̂", an item's "2.", or a formula it has only as a
 picture), the tool puts them in from the PDF and lists the sentence as the
 XML had it under `from_pdf`. Any other
 sentence not found in the PDF is listed under `not_in_pdf`: check those,
 and fix the paragraph before segmenting. With the PDF alone, the breaks between
-paragraphs are a best guess: open the file and fix any paragraph that was
+paragraphs are a best guess (spaces the PDF puts inside words, "collap
+sed", are taken out where the paper has the word elsewhere, and a hyphen at
+a line's end is kept where the paper writes the word with one): open the file and fix any paragraph that was
 split or run together before going on. Do it before segmenting, since claim
 IDs follow the paragraph numbers. If you find the XML later, put it beside
-the PDF and run `miragold extract --replace`; without `--replace` an
+the PDF and run `miragold extract --replace` (the same for a Word
+file); without `--replace` an
 existing paragraphs file, which may hold your corrections, is left alone.
 Extracting again after later steps is safe as long as the paragraphs keep
 their numbers: the next time the record is built (`miragold record`, or

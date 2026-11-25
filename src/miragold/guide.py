@@ -344,7 +344,7 @@ class Guide:
         self.say(extract.describe(result))
         if note := breaks.rough_note(self.workspace):
             self.say(note)
-        if result.route != "xml":
+        if result.route not in ("xml", "docx"):
             self.by = self.by or self.who(s)
             if self.choice("mode") == "files":
                 return True  # the paragraphs can be fixed by hand at any time

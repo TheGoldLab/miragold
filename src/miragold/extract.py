@@ -29,7 +29,13 @@ There are two ways to find the paragraphs:
    there is one ``.xml`` file beside the manuscript, the paragraphs come
    from it, and each sentence is looked up in the PDF text layer for its
    pages; sentences not found there are listed under ``not_in_pdf``.
-2. **PDF only.** Paragraphs are cut from the printed lines, using where
+2. **Authors' Word file.** When there is no XML but one ``.docx`` file
+   beside the PDF (the authors' own manuscript, before typesetting), the
+   paragraphs come from it (:mod:`miragold.docx`) and are looked up in the
+   PDF text layer as in route 1. Its breaks and words are exact, which a
+   PDF exported from Word does not always give: such a PDF's text can
+   split words and numbers with spaces ("collap sed", "3 7").
+3. **PDF only.** Paragraphs are cut from the printed lines, using where
    and how each is printed: running headers and footers are removed,
    sections come from :class:`~miragold.sections.Sections`, a paragraph
    starts at an indented line or after extra space, and legends are told
@@ -37,11 +43,11 @@ There are two ways to find the paragraphs:
    These breaks are a best guess, so the paragraphs are marked
    ``approximate``; the reference list and text in other type sizes (labels
    in figures, table cells) are left out (and counted).
-3. **GROBID**, if the manifest names a GROBID server
-   (:mod:`miragold.grobid`): it reads the PDF instead of route 2, and its
+4. **GROBID**, if the manifest names a GROBID server
+   (:mod:`miragold.grobid`): it reads the PDF instead of route 3, and its
    paragraphs are looked up in the PDF text layer as in route 1. They are
    still a best guess, so they are marked ``approximate``. If the server
-   does not answer, route 2 is used, and the result says why.
+   does not answer, route 3 is used, and the result says why.
 
 Paragraphs get the tool's own labels (no ``key``), so claim IDs follow the
 manuscript's sections whatever the journal.
@@ -64,7 +70,7 @@ from pathlib import Path, PurePosixPath
 from pypdf import PdfReader
 from pypdf.errors import PyPdfError
 
-from miragold import grobid, numbering, pictures
+from miragold import docx, grobid, numbering, pictures
 from miragold.numbering import NUMBER
 from miragold.paragraphs import (
     EQUATION_MARK,
@@ -1698,18 +1704,132 @@ def _section_name(sections: Sections, place: Place) -> str:
     return name
 
 
+class Words:
+    """The words of a PDF's text layer, to tell what its line breaks and
+    spaces leave unclear."""
+
+    STOP = frozenset(
+        [
+            "a",
+            "an",
+            "the",
+            "of",
+            "to",
+            "in",
+            "on",
+            "at",
+            "by",
+            "or",
+            "as",
+            "is",
+            "be",
+            "it",
+            "we",
+            "no",
+            "so",
+            "if",
+            "and",
+            "for",
+            "not",
+            "but",
+        ]
+    )
+    """Short words never taken for a fragment of a longer one."""
+
+    def __init__(
+        self, texts: Sequence[str], ends: Sequence[tuple[str, str]] = ()
+    ) -> None:
+        """``texts`` are the pages' text; ``ends``, each word broken by a
+        hyphen at a line's end that the PDF does not mark as the word's own
+        (:attr:`Line.hyphen`), as its two parts."""
+        joined = "\n".join(texts)
+        self.count = Counter(w.lower() for w in re.findall(r"[A-Za-z]+", joined))
+        self.count.update(
+            w.lower() for w in re.findall(r"[A-Za-z]+(?:-[A-Za-z]+)+", joined)
+        )
+        self.pairs = Counter((a.lower(), b.lower()) for _, a, b in _pairs(joined))
+        # hyphens at lines' ends known to belong to their word, or to break it
+        kept = sum(bool(self.count[f"{a}-{b}".lower()]) for a, b in ends)
+        broken = sum(
+            bool(self.count[(a + b).lower()] and not self.count[f"{a}-{b}".lower()])
+            for a, b in ends
+        )
+        # a PDF whose text never breaks a word with a hyphen (as Word's
+        # exports do not) keeps the hyphens it cannot tell
+        self.keeps_unclear = kept > 0 and broken == 0
+
+    def keeps_hyphen(self, before: str, after: str) -> bool:
+        """Whether the hyphen in ``before-`` at a line's end, then ``after``,
+        belongs to the word: it does if the text has the word with its
+        hyphen elsewhere, not if it has it without one; otherwise, if the
+        text's other hyphens at lines' ends all belong to their words."""
+        if self.count[f"{before}-{after}".lower()]:
+            return True
+        if self.count[(before + after).lower()]:
+            return False
+        return self.keeps_unclear
+
+    def mend(self, text: str) -> tuple[str, list[int]]:
+        """``text`` with spaces the PDF put inside words removed ("collap
+        sed", "m ultiple", "on -line"), and where each removed space was.
+
+        Two pieces are one word when the text has the joined word elsewhere
+        and one piece never stands alone; a space between a word and a hyphen
+        starting the next ("on -line") goes too. Numbers are left as they
+        are: "3 7" could be two numbers."""
+        gone = set()
+        for space, a, b in _pairs(text):
+            a, b = a.lower(), b.lower()
+            pair = self.pairs[(a, b)]
+            if (
+                len(a + b) >= 4
+                and self.count[a + b] > 0
+                and a not in self.STOP
+                and b not in self.STOP
+                and (self.count[a] <= pair or self.count[b] <= pair)
+            ):
+                gone.add(space)
+        for m in re.finditer(r"(?<=[A-Za-z0-9]) (?=-[a-z])", text):
+            gone.add(m.start())
+        mended = "".join(ch for i, ch in enumerate(text) if i not in gone)
+        return mended, sorted(gone)
+
+
+def _pairs(text: str) -> list[tuple[int, str, str]]:
+    """Each two words one space apart, the second in lower case, with where
+    the space is."""
+    words = list(re.finditer(r"[A-Za-z]+", text))
+    return [
+        (m.end(), m.group(), n.group())
+        for m, n in pairwise(words)
+        if n.start() == m.end() + 1 and text[m.end()] == " " and n.group()[0].islower()
+    ]
+
+
+def _shift(offset: int, removed: Sequence[int]) -> int:
+    """An offset into a text, after the characters at ``removed`` went."""
+    return offset - sum(1 for r in removed if r < offset)
+
+
 def _join(para: dict, line: Line, page: int, text: str | None = None) -> None:
     """Add a line's text (or ``text``, part of it) to a paragraph, joining
     a word hyphenated across lines: the hyphen stays if it belongs to the
-    word (:attr:`Line.hyphen`), and goes if it only breaks the word."""
+    word (:attr:`Line.hyphen`, or :meth:`Words.keeps_hyphen` with the
+    paragraph's ``words``), and goes if it only breaks the word."""
     text = line.text if text is None else text
     if para["text"]:
-        hyphenated = re.search(r"[A-Za-z]-$", para["text"])
+        hyphenated = re.search(r"([A-Za-z]+)-$", para["text"])
+        after = re.match(r"[a-z]+", text)
+        words = para.get("words")
         if hyphenated and para["hyphen"]:
             pass
-        elif hyphenated and text[:1].islower():
+        elif (
+            hyphenated
+            and after
+            and not (words and words.keeps_hyphen(hyphenated.group(1), after.group()))
+        ):
             para["text"] = para["text"][:-1]
-        else:
+        elif not hyphenated or not after:
             para["text"] += " "
     if para["pages"] and page > max(para["pages"]):
         para.setdefault("page_starts", [[0, min(para["pages"])]])
@@ -1778,6 +1898,17 @@ def pdf_paragraphs(
     in_equation = {(e.page - 1, i): e for e in equations for i in e.lines}
     set_in: dict[int, dict] = {}  # id of an equation: the paragraph it is in
     texts = ["\n".join(ln.text for ln in page) for page in pages]
+    words = Words(
+        texts,
+        [
+            (m.group(1), n.group())
+            for page in pages
+            for above, below in pairwise(page)
+            if not above.hyphen
+            and (m := re.search(r"([A-Za-z]+)-$", above.text))
+            and (n := re.match(r"[a-z]+", below.text))
+        ],
+    )
     sections = Sections(outline, texts)
     skip = running_lines(texts)
     headings, cuts = _heading_lines(sections, [t.splitlines() for t in texts])
@@ -1885,7 +2016,14 @@ def pdf_paragraphs(
     previous: Line | None = None  # the line before on the page, whatever it was
 
     def start(section: str, where: str, **extra) -> dict:
-        para = {"section": section, "body": where, "text": "", "pages": set(), **extra}
+        para = {
+            "section": section,
+            "body": where,
+            "text": "",
+            "pages": set(),
+            "words": words,
+            **extra,
+        }
         out.append(para)
         return para
 
@@ -2219,6 +2357,17 @@ def pdf_paragraphs(
                 row_chars = 0
             row_chars += len(line.text)
             above["body"] = previous = line
+    for para in out:  # spaces the PDF put inside words
+        para["section"] = words.mend(para["section"])[0]
+        para["text"], removed = words.mend(para["text"])
+        if removed:
+            for s in para.get("page_starts", []):
+                s[0] = _shift(s[0], removed)
+            if para.get("doubts"):
+                para["doubts"] = [_shift(d, removed) for d in para["doubts"]]
+            for e in equations:
+                if set_in.get(id(e)) is para and e.at is not None:
+                    e.at = _shift(e.at, removed)
     for n in range(len(out) - 1, -1, -1):
         para = out[n]
         parts = SENTENCE.split(para["text"], maxsplit=1)
@@ -2266,20 +2415,22 @@ def pdf_paragraphs(
 @dataclass
 class Result:
     route: str
-    """``"xml"``, ``"pdf"``, or ``"grobid"``."""
+    """``"xml"``, ``"docx"``, ``"pdf"``, or ``"grobid"``."""
     paragraphs: int
     not_found: int = 0
-    """XML and GROBID routes: sentences not found in the PDF text layer."""
+    """XML, Word, and GROBID routes: sentences not found in the PDF text
+    layer."""
     filled: int = 0
-    """XML route: sentences given characters the XML leaves out, from the
-    PDF (:func:`fill_in`)."""
+    """XML and Word routes: sentences given characters the file leaves out,
+    from the PDF (:func:`fill_in`)."""
     legends_not_found: int = 0
-    """XML route, with no supplement named: those sentences in figure
-    legends."""
+    """XML and Word routes, with no supplement named: those sentences in
+    figure legends."""
     left_out: dict[str, int] = field(default_factory=dict)
     """PDF route: lines left out, by section (the reference list) or
     :data:`UNREADABLE`."""
-    xml: str | None = None
+    source: str | None = None
+    """XML and Word routes: the file the paragraphs came from."""
     grobid: str | None = None
     """The GROBID server asked."""
     grobid_failed: str | None = None
@@ -2301,9 +2452,21 @@ class Result:
 
 def find_xml(manuscript: Path) -> Path | None:
     """The publisher's XML: the manuscript itself, or the one beside it."""
-    if manuscript.suffix.lower() == ".xml":
+    return _beside(manuscript, ".xml")
+
+
+def find_docx(manuscript: Path) -> Path | None:
+    """The authors' Word file: the manuscript itself, or the one beside it
+    (not Word's ``~$`` lock files)."""
+    return _beside(manuscript, ".docx")
+
+
+def _beside(manuscript: Path, suffix: str) -> Path | None:
+    if manuscript.suffix.lower() == suffix:
         return manuscript
-    found = sorted(manuscript.parent.glob("*.xml"))
+    found = sorted(
+        f for f in manuscript.parent.glob(f"*{suffix}") if not f.name.startswith("~$")
+    )
     return found[0] if len(found) == 1 else None
 
 
@@ -2323,6 +2486,7 @@ def extract(
     """
     path = workspace / "materials" / manuscript
     xml = find_xml(path)
+    word = find_docx(path) if xml is None else None
     pdf = path if path.suffix.lower() == ".pdf" else None
     folder = workspace / FOLDER
     fixes = numbering.read_corrections(workspace / numbering.CORRECTIONS)
@@ -2341,13 +2505,16 @@ def extract(
         width = max((float(b.width) for b in boxes), default=612)
         height = max((float(b.height) for b in boxes), default=792)
         equations = find_equations(printed, width, height)
-        if xml is None:
+        if xml is None and word is None:
             number_equations(equations, fixes)
     records = [record(e) for e in equations]
-    if xml is not None:
-        root = ET.parse(xml).getroot()
-        paragraphs = jats_paragraphs(root)
-        records = match_equations(jats_equations(root), equations)
+    if xml is not None or word is not None:
+        if xml is not None:
+            root = ET.parse(xml).getroot()
+            paragraphs, listed = jats_paragraphs(root), jats_equations(root)
+        else:
+            paragraphs, listed = docx.read(word)
+        records = match_equations(listed, equations)
         for r in records:
             r["read"], r["trusted"] = r["number"], True
         number_records(records, fixes)
@@ -2359,7 +2526,7 @@ def extract(
         for p in paragraphs:
             p.pop("formulas", None)
         result = Result(
-            "xml",
+            "xml" if xml is not None else "docx",
             len(paragraphs),
             sum(len(p.get("not_in_pdf", [])) for p in paragraphs),
             legends_not_found=0
@@ -2369,12 +2536,13 @@ def extract(
                 for p in paragraphs
                 if figure_number(p["section"]) is not None
             ),
-            xml=xml.name,
+            source=(xml or word).name,
             filled=filled,
         )
     elif pdf is None:
         raise ValueError(
-            f"materials/{manuscript} is neither a PDF nor a publisher's XML file"
+            f"materials/{manuscript} is not a PDF, a publisher's XML file, or "
+            "a Word file"
         )
     else:
         failed = None
@@ -2457,24 +2625,30 @@ def describe(result: Result) -> str:
 
 
 def _describe(result: Result) -> str:
-    if result.route == "xml":
+    if result.route in ("xml", "docx"):
+        name = "XML" if result.route == "xml" else "Word file"
         text = (
             f"Wrote {result.paragraphs} paragraphs to {PARAGRAPHS}, taken from the "
-            f"publisher's XML file ({result.xml})."
+            + (
+                f"publisher's XML file ({result.source})."
+                if result.route == "xml"
+                else f"authors' Word file ({result.source})."
+            )
         )
         if result.filled:
             text += (
                 f" {result.filled} sentences left out a few characters the PDF "
-                "prints (such as a '∼' before a number, or a formula the XML has "
-                "only as a picture); they were put in from the PDF, and each "
-                "sentence as the XML had it is listed under from_pdf."
+                f"prints (such as a '∼' before a number, or a formula the {name} "
+                "has only as a picture); they were put in from the PDF, and each "
+                f"sentence as the {name} had it is listed under from_pdf."
             )
         if result.not_found:
             text += (
                 f" {result.not_found} sentences were not found in the PDF; they "
                 "are listed under not_in_pdf. Usually that is a formula or "
                 "symbol the two files write differently, but check them: quotes "
-                "are checked against the PDF."
+                "are checked against the PDF. Many of them mean the two files are "
+                "different versions of the paper."
             )
         if result.legends_not_found:
             text += (
@@ -2509,13 +2683,15 @@ def _describe(result: Result) -> str:
                 f"({result.grobid_failed}), so the tool read the PDF itself. " + text
             )
     text += (
-        " There was no publisher's XML file beside the PDF, so where one "
-        "paragraph ends and the next begins is a best guess. Open the "
-        "file and fix any paragraph that was split or run together before the "
-        "next step: claim IDs are built from paragraph numbers. Better still, "
-        "look for the article's XML file (PubMed Central, PLOS, and bioRxiv "
-        "have one for many papers; the user guide, docs/guide.md, says where): put it beside the PDF and run miragold extract "
-        "--replace, and the paragraphs will be exact."
+        " There was no publisher's XML or authors' Word file beside the PDF, "
+        "so where one paragraph ends and the next begins is a best guess. Open "
+        "the file and fix any paragraph that was split or run together before "
+        "the next step: claim IDs are built from paragraph numbers. Better "
+        "still, look for the article's XML file (PubMed Central, PLOS, and "
+        "bioRxiv have one for many papers; the user guide, docs/guide.md, says "
+        "where), or ask the authors for their Word file of the same version: "
+        "put it beside the PDF and run miragold extract --replace, and the "
+        "paragraphs will be exact."
     )
     for what, n in sorted(result.left_out.items()):
         what = (
@@ -2530,7 +2706,9 @@ def _describe(result: Result) -> str:
 def _equations_note(result: Result) -> str:
     if not result.equations:
         return ""
-    source = "the publisher's XML" if result.route == "xml" else "the PDF"
+    source = {"xml": "the publisher's XML", "docx": "the authors' Word file"}.get(
+        result.route, "the PDF"
+    )
     text = (
         f" Listed {result.equations} display equations from {source} in "
         f"{EQUATIONS_FILE}, each with its number and the paragraph it is set "

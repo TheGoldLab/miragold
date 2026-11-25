@@ -100,7 +100,7 @@ your own `.claude/settings.local.json`.
 | `settings` | Reads the manifest (`audit.yaml`): the paper, the code and its commit, the checksums, the audited sections, and other settings |
 | `osf` | Downloads an OSF project's files, checking each against OSF's checksum |
 | `materials` | Lists every file in the materials, what each data file holds, and what the code reads (`miragold materials`) |
-| `extract` | Writes the paper's text, outline, and paragraphs, from the publisher's XML or the PDF |
+| `extract` | Writes the paper's text, outline, and paragraphs, from the publisher's XML, the authors' Word file (`docx`), or the PDF |
 | `grobid` | Optional: reads the PDF with a GROBID server the user runs |
 | `breaks` | For paragraphs cut from a PDF: the breaks the tool is unsure of, handed to an assistant, and its decisions applied |
 | `paragraphs` | Reads the extracted paragraphs, gives each a label (`R1.2`), and says which are in the audited sections |

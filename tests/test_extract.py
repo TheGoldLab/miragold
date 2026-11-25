@@ -1216,7 +1216,7 @@ def workspace(tmp_path, xml=True):
 def test_extract_prefers_the_publishers_xml(tmp_path):
     ws = workspace(tmp_path)
     result = extract.extract(ws, "manuscript/paper.pdf")
-    assert (result.route, result.xml, result.paragraphs) == ("xml", "paper.xml", 14)
+    assert (result.route, result.source, result.paragraphs) == ("xml", "paper.xml", 14)
     assert extract.read_pages(ws / extract.TEXT)[1].startswith(HEADER.format(2))
     outline = json.loads((ws / extract.OUTLINE).read_text(encoding="utf-8"))
     assert outline == {"source": "paper.pdf", "headings": []}
@@ -1410,3 +1410,27 @@ def test_command_keeps_corrected_paragraphs(tmp_path, capsys):
     assert "--replace" in capsys.readouterr().out
     cli.main(["extract", str(ws), "--replace"])
     assert len(json.loads(path.read_text(encoding="utf-8"))) == 5
+
+
+def test_spaces_the_pdf_put_inside_words_are_removed():
+    words = extract.Words(["Rates of multiple units collapsed at decision time. Then"])
+    text = "Rates of m ultiple units collap sed at decisio n, on -line, 5 -fold, 3 7, the n"
+    mended, removed = words.mend(text)
+    assert mended == (
+        "Rates of multiple units collapsed at decision, on-line, 5-fold, 3 7, the n"
+    )
+    # where each space was, so offsets into the text can follow
+    assert [text[i] for i in removed] == [" "] * 5
+    assert extract._shift(len(text), removed) == len(mended)
+
+
+def test_hyphens_at_lines_ends_follow_the_texts_own_words():
+    texts = ["the per-block rate", "an accumulation"]
+    # an unclear hyphen goes, unless the text's other unmarked hyphens at
+    # lines' ends all belong to their words (a PDF exported from Word)
+    words = extract.Words(texts, [("accu", "mulation"), ("made", "up")])
+    assert words.keeps_hyphen("per", "block")
+    assert not words.keeps_hyphen("accu", "mulation")
+    assert not words.keeps_hyphen("hyphen", "ated")
+    word_export = extract.Words([*texts, "made-up"], [("per", "block"), ("made", "up")])
+    assert word_export.keeps_hyphen("hyphen", "ated")

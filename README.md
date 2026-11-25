@@ -18,7 +18,8 @@ This tool has been designed and tested primarily using neuroscience studies and 
    `audit.yaml`. The tool lists every file, what each data file holds, and
    what the code reads, so nothing is taken as missing without a look.
 2. **Extract information.** The tool takes the paper's text, paragraph by
-   paragraph, from the publisher's XML file or from the PDF.
+   paragraph, from the publisher's XML file, the authors' Word file, or the
+   PDF.
 3. **Parse claims.** An AI assistant splits the text into claims, splits
    each claim into the parts that can be checked, and finds the Methods
    passages and code lines behind each. The tool writes the instructions and
@@ -48,8 +49,11 @@ please [report them](docs/guide.md#feedback). Known limits:
 - **Cited results are not checked.** A claim that rests on another paper is
   marked as such, and the cited paper is not read.
 - **Paragraphs from a PDF alone are a best guess.** With the publisher's
-  XML they are exact, but its text can still differ from the printed page,
-  and the quote check then reports a mismatch to look at.
+  XML or the authors' Word file they are exact, but its text can still
+  differ from the printed page, and the quote check then reports a mismatch
+  to look at. A PDF made from a Word file can put spaces inside numbers
+  ("3 7"), which no claim's value can then be read from: give the Word file
+  too.
 - **A sentence continued after a full-page figure** is not found by the
   quote check.
 - **Code:** Python, MATLAB, R, and Julia files and Jupyter notebooks are
@@ -114,7 +118,7 @@ details.
 |---|---|
 | `audit` | The guided audit: takes you through every step in order |
 | `materials` | Lists every file in the materials, what each data file holds, and what the code reads |
-| `extract` | Writes the paper's paragraphs, from the publisher's XML or the PDF |
+| `extract` | Writes the paper's paragraphs, from the publisher's XML, the authors' Word file, or the PDF |
 | `handoff <step>` | Writes the files to give an AI assistant for a step: `breaks`, `docs`, `segment`, `decompose`, `trace`, `derive`, `compare`, `crosscheck`, or `header` |
 | `import <step> <reply>` | Checks an assistant's reply and saves it if it passes |
 | `record` | Builds the record, `record/record.json`, from the accepted answers |
