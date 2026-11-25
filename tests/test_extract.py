@@ -1434,3 +1434,48 @@ def test_hyphens_at_lines_ends_follow_the_texts_own_words():
     assert not words.keeps_hyphen("hyphen", "ated")
     word_export = extract.Words([*texts, "made-up"], [("per", "block"), ("made", "up")])
     assert word_export.keeps_hyphen("hyphen", "ated")
+
+
+def test_suspect_text_is_reported():
+    paras = [
+        {
+            "section": "Results",
+            "paragraph": 1,
+            "text": "Rates fell in 3 7 of 55 (0. 35).",
+        },
+        {
+            "section": "Results › Rates rose with",
+            "paragraph": 1,
+            "text": "the made-up cue",
+        },
+        {
+            "section": "Table 1 caption",
+            "paragraph": 1,
+            "text": "1 2",
+            "transcribed": True,
+        },
+    ]
+    found = extract.suspects(paras)
+    assert len(found) == 2
+    assert found[0].startswith(
+        '2 numbers in the paragraphs look split by a space ("3 7", "0. 35")'
+    )
+    assert found[1].startswith(
+        '1 paragraph looks like the rest of a heading ("the made-up cue")'
+    )
+    assert (
+        extract.suspects(paras[:1] and [paras[0] | {"text": "Rates fell in 37 of 55."}])
+        == []
+    )
+
+
+def test_legend_labels_in_the_reference_list_are_reported(tmp_path):
+    lines = [("Results", 50, 12, 20), indented(f"One {FULL}"), body("and ends here.")]
+    lines += [("References", 50, 12, 20), body("Doe J (2020) A made-up reference.")]
+    lines += [
+        body("Figure 1-figure supplement 1: A made-up legend in an unknown place.")
+    ]
+    _, left_out = extract.pdf_paragraphs(read_lines(tmp_path, [lines]), ())
+    assert left_out == {"References": 1, extract.LEGENDS_LEFT_OUT: 1}
+    result = extract.Result("pdf", 1, left_out=dict(left_out))
+    assert "start like figure legends" in extract.describe(result)

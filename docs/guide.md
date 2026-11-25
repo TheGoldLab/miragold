@@ -312,6 +312,12 @@ IDs follow the paragraph numbers. If you find the XML later, put it beside
 the PDF and run `miragold extract --replace` (the same for a Word
 file); without `--replace` an
 existing paragraphs file, which may hold your corrections, is left alone.
+The extract step ends by naming what looks wrong in the paragraphs, if
+anything: numbers split by a space ("3 7", which a PDF saved from Word can
+print, and from which no claim's value can be read), a section's first
+paragraph that looks like the rest of its heading, and lines starting like
+figure legends that were left out with the reference list. Each comes with
+what to do; deal with them before segmenting.
 Extracting again after later steps is safe as long as the paragraphs keep
 their numbers: the next time the record is built (`miragold record`, or
 the guide's last step), each quote is found again in its paragraph, and

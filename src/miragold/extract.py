@@ -1072,6 +1072,59 @@ LIST_INDENT = 3
 """How far (in ems of the body text) an item in a list can be set in from
 a column's edge."""
 EQUATIONS = "display equations (listed in equations.json)"
+LEGENDS_LEFT_OUT = "legends' first lines after the references"
+SPLIT_NUMBER = re.compile(
+    r"\d\.\s\d+"  # "0. 35"
+    r"|(?<![\w.,/])\d+ \d+(?:/\d+)?(?=[\s,;:)\]%])"  # "3 7", "1 2/59"
+    r"|\d\.\d+ \d+(?=[\s,;:)\]])"  # "−0.3 0"
+)
+"""A number the PDF's text splits with a space, as PDFs saved from Word can."""
+EXAMPLES = 3
+"""Examples given of each kind of suspect text."""
+
+
+def suspects(paragraphs: Sequence[Mapping]) -> list[str]:
+    """What in the extracted paragraphs looks wrong, each with what to do:
+    numbers split by a space ("3 7", "0. 35"), from which no claim's value
+    can be read; and a section's first paragraph that looks like the rest
+    of its heading (short, starting in lower case, not ending a sentence)."""
+    split = [
+        m.group()
+        for p in paragraphs
+        if not p.get("transcribed")
+        for m in SPLIT_NUMBER.finditer(p["text"])
+    ]
+    tails = [
+        p["text"]
+        for p in paragraphs
+        if p["paragraph"] == 1
+        and SEPARATOR in p["section"]
+        and len(p["text"]) < 80
+        and p["text"][:1].islower()
+        and not ENDS_SENTENCE.search(p["text"])
+    ]
+    out = []
+    if split:
+        shown = ", ".join(f'"{s}"' for s in split[:EXAMPLES])
+        out.append(
+            f"{plural(len(split), 'number')} in the paragraphs "
+            f"{'looks' if len(split) == 1 else 'look'} split by a "
+            f"space ({shown}), so no value can be read from them. If the PDF "
+            "was saved from Word, put the Word file beside it and run miragold "
+            "extract --replace; otherwise fix them in paragraphs.json before "
+            "segmenting."
+        )
+    if tails:
+        shown = ", ".join(f'"{s}"' for s in tails[:EXAMPLES])
+        out.append(
+            f"{plural(len(tails), 'paragraph')} "
+            f"{'looks' if len(tails) == 1 else 'look'} like the rest of a "
+            f"heading ({shown}): join each to its section's name in "
+            "paragraphs.json and remove it, before segmenting."
+        )
+    return out
+
+
 ROW_GAP = 0.5
 """Space (a share of the usual gap between lines) between two rows of a
 display: less, and they are one row."""
@@ -2079,7 +2132,8 @@ def pdf_paragraphs(
                 major, major_where, minor = "Main text", where, ""
             if compact(where.split(SEPARATOR)[0]) in LEFT_OUT:
                 body = legend = None
-                left_out[where] += 1
+                labeled = LEGEND.match(text) or SUPPLEMENT_LEGEND.match(text)
+                left_out[LEGENDS_LEFT_OUT if labeled else where] += 1
                 continue
             before = opening.text if opening is not None and previous is opening else ""
             is_body = body_sized(line.size, place) or bool(
@@ -2444,6 +2498,8 @@ class Result:
     pictures_failed: str | None = None
     """Why the equations have no pictures, if they have none."""
     numbering: str = ""
+    suspects: list[str] = field(default_factory=list)
+    """What looks wrong in the paragraphs (:func:`suspects`)."""
     sections: list[str] = field(default_factory=list)
     """The paragraphs' major sections, in reading order, for the manifest's
     ``settings: scope``; figure legends are counted as one entry."""
@@ -2589,6 +2645,7 @@ def extract(
     write_equations(folder, records)
     result.numbering = numbering_note(records, fixes)
     result.sections = section_names(paragraphs)
+    result.suspects = suspects(paragraphs)
     result.equations = len(records)
     result.pictured = sum(bool(r.get("picture")) for r in records)
     return result
@@ -2614,13 +2671,17 @@ def section_names(paragraphs: Sequence[Mapping]) -> list[str]:
 
 
 def describe(result: Result) -> str:
-    """What the extract step did, for the user."""
-    return _describe(result) + (
-        " Sections, as settings › scope in the manifest names them: "
-        + "; ".join(result.sections)
-        + "."
-        if result.sections
-        else ""
+    """What the extract step did, for the user, and what looks wrong."""
+    return (
+        _describe(result)
+        + "".join(" " + s for s in result.suspects)
+        + (
+            " Sections, as settings › scope in the manifest names them: "
+            + "; ".join(result.sections)
+            + "."
+            if result.sections
+            else ""
+        )
     )
 
 
@@ -2694,6 +2755,16 @@ def _describe(result: Result) -> str:
         "paragraphs will be exact."
     )
     for what, n in sorted(result.left_out.items()):
+        if what == LEGENDS_LEFT_OUT:
+            text += (
+                f" {plural(n, 'line')} in the reference list start like figure "
+                "legends and were left out with it: if the manuscript prints "
+                "legends after the references, under a heading the tool does "
+                "not know, add the heading to paragraphs.json's sections by "
+                "hand, or put the legends' file in the manifest as the "
+                "manuscript's supplement."
+            )
+            continue
         what = (
             what
             if what in (UNREADABLE, OTHER, NOTE, MARKER, EQUATIONS)
