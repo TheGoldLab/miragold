@@ -39,6 +39,11 @@ def test_plural_figure_references_are_references():
     assert [i.text for i in items(text)] == ["12"]
 
 
+def test_panel_lists_joined_by_and_are_references():
+    text = "Rates rose by 12 (Figure 2A, 2C, 2E and 2G; Figure 5B and 5K; Figure 4 and Table 1)."
+    assert [i.text for i in items(text)] == ["12"]
+
+
 def test_statistical_tests_are_items():
     assert [i.text for i in items(TEST_TEXT)] == [
         "Wilcoxon", "signed-rank", "linear fit", "95%", "CI",

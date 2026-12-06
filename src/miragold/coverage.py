@@ -61,7 +61,8 @@ REFERENCE = re.compile(
     r"(?:Equations|Eqs\.)\s*\d+(?:(?:,\s*|,? and\s+)\d+)*"
     rf"|(?:Figures|Figs\.|Tables)\s*{PANELS}(?:(?:\s*,\s*|,?\s+and\s+){PANELS})*"
     r"|(?:Figure|Fig\.|Table|Equation|Eq\.|Appendix)\s*\d+[A-Z]?"
-    r"(?:\s*[—–-]\s*figure supplement \d+[A-Z]?)?(?:[,–-]\s*\d*[A-Z](?![a-z]))*"
+    r"(?:\s*[—–-]\s*figure supplement \d+[A-Z]?)?"
+    r"(?:(?:[,–-]\s*|,?\s+and\s+)\d*[A-Z](?![a-z]))*"
     r"|[A-Z][\w’'-]+(?: et al\.| and [A-Z][\w’'-]+)?,? \d{4}[a-z]?"
 )
 SENTENCE_END = re.compile(
