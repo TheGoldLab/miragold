@@ -56,6 +56,7 @@ def test_one_verification_record_for_each_checked_claim(ws):
     audit, *records = doc["@graph"]
     assert audit["@id"] == URN
     assert audit["used"][0]["file"] == "manuscript.txt"
+    assert audit["used"][0]["@id"] == "https://doi.org/10.5555/tone-learning-example"
     rec = AuditRecord.model_validate_json((ws / RECORD).read_text(encoding="utf-8"))
     assert [r["claim"]["@id"] for r in records] == [
         f"{URN}:{c.id}" for c in rec.claims if rec.findings_for(c.id)

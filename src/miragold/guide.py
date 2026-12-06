@@ -99,6 +99,7 @@ audit:
   title: ""                         # what the audit is of, for people
   id: ""                            # a short name, such as tone-learning-2026; needed
                                     # only to export (miragold export)
+  doi: ""                           # the paper's DOI, if it has one: 10.xxxx/...
 materials:
   manuscript:
     path: manuscript/paper.pdf      # FILL IN: the paper, in materials/

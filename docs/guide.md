@@ -777,7 +777,8 @@ Outside the audit, claims are named from a short name you give the audit
 in the manifest, under `audit:`, as `id: tone-learning-2026` (lowercase
 letters and digits joined by hyphens): claim R1.2.a is then
 `urn:miragold:tone-learning-2026:R1.2.a`. The export asks for it if it is
-missing.
+missing. Give the paper's DOI there too, as `doi: 10.xxxx/...`, so tools
+can tell which paper the quotes come from.
 
 ## Equations
 

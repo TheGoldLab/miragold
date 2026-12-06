@@ -293,7 +293,8 @@ For other tools, `miragold.mira` writes the reviewed record as
 Verification records in JSON-LD, one per claim with findings, for tools
 that read MIRA claim graphs. The terms come from one table,
 `mira_terms.jsonld`, which is the export's JSON-LD context; claims are
-named `urn:miragold:<audit>:<claim>` from the manifest's `audit: id:`
+named `urn:miragold:<audit>:<claim>` from the manifest's `audit: id:`,
+and the paper by its DOI link from `audit: doi:`
 ([0018](decisions/0018-mira-claim-graphs.md)).
 
 ## Open questions

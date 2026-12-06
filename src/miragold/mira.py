@@ -18,7 +18,9 @@ in the argument, which only a graph's author decides.
 Outside the audit, a claim is named ``urn:miragold:<audit>:<claim>``,
 from the short name in the manifest (``audit: id:``), for example
 ``urn:miragold:tone-learning-2026:R1.2.a``; a finding is named the same
-way from its ID. Files are named by their path in ``materials/``.
+way from its ID. Files are named by their path in ``materials/``; the
+paper is also named by its DOI link, when the manifest gives its DOI
+(``audit: doi:``).
 """
 
 from __future__ import annotations
@@ -225,6 +227,8 @@ def export(workspace: Path) -> dict[str, Any]:
             cross.setdefault(cid, []).append(entry)
 
     manuscript: dict[str, Any] = {
+        # the paper's DOI link, so a graph of the same paper names it alike
+        **({"@id": f"https://doi.org/{manifest.doi}"} if manifest.doi else {}),
         "@type": "Entity",
         "file": manifest.manuscript,
     }

@@ -2,6 +2,7 @@
 audit:
   title: Tone discrimination learning in mice (made-up example)
   id: tone-learning-example
+  doi: 10.5555/tone-learning-example  # made up: 10.5555 is a prefix kept for examples
   scope: >-
     Results (one subsection). The Methods are read as the description the
     results are checked against.

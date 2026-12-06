@@ -123,3 +123,16 @@ def test_the_audits_short_name(tmp_path):
     with pytest.raises(ValueError, match="such as tone-learning-2026"):
         load(tmp_path, "audit:\n  id: Tone Learning\n" + MANIFEST)
     assert load(tmp_path, 'audit:\n  id: ""\n' + MANIFEST).audit_id is None
+
+
+def test_the_papers_doi(tmp_path):
+    assert load(tmp_path, MANIFEST).doi is None
+    for given in (
+        "10.5555/abc.123",
+        "https://doi.org/10.5555/abc.123",
+        "doi: 10.5555/abc.123",
+    ):
+        s = load(tmp_path, f"audit:\n  doi: '{given}'\n" + MANIFEST)
+        assert s.doi == "10.5555/abc.123"
+    with pytest.raises(ValueError, match="audit › doi should look like"):
+        load(tmp_path, "audit:\n  doi: abc\n" + MANIFEST)

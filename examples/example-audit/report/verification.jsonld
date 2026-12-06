@@ -160,6 +160,7 @@
    "title": "Tone discrimination learning in mice (made-up example)",
    "used": [
     {
+     "@id": "https://doi.org/10.5555/tone-learning-example",
      "@type": "Entity",
      "file": "manuscript.txt",
      "sha256": "415db5a43045611cc7b6604aeef8bfb68c6e6ce69d884ae98af94d39c40a8e40"

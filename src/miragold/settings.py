@@ -10,6 +10,7 @@ entries from it, and reads them forgivingly::
       id: tone-learning-2026              # a short name for the audit, used
                                           # in what it exports (optional
                                           # until then; decision 0018)
+      doi: 10.5555/tone-learning          # the paper's DOI, if it has one
     materials:
       manuscript:
         path: manuscript/paper.pdf        # or materials/manuscript/paper.pdf
@@ -87,6 +88,8 @@ MODEL = "claude-opus-5-5"
 """The model API mode uses unless the manifest names another."""
 AUDIT_ID = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 """A short name for an audit: lowercase letters and digits, joined by hyphens."""
+DOI = re.compile(r"10\.\d{4,9}/\S+")
+"""A DOI, without a ``doi:`` or ``https://doi.org/`` in front."""
 DEFAULT_SCOPE = ("Results", "Figure", "Table")
 """Sections audited by default (decision 0002): the Results, then figure
 legends and tables."""
@@ -149,6 +152,8 @@ class Settings:
     """A short name for the audit, used in what it exports (decision 0018)."""
     audit_title: str | None = None
     """The audit's title, as the manifest gives it."""
+    doi: str | None = None
+    """The paper's DOI, e.g. ``10.5555/tone-learning``."""
 
 
 def _in_materials(path: str) -> str:
@@ -328,6 +333,15 @@ def load(workspace: Path) -> Settings:
             f"{path}: audit › id must be lowercase letters and digits joined by "
             f"hyphens, such as tone-learning-2026; it is {audit_id!r}"
         )
+    doi = str(audit.get("doi") or "").strip()
+    doi = re.sub(
+        r"^(?:doi:\s*|https?://(?:dx\.)?doi\.org/)", "", doi, flags=re.IGNORECASE
+    )
+    if doi and not DOI.fullmatch(doi):
+        raise ValueError(
+            f"{path}: audit › doi should look like 10.5555/tone-learning (it may "
+            f"start with https://doi.org/); it is {doi!r}"
+        )
     return Settings(
         manuscript=_in_materials(manuscript),
         supplement=_in_materials(str(supplement)) if supplement else None,
@@ -343,4 +357,5 @@ def load(workspace: Path) -> Settings:
         gaps=_gaps(data.get("gaps"), path),
         audit_id=None if audit_id is None else str(audit_id),
         audit_title=str(audit["title"]).strip() if audit.get("title") else None,
+        doi=doi or None,
     )
