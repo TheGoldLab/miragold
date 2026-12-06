@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 
 from miragold import mira, review
+from miragold.graph import Kind
 from miragold.schema import (
     RECORD,
     AuditRecord,
@@ -46,7 +47,7 @@ def keys(node):
 
 def test_the_table_has_a_term_for_every_key_and_every_value():
     terms = mira.terms()
-    for kind in (Status, ClaimType, Facet, Basis, Effect, Source, Obtained):
+    for kind in (Status, ClaimType, Facet, Basis, Effect, Source, Obtained, Kind):
         assert {str(v) for v in kind} <= set(terms), kind.__name__
 
 

@@ -25,6 +25,9 @@ It reads, from the workspace:
 - the cross-claim findings, worked out from the reviewed record and the
   crosscheck step's answer (:func:`miragold.crosscheck.current`): listed
   under the gaps, and noted on the card of each claim they involve;
+- the claim graphs in ``materials/mira/``, linked to the claims
+  (:func:`miragold.graph.links`): each listed under the cross-claim
+  checks, node by node, with the claims under each in their status colour;
 - ``work/checks.json``, for the status paragraph and the coverage line;
 - the coverage exclusions (:func:`miragold.check.read_exclusions`), if any;
 - ``report/header.html``, the audit's own header: the paper, what the
@@ -50,7 +53,7 @@ from collections.abc import Sequence
 from html import escape
 from pathlib import Path, PurePosixPath
 
-from miragold import check, crosscheck, materials, review, settings, status
+from miragold import check, crosscheck, graph, materials, review, settings, status
 from miragold.coverage import Exclusion
 from miragold.extract import (
     EQUATIONS_FILE,
@@ -910,6 +913,63 @@ def _cross(page: _Page) -> str:
   </details>"""
 
 
+LINK_LABEL = {
+    graph.Kind.CLAIM_INSIDE_NODE: "inside the node's quote",
+    graph.Kind.NODE_INSIDE_CLAIM: "holds the node's quote",
+    graph.Kind.PARTIAL: "overlaps it in part",
+}
+
+
+def _node(page: _Page, n: graph.Node) -> str:
+    """One node of a claim graph: its label and text, then the claims its
+    quotes are linked to, each in its status colour, or where its quotes are
+    and why nothing is linked."""
+    parts = []
+    for link in dict.fromkeys((k.claim, k.kind) for k in n.links):
+        cid, kind = link
+        if cid in page.claims:
+            parts.append(
+                f'<a class="idlink st-{page.claim_state(cid)}" href="#card-{cid}">'
+                f'{cid}</a> <span class="why">{LINK_LABEL[kind]}</span>'
+            )
+    if not n.quotes:
+        parts.append('<span class="why">the node quotes no text of the paper</span>')
+    elif not n.links and n.places:
+        parts.append(
+            f'<span class="why">no claim in the text it quotes '
+            f"({escape('; '.join(n.places))})</span>"
+        )
+    parts += [
+        f'<span class="why">quote not found in the paper:</span> <q>{escape(q)}</q>'
+        for q in n.not_found
+    ]
+    return (
+        f'<li><span class="pnum">{escape(n.type)}</span>{escape(n.text)} '
+        + " · ".join(parts)
+        + "</li>"
+    )
+
+
+def _graphs(page: _Page, found: graph.Links | None) -> str:
+    """Each claim graph's nodes, in MIRA's order of labels, with the claims
+    under each (decision 0018)."""
+    if found is None:
+        return ""
+    order = {t: i for i, t in enumerate(graph.NODE_TYPES)}
+    out = []
+    for i, g in enumerate(found.graphs, start=1):
+        nodes = sorted(g.nodes, key=lambda n: order.get(n.type, len(order)))
+        linked = sum(1 for n in g.nodes if n.links)
+        out.append(
+            f"""<details class="issues" id="graph-{i}">
+    <summary><h2>Claim graph</h2><span class="sec-n">{escape(g.file)}: {plural(len(g.nodes), "node")} of the paper's argument; {linked} linked to claims</span></summary>
+    <p class="note">A map of the paper's argument made apart from this audit (MIRA, mira.science), kept in materials/{escape(g.file)}. Each node is linked to the claims whose quotes share text with its own.</p>
+    <ol class="excl">{"".join(_node(page, n) for n in nodes)}</ol>
+  </details>"""
+        )
+    return "\n".join(out)
+
+
 def _header(workspace: Path) -> tuple[str, str]:
     """The audit's header, and the page title taken from its first heading."""
     path = workspace / HEADER
@@ -993,6 +1053,7 @@ def render(workspace: Path) -> tuple[str, str]:
         "{{COVERAGE}}": coverage,
         "{{GAPS}}": _gaps(page, absent),
         "{{CROSS}}": _cross(page),
+        "{{GRAPHS}}": _graphs(page, graph.links(workspace, page.rec)),
         "{{EXCLUSIONS}}": _exclusions(page, exclusions),
         "{{EQUATIONS}}": json.dumps(page.pictures),
         "{{N_CLAIMS}}": str(len(page.rec.claims)),

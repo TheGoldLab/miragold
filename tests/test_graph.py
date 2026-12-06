@@ -1,0 +1,144 @@
+# Copyright (c) 2026, Joshua I. Gold
+# SPDX-License-Identifier: BSD-2-Clause
+
+import json
+import shutil
+from pathlib import Path
+
+import pytest
+
+from miragold import graph, mira, report
+from miragold.graph import Kind
+from miragold.schema import RECORD, AuditRecord
+
+EXAMPLE = Path(__file__).resolve().parents[1] / "examples" / "example-audit"
+GRAPH = "tone-learning-example.graph.json"
+
+
+@pytest.fixture
+def ws(tmp_path):
+    """A copy of the example audit, with its made-up claim graph."""
+    ws = tmp_path / "example-audit"
+    shutil.copytree(EXAMPLE, ws, ignore=shutil.ignore_patterns("review", "__pycache__"))
+    return ws
+
+
+def record(ws: Path) -> AuditRecord:
+    return AuditRecord.model_validate_json((ws / RECORD).read_text(encoding="utf-8"))
+
+
+def nodes(ws: Path) -> dict[str, graph.Node]:
+    found = graph.links(ws, record(ws))
+    assert found is not None
+    [g] = found.graphs
+    return {n.id: n for n in g.nodes}
+
+
+def put(ws: Path, data: object, name: str = GRAPH) -> None:
+    (ws / graph.GRAPHS / name).write_text(json.dumps(data), encoding="utf-8")
+
+
+def test_quotes_compare_without_case_spacing_or_dash_style():
+    assert graph.fold("Rose  from 4–8 kHz")[0] == graph.fold("rose from 4-8 khz")[0]
+    assert graph.fold("“A”")[0] == graph.fold('"a"')[0]
+
+
+def test_each_kind_of_link_and_each_node_left_unlinked(ws):
+    n = nodes(ws)
+    assert [(k.claim, k.kind) for k in n["C1"].links] == [
+        ("R1.2.b", Kind.CLAIM_INSIDE_NODE)
+    ]
+    assert [(k.claim, k.kind) for k in n["E1"].links] == [
+        ("R1.2.a", Kind.NODE_INSIDE_CLAIM)
+    ]
+    assert [(k.claim, k.kind) for k in n["E2"].links] == [("R1.2.b", Kind.PARTIAL)]
+    # found, in a paragraph with no claim
+    assert not n["P1"].links and n["P1"].places == ("Methods › Subjects and task ¶2",)
+    # copied from another version of the paper: listed, not guessed at
+    assert not n["E3"].links and n["E3"].not_found == n["E3"].quotes
+
+
+def test_a_quote_differing_only_in_case_and_spacing_is_found(ws):
+    put(ws, {"nodes": [
+        {"id": "E", "type": "Evidence", "anchor": "TWELVE mice   completed 3,600 trials"},
+    ]})  # fmt: skip
+    [link] = nodes(ws)["E"].links
+    assert (link.claim, link.kind) == ("R1.2.a", Kind.NODE_INSIDE_CLAIM)
+
+
+def test_too_little_shared_text_is_no_link(ws):
+    # "sessions. Accuracy" shares only "sessions." with R1.2.a and
+    # "Accuracy" with R1.2.b, each under ten characters
+    put(
+        ws, {"nodes": [{"id": "E", "type": "Evidence", "anchor": "sessions. Accuracy"}]}
+    )
+    n = nodes(ws)["E"]
+    assert n.places and not n.links
+
+
+def test_a_node_stated_twice_is_linked_through_each_quote(ws):
+    put(ws, {"nodes": [{
+        "id": "E", "type": "Evidence",
+        "anchor": "completed 3,600 trials", "anchors": ["rose from 60% in session 1"],
+    }]})  # fmt: skip
+    assert [k.claim for k in nodes(ws)["E"].links] == ["R1.2.a", "R1.2.b"]
+
+
+def test_miras_own_json_ld_is_read_and_its_other_items_skipped(ws):
+    put(ws, {"@graph": [
+        {"@id": "ex:account", "@type": "UserAccount"},
+        {"@id": "ex:1", "@type": ["ex:schema", "mira:Evidence"], "title": "Trials",
+         "anchor": "completed 3,600 trials"},
+        {"@id": "ex:2", "@type": "Claim", "title": "Mice learned"},
+    ]})  # fmt: skip
+    n = nodes(ws)
+    assert set(n) == {"ex:1", "ex:2"}
+    assert n["ex:1"].type == "Evidence" and n["ex:1"].links
+    assert n["ex:2"].quotes == () and not n["ex:2"].links
+
+
+def test_a_file_that_is_not_a_graph_says_what_to_do(ws):
+    put(ws, {"title": "notes"}, "notes.json")
+    with pytest.raises(ValueError, match="Move other files out of materials/mira"):
+        graph.links(ws, record(ws))
+
+
+def test_without_a_graph_there_are_no_links(ws):
+    shutil.rmtree(ws / graph.GRAPHS)
+    assert graph.write(ws, record(ws)) is None
+    assert not (ws / graph.LINKS).exists()
+    assert graph.describe(None) is None
+
+
+def test_a_graph_of_another_paper_is_pointed_out(ws):
+    found = graph.write(ws, record(ws))
+    assert (ws / graph.LINKS).is_file()
+    assert "check that it is a graph of this paper" not in graph.describe(
+        found, "10.5555/tone-learning-example"
+    )
+    assert "check that it is a graph of this paper" in graph.describe(
+        found, "10.5555/another-paper"
+    )
+
+
+def test_the_report_lists_each_node_with_the_claims_under_it(ws):
+    html, _ = report.render(ws)
+    section = html[
+        html.index('id="graph-1"') : html.index(
+            "</details>", html.index('id="graph-1"')
+        )
+    ]
+    assert 'href="#card-R1.2.a">R1.2.a</a> <span class="why">holds the node' in section
+    assert "quote not found in the paper" in section
+
+
+def test_the_export_names_the_nodes_each_claim_is_linked_to(ws):
+    records = mira.export(ws)["@graph"][1:]
+    by_claim = {
+        r["claim"]["@id"].rsplit(":", 1)[1]: r["claim"].get("nodes") for r in records
+    }
+    assert by_claim["R1.2.a"] == [
+        {"graph": f"mira/{GRAPH}", "node": "E1", "nodeType": "Evidence",
+         "link": "node_inside_claim"},
+    ]  # fmt: skip
+    assert {n["node"] for n in by_claim["R1.2.b"]} == {"C1", "E2"}

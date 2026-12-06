@@ -26,13 +26,14 @@ Each script says at the top what it does.
 | Path | Step | Contents |
 |---|---|---|
 | `audit.yaml` | 1 | Manifest: the audit's title and short name, each material, its checksum, the gaps, and the audited sections (the Results) |
-| `materials/` | 1 | The paper (`manuscript.txt`), code, and data, as received; never edited |
+| `materials/` | 1 | The paper (`manuscript.txt`), code, and data, as received; never edited. `mira/` holds a made-up claim graph of the paper, with a node for each way a node can meet a claim, and one whose quote is from another version of the paper |
 | `work/materials/files.md` | 1 | Every file in `materials/`, with what each data file holds, and what the code reads; written by `miragold materials` |
 | `work/extract/` | 2 | The paper's pages, outline, and paragraphs. `extract.py` writes them; it stands in for `miragold extract`, which reads a PDF, because the paper here is a text file |
 | `derivations/values_trials.py` | 4 | Recomputes the values the Results state, from the data; writes `output/values/trials.json` |
 | `record/record.py` | 5 | Builds the claims and findings with `miragold.schema`; writes `record.json` |
 | `record/coverage_exclusions.json` | 6 | The text the coverage check leaves out, with the reason |
 | `work/checks.json` | 6 | The results of `miragold check` |
+| `work/mira/links.json` | 6 | The graph's nodes and the claims each is linked to, written by `miragold check` |
 | `work/crosscheck/` | 6 | The handoff listing every printed value, the assistant's answer saying which are about one thing (none here: no value is printed twice), and `findings.json`, the values compared, written by `miragold check`. The answer is kept, not rebuilt: if the record changes, run `miragold handoff crosscheck` and import a new answer |
 | `report/` | 7 | `audit.html`, written by `miragold report`; `verification.jsonld`, the same findings for tools that read MIRA claim graphs, written by `miragold export`; and the audit's own `header.html` |
 | `rebuild.sh` | 2–7 | Runs all of the above in order |

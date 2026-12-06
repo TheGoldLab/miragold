@@ -33,6 +33,11 @@
   "dependsOn": {"@id": "miragold:dependsOn", "@type": "@id", "@container": "@set"},
   "restates": {"@id": "miragold:restates", "@type": "@id", "@container": "@set"},
   "citations": {"@id": "miragold:citation", "@container": "@set"},
+  "nodes": {"@id": "miragold:linkedNode", "@container": "@set"},
+  "graph": "miragold:graph",
+  "node": "miragold:node",
+  "nodeType": "miragold:nodeType",
+  "link": {"@id": "miragold:link", "@type": "@vocab"},
 
   "status": {"@id": "miragold:status", "@type": "@vocab"},
   "findings": {"@id": "miragold:finding", "@container": "@set"},
@@ -106,6 +111,10 @@
   "read": "miragold:read",
   "executed": "miragold:executed",
   "recomputed": "miragold:recomputed",
-  "computed": "miragold:computed"
+  "computed": "miragold:computed",
+
+  "claim_inside_node": "miragold:claim_inside_node",
+  "node_inside_claim": "miragold:node_inside_claim",
+  "partial": "miragold:partial"
  }
 }

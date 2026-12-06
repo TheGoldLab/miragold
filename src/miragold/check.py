@@ -24,6 +24,10 @@ workspace:
   ``work/crosscheck/findings.json``. A value that differs is reported in
   the report, not as a problem with the record, and so is a step still
   waiting for its answer.
+- **Claim graphs** (:mod:`miragold.graph`): the nodes of each MIRA claim
+  graph in ``materials/mira/``, linked to the claims their quotes overlap,
+  are written to ``work/mira/links.json``. A quote not found in the paper
+  is listed, not reported as a problem.
 - **Gaps**: every claim named in the manifest's ``gaps`` must be in the
   record. Names a gap gives that are in the materials (a data file, a name
   saved in one, a function) are shown to look at again, without failing.
@@ -40,6 +44,7 @@ from pathlib import Path
 
 from miragold import (
     crosscheck,
+    graph,
     materials,
     review,
     segment,
@@ -77,6 +82,10 @@ class Result:
     cross: tuple[CrossFinding, ...] | None = ()
     """Values printed in more than one claim, compared; ``None`` while the
     crosscheck step waits for an answer. Neither fails the checks."""
+    graphs: graph.Links | None = None
+    """Each claim graph's nodes, linked to claims; ``None`` without a graph."""
+    doi: str | None = None
+    """The paper's DOI, from the manifest."""
 
     @property
     def passed(self) -> bool:
@@ -137,7 +146,10 @@ def run(workspace: Path) -> Result:
     unknown = sorted({c for g in s.gaps for c in g.claims} - ids)
     notes = tuple(materials.gap_notes(workspace, s, s.gaps))
     cross = crosscheck.write(workspace, record)
-    return Result(anchors, coverage, len(exclusions), tuple(unknown), notes, cross)
+    graphs = graph.write(workspace, record)
+    return Result(
+        anchors, coverage, len(exclusions), tuple(unknown), notes, cross, graphs, s.doi
+    )
 
 
 def describe(result: Result) -> str:
@@ -163,6 +175,8 @@ def describe(result: Result) -> str:
         ),
         crosscheck.describe(result.cross),
     ]
+    if (graphs := graph.describe(result.graphs, result.doi)) is not None:
+        lines.append(graphs)
     for c in result.anchors:
         if c.outcome in FAILED:
             lines += [

@@ -2,7 +2,7 @@
 
 Written by miragold at every run of `miragold audit`; do not edit. Every file in `materials/` (paths relative to it), and what the code reads. Look here before recording anything as missing.
 
-1 code file, 1 data file, 1 paper file.
+1 claim graph file, 1 code file, 1 data file, 1 paper file.
 
 ## What the code reads
 
@@ -31,3 +31,7 @@ Written by miragold at every run of `miragold audit`; do not edit. Every file in
 ### The top folder
 
 - `manuscript.txt` (paper, 672 bytes)
+
+### `mira/`
+
+- `tone-learning-example.graph.json` (claim graph, 1.4 KB)

@@ -1,0 +1,51 @@
+{
+ "paper": {
+  "title": "Tone discrimination learning in mice (made-up example)",
+  "doi": "10.5555/tone-learning-example"
+ },
+ "nodes": [
+  {
+   "id": "Q1",
+   "type": "Question",
+   "text": "Can mice learn to tell two tones apart?",
+   "anchor": "Mice were trained to discriminate two tones (4 and 8 kHz)."
+  },
+  {
+   "id": "C1",
+   "type": "Claim",
+   "text": "Mice learned the tone discrimination over training.",
+   "anchor": "Accuracy rose from 60% in session 1 to 87% in session 10 (Figure 1)."
+  },
+  {
+   "id": "E1",
+   "type": "Evidence",
+   "text": "The mice completed 3,600 trials.",
+   "anchor": "completed 3,600 trials"
+  },
+  {
+   "id": "E2",
+   "type": "Evidence",
+   "text": "Accuracy was 87% in the last session.",
+   "anchor": "to 87% in session 10 (Figure 1)"
+  },
+  {
+   "id": "E3",
+   "type": "Evidence",
+   "text": "Training lasted ten sessions.",
+   "anchor": "Twelve mice completed 3600 trials in ten sessions"
+  },
+  {
+   "id": "P1",
+   "type": "Protocol",
+   "text": "Slow responses were excluded.",
+   "anchor": "Trials with response times longer than 2 s were excluded from analysis."
+  }
+ ],
+ "edges": [
+  {"relation": "addresses", "subject": "C1", "object": "Q1"},
+  {"relation": "supports", "subject": "E1", "object": "C1"},
+  {"relation": "supports", "subject": "E2", "object": "C1"},
+  {"relation": "supports", "subject": "E3", "object": "C1"},
+  {"relation": "grounds", "subject": "P1", "object": "E2"}
+ ]
+}

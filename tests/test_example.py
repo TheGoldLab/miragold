@@ -70,7 +70,7 @@ def test_manifest_checksums_match_the_materials():
             path = m.group(1)
         elif m := re.match(r"\s*sha256: (\w+)$", line):
             pairs.append((path, m.group(1)))
-    assert len(pairs) == 3
+    assert len(pairs) == 4
     for path, digest in pairs:
         assert sha256(EXAMPLE / "materials" / path) == digest, path
 

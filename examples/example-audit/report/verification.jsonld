@@ -50,6 +50,17 @@
    "@id": "miragold:citation",
    "@container": "@set"
   },
+  "nodes": {
+   "@id": "miragold:linkedNode",
+   "@container": "@set"
+  },
+  "graph": "miragold:graph",
+  "node": "miragold:node",
+  "nodeType": "miragold:nodeType",
+  "link": {
+   "@id": "miragold:link",
+   "@type": "@vocab"
+  },
   "status": {
    "@id": "miragold:status",
    "@type": "@vocab"
@@ -151,7 +162,10 @@
   "read": "miragold:read",
   "executed": "miragold:executed",
   "recomputed": "miragold:recomputed",
-  "computed": "miragold:computed"
+  "computed": "miragold:computed",
+  "claim_inside_node": "miragold:claim_inside_node",
+  "node_inside_claim": "miragold:node_inside_claim",
+  "partial": "miragold:partial"
  },
  "@graph": [
   {
@@ -185,7 +199,15 @@
     "quote": "Twelve mice completed 3,600 trials over 10 sessions",
     "section": "Results › Learning",
     "paragraph": 2,
-    "page": 2
+    "page": 2,
+    "nodes": [
+     {
+      "graph": "mira/tone-learning-example.graph.json",
+      "node": "E1",
+      "nodeType": "Evidence",
+      "link": "node_inside_claim"
+     }
+    ]
    },
    "status": "differs",
    "findings": [
@@ -325,7 +347,21 @@
     "quote": "Accuracy rose from 60% in session 1 to 87% in session 10",
     "section": "Results › Learning",
     "paragraph": 2,
-    "page": 2
+    "page": 2,
+    "nodes": [
+     {
+      "graph": "mira/tone-learning-example.graph.json",
+      "node": "C1",
+      "nodeType": "Claim",
+      "link": "claim_inside_node"
+     },
+     {
+      "graph": "mira/tone-learning-example.graph.json",
+      "node": "E2",
+      "nodeType": "Evidence",
+      "link": "partial"
+     }
+    ]
    },
    "status": "differs",
    "findings": [

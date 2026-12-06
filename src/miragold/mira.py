@@ -7,8 +7,10 @@ argument a paper makes, as a graph of nodes. It has no node that says
 whether a result was checked. :func:`write` exports one **Verification
 record** per checked claim to :data:`EXPORT`, in JSON-LD: the claim's
 quote, its findings with the evidence each cites, who drafted them, and
-any reviewer's override. It writes the content of the reviewed record in
-other terms and adds nothing to it.
+any reviewer's override. When the audit has a claim graph
+(:mod:`miragold.graph`), each claim also names the graph's nodes it is
+linked to, and how. It writes the content of the reviewed record in other
+terms and adds nothing to it.
 
 Which vocabulary term (MIRA's, PROV's, or miragold's own) each key stands
 for is kept in one table, :data:`TERMS`, which is the export's JSON-LD
@@ -30,7 +32,7 @@ from importlib.resources import files
 from pathlib import Path, PurePosixPath
 from typing import Any
 
-from miragold import crosscheck, review, settings, status
+from miragold import crosscheck, graph, review, settings, status
 from miragold.report import RANK
 from miragold.schema import (
     RECORD,
@@ -159,6 +161,7 @@ def _verification(
     findings: list[Finding],
     reviews: dict[str, review.Review],
     cross: list[dict[str, Any]],
+    nodes: list[tuple[graph.Graph, graph.Node, graph.Kind]],
 ) -> dict[str, Any]:
     urn = claim_urn(audit_id, c.id)
     a = c.anchor
@@ -176,6 +179,11 @@ def _verification(
             claim[key] = [claim_urn(audit_id, i) for i in ids]
     if c.citations:
         claim["citations"] = list(c.citations)
+    if nodes:
+        claim["nodes"] = [
+            {"graph": g.file, "node": n.id, "nodeType": n.type, "link": str(k)}
+            for g, n, k in nodes
+        ]
     out: dict[str, Any] = {
         "@id": f"{urn}#verification",
         "@type": "Verification",
@@ -215,6 +223,7 @@ def export(workspace: Path) -> dict[str, Any]:
     record = review.apply(draft, entries).record
     reviews, _ = review.current(record, entries)
     found = crosscheck.current(workspace, record) or ()
+    linked = graph.by_claim(graph.links(workspace, record))
     cross_reviews, _ = review.current_cross(found, entries)
 
     by_claim: dict[str, list[Finding]] = {}
@@ -250,7 +259,13 @@ def export(workspace: Path) -> dict[str, Any]:
         "@graph": [audit]
         + [
             _verification(
-                c, record, audit_id, by_claim[c.id], reviews, cross.get(c.id, [])
+                c,
+                record,
+                audit_id,
+                by_claim[c.id],
+                reviews,
+                cross.get(c.id, []),
+                linked.get(c.id, []),
             )
             for c in record.claims
             if c.trace is Trace.TRACED and by_claim.get(c.id)

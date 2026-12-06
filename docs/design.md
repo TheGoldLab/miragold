@@ -295,7 +295,12 @@ that read MIRA claim graphs. The terms come from one table,
 `mira_terms.jsonld`, which is the export's JSON-LD context; claims are
 named `urn:miragold:<audit>:<claim>` from the manifest's `audit: id:`,
 and the paper by its DOI link from `audit: doi:`
-([0018](decisions/0018-mira-claim-graphs.md)).
+([0018](decisions/0018-mira-claim-graphs.md)). A claim graph kept in
+`materials/mira/` is linked to the claims by `miragold.graph`: each
+node's quotes are found in the paragraphs, and a node and a claim are
+linked where their quotes share at least 10 characters of a paragraph,
+compared after folding case, spacing, quote marks, and dashes. The links
+go to `work/mira/links.json`, a section of the report, and the export.
 
 ## Open questions
 

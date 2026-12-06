@@ -114,6 +114,8 @@ def _kind(rel: PurePosixPath, size: int, settings: Settings) -> str:
         paper != PurePosixPath(".") and rel.is_relative_to(paper)
     ):
         return "paper"
+    if rel.parts[0] == "mira":  # decision 0018
+        return "claim graph"
     suffix = rel.suffix.lower()
     if suffix in codeindex.LANGUAGES or suffix == codeindex.NOTEBOOK:
         return "code"

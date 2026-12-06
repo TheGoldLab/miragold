@@ -780,6 +780,23 @@ letters and digits joined by hyphens): claim R1.2.a is then
 missing. Give the paper's DOI there too, as `doi: 10.xxxx/...`, so tools
 can tell which paper the quotes come from.
 
+If someone has made a claim graph of the paper, copy it, as received, into
+`materials/mira/`, and list it in the manifest with its checksum, under
+`materials: mira:` as for data. It may be in the claim-graphs JSON format (nodes with an
+`anchor`, the paper's words each comes from) or in MIRA's JSON-LD.
+`miragold check` then finds each node's quotes in the paper and links the
+node to every claim whose quote shares at least 10 characters with it,
+ignoring case, spacing, and the style of quote marks and dashes. Each link
+says whether the claim is inside the node's quote, the node inside the
+claim's, or each holds part of the other. The links are saved in
+`work/mira/links.json`; the report lists each node with the claims under
+it, in their status colours; and the export names the nodes each claim is
+linked to. A quote not found in the paper, as when it was copied from
+another version or pieced together with "…", is listed as not found, not
+matched by guesswork. A graph of another paper (its DOI is not the
+manifest's) is pointed out. The graph's edges (*supports*, *addresses*)
+are not read yet.
+
 ## Equations
 
 Each display equation is listed in `work/extract/equations.json`, with its
@@ -866,12 +883,13 @@ everything in it by these fixed paths:
 | Path | Holds |
 |---|---|
 | `audit.yaml` | The manifest: the materials, their versions and checksums, the gaps, and the settings |
-| `materials/` | The paper, code, and data, as received; never edited |
+| `materials/` | The paper, code, and data, as received; never edited. Claim graphs of the paper, if any, in `materials/mira/` |
 | `work/materials/files.md` | Every file in `materials/`, what each data file holds, and what the code reads (step 1; written at every run of the guide) |
 | `work/extract/` | The paper's text, outline, paragraphs, and equations (step 2) |
 | `work/<step>/` | Handoffs to an assistant, its accepted answers, every reply it gave (`replies/`, unless you saved them as files yourself), and a coding assistant's replies still to check (`inbox/`) (steps 3 to 6, and the report's header in step 7). For a coding assistant, `work/trace/methods.md` holds the Methods once, and each trace task points to it |
 | `work/checks.json` | The results of the latest `miragold check` |
 | `work/crosscheck/findings.json` | Values printed in more than one claim, compared (step 6); the handoff and answer that grouped them are beside it, as for every step |
+| `work/mira/links.json` | Each claim graph's nodes and the claims they are linked to (from `miragold check`, when `materials/mira/` has a graph) |
 | `work/feedback/` | The feedback report and its log |
 | `derivations/` | Scripts that rerun the authors' code or recompute values (one for each task an assistant did, named for its claims, step 4); their outputs in `derivations/output/` |
 | `record/` | `record.json` (written by `miragold record`, or by the audit's own `record.py`), and `coverage_exclusions.json` |
