@@ -31,7 +31,7 @@ from typing import Annotated, Any, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-SCHEMA_VERSION = 4
+SCHEMA_VERSION = 5
 RECORD = PurePosixPath("record/record.json")
 """Where a workspace keeps its record."""
 
@@ -684,8 +684,8 @@ class Claim(Frozen):
     """Claims an interpretation or comparison rests on."""
     citations: tuple[NonEmptyStr, ...] = ()
     """Reference labels as printed, e.g. ``[12]``."""
-    restates: ClaimId | None = None
-    """For a claim outside the Results (legend, Abstract, Discussion): the Results claim it repeats."""
+    restates: tuple[ClaimId, ...] = ()
+    """Claims this one repeats, e.g. the Results claims a legend or Abstract sentence sums up."""
     drafted_by: Drafter | None = None
     """Who drafted the claim, when not the record's drafter."""
 
@@ -700,7 +700,7 @@ class Claim(Frozen):
             raise ValueError(
                 "a no_stated_support claim cannot have citations or depends_on"
             )
-        if self.id in self.depends_on or self.restates == self.id:
+        if self.id in self.depends_on or self.id in self.restates:
             raise ValueError("a claim cannot refer to itself")
         if self.trace is Trace.VIA_DEPENDENCIES and not self.depends_on:
             raise ValueError("a via_dependencies claim must list depends_on")
@@ -960,7 +960,7 @@ class CrossFinding(Frozen):
 class AuditRecord(Frozen):
     """All claims and findings for one audit; canonical file in ``work/``."""
 
-    schema_version: Literal[4] = SCHEMA_VERSION
+    schema_version: Literal[5] = SCHEMA_VERSION
     drafted_by: Drafter
     """Who drafted the record; items name their own drafter only when it differs."""
     claims: tuple[Claim, ...] = ()
@@ -1009,8 +1009,6 @@ def check_claims(claims: tuple[Claim, ...]) -> None:
         raise ValueError(f"duplicate claim ids: {sorted(duplicates)}")
     known = set(ids)
     for c in claims:
-        missing = set(c.depends_on) - known
-        if c.restates is not None and c.restates not in known:
-            missing.add(c.restates)
+        missing = {*c.depends_on, *c.restates} - known
         if missing:
             raise ValueError(f"claim {c.id} refers to unknown {sorted(missing)}")

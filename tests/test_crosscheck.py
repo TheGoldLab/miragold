@@ -69,7 +69,7 @@ def code(start, end):
     )
 
 
-def claim(cid, restates=None):
+def claim(cid, *restates):
     return Claim(
         id=cid,
         type=ClaimType.NEW_RESULT,
@@ -164,6 +164,15 @@ def test_a_restatement_is_a_candidate(tmp_path):
     assert candidates(rec, tmp_path) == [(("V1", "V2"), (Rule.RESTATES,))]
     [x] = crosscheck.find(rec, answer(("V1", "V2")))
     assert x.status is Status.CONSISTENT  # at the coarser precision
+
+
+def test_a_sentence_restating_two_claims_joins_both_in_one_candidate(tmp_path):
+    rec = record(
+        (claim("R1.1.a"), [stated("A", v("slope", 0.42, decimals=2))]),
+        (claim("R1.2.a"), [stated("B", v("slope", 0.42, decimals=2))]),
+        (claim("A1.1.a", "R1.1.a", "R1.2.a"), [stated("C", v("slope", 0.4))]),
+    )
+    assert candidates(rec, tmp_path) == [(("V1", "V2", "V3"), (Rule.RESTATES,))]
 
 
 def test_findings_on_the_same_code_lines_are_candidates(tmp_path):

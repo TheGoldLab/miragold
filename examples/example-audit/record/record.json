@@ -1,5 +1,5 @@
 {
- "schema_version": 4,
+ "schema_version": 5,
  "drafted_by": {
   "kind": "model",
   "name": "Claude Opus 5.5",
@@ -26,7 +26,7 @@
    "trace": "traced",
    "depends_on": [],
    "citations": [],
-   "restates": null,
+   "restates": [],
    "drafted_by": null
   },
   {
@@ -46,7 +46,7 @@
    "trace": "traced",
    "depends_on": [],
    "citations": [],
-   "restates": null,
+   "restates": [],
    "drafted_by": null
   }
  ],

@@ -114,7 +114,7 @@ def replies(ws):
         "notes": [{"heading": "run", "quote": "Run analysis.py", "states": "s"},
                   {"heading": "software", "quote": "Python 3.11", "states": "s"}],
         "says_nothing": nothing}]})  # fmt: skip
-    save("segment", {"instructions": "segment v4", "claims": [
+    save("segment", {"instructions": "segment v5", "claims": [
         {"id": "R1.1.a", "paragraph": "R1.1", "type": "new_result",
          "quote": "Accuracy was 80% in block A"}]})  # fmt: skip
     save("decompose", {"instructions": "decompose v4", "claims": [{"id": "R1.1.a",

@@ -835,11 +835,10 @@ def _exclusions(page: _Page, exclusions: Sequence[Exclusion] | None) -> str:
     rows = "".join(
         f'<li><span class="pnum">{escape(e.paragraph)}</span><q>{escape(e.quote)}</q> '
         f'<span class="why">{escape(e.reason)}</span>'
-        + (
-            f' <a class="idlink st-{page.claim_state(e.restates)}" '
-            f'href="#card-{e.restates}">{e.restates}</a>'
-            if e.restates in page.claims
-            else ""
+        + "".join(
+            f' <a class="idlink st-{page.claim_state(r)}" href="#card-{r}">{r}</a>'
+            for r in e.restates
+            if r in page.claims
         )
         + "</li>"
         for e in exclusions

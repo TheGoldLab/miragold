@@ -95,7 +95,7 @@ def render(workspace: Path, claim_id: str) -> str:
     links = [
         ("Rests on", ", ".join(claim.depends_on)),
         ("Cites", "; ".join(claim.citations)),
-        ("Restates", claim.restates or ""),
+        ("Restates", ", ".join(claim.restates)),
     ]
     if any(text for _, text in links):
         out.append("")

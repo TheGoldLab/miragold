@@ -87,8 +87,8 @@ class Exclusion(BaseModel):
     quote: NonEmptyStr
     """Verbatim text of the paragraph; it must contain the excluded items."""
     reason: NonEmptyStr
-    restates: ClaimId | None = None
-    """The claim this text repeats, when that is the reason."""
+    restates: tuple[ClaimId, ...] = ()
+    """The claims this text repeats, when that is the reason."""
 
 
 class Exclusions(BaseModel):
@@ -219,7 +219,7 @@ def record_coverage(
     not in the record is an error.
     """
     ids = {c.id for c in record.claims}
-    if missing := sorted({e.restates for e in exclusions if e.restates} - ids):
+    if missing := sorted({r for e in exclusions for r in e.restates} - ids):
         raise ValueError(f"exclusions restate claims not in the record: {missing}")
     spans: dict[str, list[tuple[int, int]]] = {}
     for c in record.claims:

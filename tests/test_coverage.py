@@ -98,6 +98,6 @@ def test_exclusions_that_no_longer_match_are_reported():
 
 
 def test_exclusions_must_restate_claims_in_the_record():
-    bad = Exclusion(paragraph="P", quote="212", reason="Repeats.", restates="R9.9.a")
+    bad = Exclusion(paragraph="P", quote="212", reason="Repeats.", restates=("R9.9.a",))
     with pytest.raises(ValueError, match="R9.9.a"):
         record_coverage(AuditRecord(drafted_by=DRAFTER), {"P": TEXT}, {}, [bad])

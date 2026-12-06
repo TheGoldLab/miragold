@@ -54,7 +54,7 @@ class Claim:
     type: ClaimType
     section: str
     quote: str
-    restates: str | None
+    restates: tuple[str, ...]
     facets: dict[str, tuple[str, tuple[str, ...]]] = field(default_factory=dict)
     """Facet name to its Results quote and the values read from it."""
     words: list[str] = field(default_factory=list)
@@ -241,7 +241,8 @@ def differences(r: Claim, g: Claim) -> list[str]:
         out.append(f"type: reference {r.type}, guided {g.type}")
     if bool(r.restates) != bool(g.restates):
         out.append(
-            f"restates: reference {r.restates or 'nothing'}, guided {g.restates or 'nothing'}"
+            f"restates: reference {', '.join(r.restates) or 'nothing'}, "
+            f"guided {', '.join(g.restates) or 'nothing'}"
         )
     if ClaimType.NEW_RESULT not in (r.type, g.type):
         return out

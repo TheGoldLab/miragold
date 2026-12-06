@@ -57,3 +57,8 @@ facet-level comparison is needed to find and explain them.
   sentence that sums up a result in other words ("a tendency", "most") is
   a claim with `restates`, not left out, since the wording can disagree
   with the result.
+- 2026-12-06: `restates` is a list of claim IDs (schema version 5, segment
+  instructions v5). An Abstract or Discussion sentence often sums up
+  several Results claims, and each is compared with it; a list also
+  matches how a claim graph links one statement to several places in the
+  text.

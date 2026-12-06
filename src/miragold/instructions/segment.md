@@ -1,6 +1,6 @@
 ---
 step: segment
-version: 4
+version: 5
 ---
 
 # Split the text into claims
@@ -41,7 +41,7 @@ one. A sentence with both is two claims.
 
 A figure's title follows the same rule. A title that sums up a result
 ("Responses depend on the cue") is a `new_result` that restates the
-Results claim it sums up; a title that names a mechanism ("Two mechanisms
+Results claims it sums up; a title that names a mechanism ("Two mechanisms
 shape the response") is an `interpretation`.
 
 ## Kinds of claim
@@ -77,8 +77,8 @@ reason. Leave text out only when it holds nothing that could be checked:
 - a reminder of the task or design that repeats the Methods and reports
   no result ("Subjects chose between two targets (left and right)");
 - a sentence that only repeats a claim made nearby in the same section,
-  in the same words or with nothing that could differ. Give that claim's
-  ID as `restates`. A sentence that sums up a result in other words
+  in the same words or with nothing that could differ. List that claim's
+  ID in `restates`. A sentence that sums up a result in other words
   ("a tendency", "most", "strongly", "in both groups") is a claim of its
   own with `restates`, since the new wording can disagree with the
   result.
@@ -92,7 +92,8 @@ claim's quote unless it falls in the middle of it.
 
 A sentence in a figure legend, the Abstract, or the Discussion that
 repeats a Results claim is still a claim of its own, so a mismatch between
-the two can be found. Give the Results claim's ID as `restates`. The
+the two can be found. List the Results claim's ID in `restates`; a
+sentence that sums up several Results claims lists them all. The
 Results claims you can refer to are listed with the paragraphs, when there
 are any.
 
@@ -129,17 +130,17 @@ Reply with a single JSON block and nothing else, in this form:
 
 ```json
 {
-  "instructions": "segment v4",
+  "instructions": "segment v5",
   "claims": [
     {"id": "R1.2.a", "paragraph": "R1.2", "quote": "exact text", "type": "new_result"},
     {"id": "R1.2.b", "paragraph": "R1.2", "quote": "exact text", "type": "comparison",
      "citations": ["Lee et al., 2019"], "depends_on": ["R1.2.a"]},
     {"id": "F1.1.a", "paragraph": "F1.1", "quote": "exact text", "type": "new_result",
-     "restates": "R1.2.a"}
+     "restates": ["R1.2.a"]}
   ],
   "left_out": [
     {"paragraph": "R1.1", "quote": "exact text", "reason": "why it holds nothing to check"},
-    {"paragraph": "R1.3", "quote": "exact text", "reason": "repeats R1.2.a", "restates": "R1.2.a"}
+    {"paragraph": "R1.3", "quote": "exact text", "reason": "repeats R1.2.a", "restates": ["R1.2.a"]}
   ]
 }
 ```
@@ -167,7 +168,7 @@ Answer:
 
 ```json
 {
-  "instructions": "segment v4",
+  "instructions": "segment v5",
   "claims": [
     {"id": "R2.1.a", "paragraph": "R2.1", "type": "new_result",
      "quote": "Mice licked more often after the reward tone than after the neutral tone"},
@@ -184,7 +185,7 @@ Answer:
      "quote": "suggesting that the mice learned what the reward tone meant",
      "depends_on": ["R2.1.a"]},
     {"id": "F3.1.a", "paragraph": "F3.1", "type": "new_result",
-     "quote": "mice licked more after the reward tone", "restates": "R2.1.a"}
+     "quote": "mice licked more after the reward tone", "restates": ["R2.1.a"]}
   ],
   "left_out": []
 }

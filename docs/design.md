@@ -45,8 +45,8 @@ Defined in [`src/miragold/schema.py`](../src/miragold/schema.py).
   (file, line range, commit), data or generated output (file, field,
   selection, and how the audit derived the value).
 - **Claims** — ID, type, manuscript anchor, relations to other claims
-  (*depends on*; *restates*, for a claim outside the Results, such as in a
-  figure legend or the Discussion, that repeats a Results claim) or to
+  (*depends on*; *restates*, the claims a sentence repeats, such as the
+  Results claims a figure legend or the Abstract sums up) or to
   citations, and an explicit trace state:
   *pending*, *traced* (has findings), *via dependencies* (interpretations),
   or *deferred* (citation-based).
@@ -108,8 +108,8 @@ Statuses are checked against their rule by the schema itself (0007).
 `miragold.coverage` looks for what the record leaves out. Every number,
 comparison word, and named statistical test in the audited text must lie
 inside a claim, inside a manuscript quote used as evidence, or inside an
-exclusion that gives its reason (often that the text restates another
-claim, which it names). The segment step's left-out items are exclusions,
+exclusion that gives its reason (often that the text restates other
+claims, which it names). The segment step's left-out items are exclusions,
 and an audit can add its own in `record/coverage_exclusions.json`. Uncovered items are reported by sentence. The check
 cannot see claims stated without such words, such as an interpretation in
 plain prose, or paragraphs that were never extracted.
@@ -152,7 +152,7 @@ Override of each, stale in the same way.
 
 Every record names who drafted it (`AuditRecord.drafted_by`: a person, or a
 model with its ID and stage, and the date); a claim, observation, finding,
-or derivation names its own drafter only when it differs (schema version 4,
+or derivation names its own drafter only when it differs (schema version 5,
 [0010](decisions/0010-provenance-and-review.md)).
 
 Each audit carries a generated paragraph on where it stands

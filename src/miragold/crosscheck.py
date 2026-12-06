@@ -256,10 +256,8 @@ def _edges(record: AuditRecord, items: list[_Item], of_finding) -> dict:
     for i, it in enumerate(items):
         by_claim[it.value.claim_id].append(i)
     for c in record.claims:
-        if c.restates is None:
-            continue
         for i in by_claim[c.id]:
-            for j in by_claim[c.restates]:
+            for j in (j for r in c.restates for j in by_claim[r]):
                 (n1, s1, u1), (n2, s2, u2) = (
                     _label(items[k].value.value) for k in (i, j)
                 )

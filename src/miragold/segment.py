@@ -70,14 +70,14 @@ class SegmentClaim(Frozen):
     citations: tuple[NonEmptyStr, ...] = ()
     """References as printed in the paragraph, e.g. ``"Lee et al., 2019"``."""
     depends_on: tuple[ClaimId, ...] = ()
-    restates: ClaimId | None = None
+    restates: tuple[ClaimId, ...] = ()
 
 
 class LeftOut(Frozen):
     paragraph: NonEmptyStr
     quote: NonEmptyStr
     reason: NonEmptyStr
-    restates: ClaimId | None = None
+    restates: tuple[ClaimId, ...] = ()
 
 
 class SegmentAnswer(Frozen):
@@ -150,13 +150,14 @@ def check_answer(
 
     spans: dict[str, list[tuple[int, int, str]]] = {}
     for c in answer.claims:
-        if c.restates is not None and c.restates not in referable:
-            problems.add(
-                "restates-unknown",
-                f"Claim {c.id} restates {c.restates}, which is not a known claim.",
-            )
-        elif c.restates == c.id:
-            problems.add("restates-itself", f"Claim {c.id} cannot restate itself.")
+        for r in c.restates:
+            if r == c.id:
+                problems.add("restates-itself", f"Claim {c.id} cannot restate itself.")
+            elif r not in referable:
+                problems.add(
+                    "restates-unknown",
+                    f"Claim {c.id} restates {r}, which is not a known claim.",
+                )
         problems += _type_problems(c, referable)
         text = paragraphs.get(c.paragraph)
         if text is None:
@@ -225,11 +226,12 @@ def check_answer(
             exclusions.append(
                 Exclusion(paragraph=e.paragraph, quote=e.quote, reason=e.reason)
             )
-        if e.restates is not None and e.restates not in referable:
-            problems.add(
-                "restates-unknown",
-                f"Left-out item {i} restates {e.restates}, which is not a known claim.",
-            )
+        for r in e.restates:
+            if r not in referable:
+                problems.add(
+                    "restates-unknown",
+                    f"Left-out item {i} restates {r}, which is not a known claim.",
+                )
 
     report = check(
         paragraphs,
