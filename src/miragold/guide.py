@@ -95,6 +95,10 @@ PROBLEMS = ".problems.txt"
 TEMPLATE = """\
 # This audit's manifest: what was received, from where, and the settings.
 # Fill in the entries marked FILL IN, then run miragold audit again.
+audit:
+  title: ""                         # what the audit is of, for people
+  id: ""                            # a short name, such as tone-learning-2026; needed
+                                    # only to export (miragold export)
 materials:
   manuscript:
     path: manuscript/paper.pdf      # FILL IN: the paper, in materials/

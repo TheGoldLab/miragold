@@ -25,7 +25,7 @@ Each script says at the top what it does.
 
 | Path | Step | Contents |
 |---|---|---|
-| `audit.yaml` | 1 | Manifest: each material, its checksum, the gaps, and the audited sections (the Results) |
+| `audit.yaml` | 1 | Manifest: the audit's title and short name, each material, its checksum, the gaps, and the audited sections (the Results) |
 | `materials/` | 1 | The paper (`manuscript.txt`), code, and data, as received; never edited |
 | `work/materials/files.md` | 1 | Every file in `materials/`, with what each data file holds, and what the code reads; written by `miragold materials` |
 | `work/extract/` | 2 | The paper's pages, outline, and paragraphs. `extract.py` writes them; it stands in for `miragold extract`, which reads a PDF, because the paper here is a text file |
@@ -34,7 +34,7 @@ Each script says at the top what it does.
 | `record/coverage_exclusions.json` | 6 | The text the coverage check leaves out, with the reason |
 | `work/checks.json` | 6 | The results of `miragold check` |
 | `work/crosscheck/` | 6 | The handoff listing every printed value, the assistant's answer saying which are about one thing (none here: no value is printed twice), and `findings.json`, the values compared, written by `miragold check`. The answer is kept, not rebuilt: if the record changes, run `miragold handoff crosscheck` and import a new answer |
-| `report/` | 7 | `audit.html`, written by `miragold report`, and the audit's own `header.html` |
+| `report/` | 7 | `audit.html`, written by `miragold report`; `verification.jsonld`, the same findings for tools that read MIRA claim graphs, written by `miragold export`; and the audit's own `header.html` |
 | `rebuild.sh` | 2–7 | Runs all of the above in order |
 
 ## Try it

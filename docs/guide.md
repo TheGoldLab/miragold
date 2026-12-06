@@ -757,6 +757,28 @@ latest even before `miragold record`, and says when `record/record.json`
 is older than them. An audit with its own `record/record.py` is shown from
 `record/record.json`.
 
+### For MIRA claim graphs
+
+```
+miragold export
+```
+
+writes `report/verification.jsonld`, for tools that read
+[MIRA](https://www.mira.science) claim graphs: maps of the argument a
+paper makes. It holds one *Verification record* for each claim with
+findings: the claim's quote and place, each finding's status and the
+evidence it cites, who drafted it, and any reviewer's override, beside
+the computed status, as in the report. It says nothing the report does
+not; it says it in terms other tools can read (JSON-LD, with MIRA's and
+PROV's vocabulary where they have a term,
+[0018](decisions/0018-mira-claim-graphs.md)).
+
+Outside the audit, claims are named from a short name you give the audit
+in the manifest, under `audit:`, as `id: tone-learning-2026` (lowercase
+letters and digits joined by hyphens): claim R1.2.a is then
+`urn:miragold:tone-learning-2026:R1.2.a`. The export asks for it if it is
+missing.
+
 ## Equations
 
 Each display equation is listed in `work/extract/equations.json`, with its
@@ -853,7 +875,7 @@ everything in it by these fixed paths:
 | `derivations/` | Scripts that rerun the authors' code or recompute values (one for each task an assistant did, named for its claims, step 4); their outputs in `derivations/output/` |
 | `record/` | `record.json` (written by `miragold record`, or by the audit's own `record.py`), and `coverage_exclusions.json` |
 | `review/log.json` | Every review action |
-| `report/` | `audit.html`, and the audit's own `header.html` and `footer.html` |
+| `report/` | `audit.html`, `verification.jsonld` (from `miragold export`), and the audit's own `header.html` and `footer.html` |
 | `notes/` | The auditor's notes |
 | `README.md` | What is in the workspace, how to rebuild it, and the generated status paragraph |
 

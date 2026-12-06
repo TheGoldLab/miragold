@@ -5,6 +5,11 @@
 The manifest is written for people (step 1), so the tool reads only a few
 entries from it, and reads them forgivingly::
 
+    audit:
+      title: Tone learning in mice
+      id: tone-learning-2026              # a short name for the audit, used
+                                          # in what it exports (optional
+                                          # until then; decision 0018)
     materials:
       manuscript:
         path: manuscript/paper.pdf        # or materials/manuscript/paper.pdf
@@ -80,6 +85,8 @@ PROGRAMS = {"matlab": ("MATLAB", ".m")}
 and the ending of its code files (:mod:`miragold.matlab`)."""
 MODEL = "claude-opus-5-5"
 """The model API mode uses unless the manifest names another."""
+AUDIT_ID = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
+"""A short name for an audit: lowercase letters and digits, joined by hyphens."""
 DEFAULT_SCOPE = ("Results", "Figure", "Table")
 """Sections audited by default (decision 0002): the Results, then figure
 legends and tables."""
@@ -138,6 +145,10 @@ class Settings:
     """The model the guide sends tasks to, in API mode (:mod:`miragold.api`)."""
     gaps: tuple[Gap, ...] = ()
     """What the audit could not run or check from the materials given."""
+    audit_id: str | None = None
+    """A short name for the audit, used in what it exports (decision 0018)."""
+    audit_title: str | None = None
+    """The audit's title, as the manifest gives it."""
 
 
 def _in_materials(path: str) -> str:
@@ -309,6 +320,14 @@ def load(workspace: Path) -> Settings:
             raise ValueError(
                 f"{path}: settings › scope: {pattern!r} is not a pattern ({e})"
             ) from e
+    audit = data.get("audit")
+    audit = audit if isinstance(audit, dict) else {}
+    audit_id = audit.get("id") or None
+    if audit_id is not None and not AUDIT_ID.fullmatch(str(audit_id)):
+        raise ValueError(
+            f"{path}: audit › id must be lowercase letters and digits joined by "
+            f"hyphens, such as tone-learning-2026; it is {audit_id!r}"
+        )
     return Settings(
         manuscript=_in_materials(manuscript),
         supplement=_in_materials(str(supplement)) if supplement else None,
@@ -322,4 +341,6 @@ def load(workspace: Path) -> Settings:
         checksums=_checksums(materials, {}),
         model=str(model),
         gaps=_gaps(data.get("gaps"), path),
+        audit_id=None if audit_id is None else str(audit_id),
+        audit_title=str(audit["title"]).strip() if audit.get("title") else None,
     )

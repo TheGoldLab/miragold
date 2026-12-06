@@ -25,6 +25,7 @@ from miragold import (
     guide,
     header,
     materials,
+    mira,
     osf,
     report,
     segment,
@@ -158,6 +159,11 @@ def _parser() -> argparse.ArgumentParser:
         f"write the report page, {report.PAGE}: the paper beside a card for each "
         "claim, from the reviewed record",
     )
+    command(
+        "export",
+        f"write {mira.EXPORT}: a Verification record for each checked claim, for "
+        "tools that read MIRA claim graphs",
+    )
     rv = command(
         "review",
         "show the report in your browser, with review actions on each claim and "
@@ -274,6 +280,12 @@ def main(argv: list[str] | None = None) -> None:
             page = report.write(workspace).resolve()
             print(
                 f"Wrote the report. To read it, open this file in your browser:\n{page}"
+            )
+        elif args.command == "export":
+            path, n = mira.write(workspace)
+            print(
+                f"Wrote {plural(n, 'Verification record')} to "
+                f"{path.relative_to(workspace).as_posix()}."
             )
         elif args.command == "review":
             server.serve(

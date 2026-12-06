@@ -114,3 +114,12 @@ def test_a_manifest_that_cannot_be_read_says_where(tmp_path):
         load(tmp_path, "materials: [\n")
     with pytest.raises(ValueError, match="should list entries"):
         load(tmp_path, "- paper.pdf\n")
+
+
+def test_the_audits_short_name(tmp_path):
+    assert load(tmp_path, MANIFEST).audit_id is None
+    s = load(tmp_path, "audit:\n  id: tone-learning-2026\n" + MANIFEST)
+    assert s.audit_id == "tone-learning-2026"
+    with pytest.raises(ValueError, match="such as tone-learning-2026"):
+        load(tmp_path, "audit:\n  id: Tone Learning\n" + MANIFEST)
+    assert load(tmp_path, 'audit:\n  id: ""\n' + MANIFEST).audit_id is None

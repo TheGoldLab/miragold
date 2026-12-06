@@ -10,3 +10,4 @@ uv run python $W/derivations/values_trials.py   # step 4: recomputed values
 uv run python $W/record/record.py               # step 5: the record
 uv run miragold check $W                      # step 6: anchors and coverage
 uv run miragold report $W                     # step 7: the report
+uv run miragold export $W                     # step 7: the same, for MIRA tools

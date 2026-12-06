@@ -1,6 +1,7 @@
 # Manifest for the example audit (step 1). Everything here is made up.
 audit:
   title: Tone discrimination learning in mice (made-up example)
+  id: tone-learning-example
   scope: >-
     Results (one subsection). The Methods are read as the description the
     results are checked against.

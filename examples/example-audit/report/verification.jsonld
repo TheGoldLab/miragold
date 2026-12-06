@@ -1,0 +1,455 @@
+{
+ "@context": {
+  "@version": 1.1,
+  "mira": "http://purl.org/mira-science/mira#",
+  "prov": "http://www.w3.org/ns/prov#",
+  "dct": "http://purl.org/dc/terms/",
+  "schema": "http://schema.org/",
+  "miragold": "urn:miragold:term:",
+  "Audit": "miragold:Audit",
+  "Verification": "miragold:Verification",
+  "Person": "prov:Person",
+  "SoftwareAgent": "prov:SoftwareAgent",
+  "Entity": "prov:Entity",
+  "title": "dct:title",
+  "name": "schema:name",
+  "date": "dct:date",
+  "used": {
+   "@id": "prov:used",
+   "@container": "@set"
+  },
+  "audit": {
+   "@id": "prov:wasGeneratedBy",
+   "@type": "@id"
+  },
+  "draftedBy": "prov:wasAttributedTo",
+  "modelId": "miragold:modelId",
+  "stage": "miragold:stage",
+  "sha256": "miragold:sha256",
+  "standing": "miragold:standing",
+  "claim": "miragold:claim",
+  "quote": "miragold:quote",
+  "section": "miragold:section",
+  "paragraph": "miragold:paragraph",
+  "page": "miragold:page",
+  "claimType": {
+   "@id": "miragold:claimType",
+   "@type": "@vocab"
+  },
+  "dependsOn": {
+   "@id": "miragold:dependsOn",
+   "@type": "@id",
+   "@container": "@set"
+  },
+  "restates": {
+   "@id": "miragold:restates",
+   "@type": "@id",
+   "@container": "@set"
+  },
+  "citations": {
+   "@id": "miragold:citation",
+   "@container": "@set"
+  },
+  "status": {
+   "@id": "miragold:status",
+   "@type": "@vocab"
+  },
+  "findings": {
+   "@id": "miragold:finding",
+   "@container": "@set"
+  },
+  "facet": {
+   "@id": "miragold:facet",
+   "@type": "@vocab"
+  },
+  "scope": "miragold:scope",
+  "basis": {
+   "@id": "miragold:basis",
+   "@type": "@vocab"
+  },
+  "effect": {
+   "@id": "miragold:effect",
+   "@type": "@vocab"
+  },
+  "summary": "miragold:summary",
+  "reason": "miragold:reason",
+  "notDescribedIn": {
+   "@id": "miragold:notDescribedIn",
+   "@type": "@vocab",
+   "@container": "@set"
+  },
+  "override": "miragold:override",
+  "reviewer": "miragold:reviewer",
+  "stale": "miragold:stale",
+  "evidence": {
+   "@id": "miragold:evidence",
+   "@container": "@set"
+  },
+  "source": {
+   "@id": "miragold:source",
+   "@type": "@vocab"
+  },
+  "obtained": {
+   "@id": "miragold:obtained",
+   "@type": "@vocab"
+  },
+  "statement": "miragold:statement",
+  "file": "miragold:file",
+  "lines": "miragold:lines",
+  "commit": "miragold:commit",
+  "field": "miragold:field",
+  "selection": "miragold:selection",
+  "values": {
+   "@id": "miragold:value",
+   "@container": "@set"
+  },
+  "value": "schema:value",
+  "unit": "schema:unitText",
+  "subject": "miragold:subject",
+  "relation": "miragold:relation",
+  "decimals": "miragold:decimals",
+  "key": "miragold:key",
+  "crossChecks": {
+   "@id": "miragold:crossCheck",
+   "@container": "@set"
+  },
+  "claims": {
+   "@id": "miragold:claimOf",
+   "@type": "@id",
+   "@container": "@set"
+  },
+  "consistent": "miragold:consistent",
+  "differs": "miragold:differs",
+  "not_described": "miragold:not_described",
+  "not_verifiable": "miragold:not_verifiable",
+  "new_result": "miragold:new_result",
+  "referenced_result": "miragold:referenced_result",
+  "comparison": "miragold:comparison",
+  "interpretation": "miragold:interpretation",
+  "procedure": "miragold:procedure",
+  "no_stated_support": "miragold:no_stated_support",
+  "quantity": "miragold:quantity",
+  "population": "miragold:population",
+  "analysis": "miragold:analysis",
+  "condition": "miragold:condition",
+  "display": "miragold:display",
+  "exact": "miragold:exact",
+  "reported_precision": "miragold:reported_precision",
+  "design_vs_realization": "miragold:design_vs_realization",
+  "direction": "miragold:direction",
+  "direct": "miragold:direct",
+  "indirect": "miragold:indirect",
+  "presentation": "miragold:presentation",
+  "none_observed": "miragold:none_observed",
+  "unknown": "miragold:unknown",
+  "methods": "miragold:methods",
+  "results": "miragold:results",
+  "code": "miragold:code",
+  "output": "miragold:output",
+  "data": "miragold:data",
+  "quoted": "miragold:quoted",
+  "read": "miragold:read",
+  "executed": "miragold:executed",
+  "recomputed": "miragold:recomputed",
+  "computed": "miragold:computed"
+ },
+ "@graph": [
+  {
+   "@id": "urn:miragold:tone-learning-example",
+   "@type": "Audit",
+   "title": "Tone discrimination learning in mice (made-up example)",
+   "used": [
+    {
+     "@type": "Entity",
+     "file": "manuscript.txt",
+     "sha256": "415db5a43045611cc7b6604aeef8bfb68c6e6ce69d884ae98af94d39c40a8e40"
+    }
+   ],
+   "draftedBy": {
+    "@type": "SoftwareAgent",
+    "name": "Claude Opus 5.5",
+    "modelId": "claude-opus-5-5",
+    "stage": "Claude Code session",
+    "date": "2026-10-30"
+   },
+   "standing": "2 claims, 4 findings. Drafted by Claude Opus 5.5 (Claude Code session), 2026-10-30. Mechanical checks pass: 10 anchors verified. Reviewed: 0 of 2 claims, 0 of 4 findings. Independent annotation: none. Authors: not contacted. Next: review 2 claims and 4 findings, claims first."
+  },
+  {
+   "@id": "urn:miragold:tone-learning-example:R1.2.a#verification",
+   "@type": "Verification",
+   "audit": "urn:miragold:tone-learning-example",
+   "claim": {
+    "@id": "urn:miragold:tone-learning-example:R1.2.a",
+    "claimType": "new_result",
+    "quote": "Twelve mice completed 3,600 trials over 10 sessions",
+    "section": "Results › Learning",
+    "paragraph": 2,
+    "page": 2
+   },
+   "status": "differs",
+   "findings": [
+    {
+     "@id": "urn:miragold:tone-learning-example:R1.2.a/population",
+     "status": "consistent",
+     "summary": "The Results state 12 mice and 10 sessions; the data contain 12 mice and 10 sessions.",
+     "facet": "population",
+     "basis": "exact",
+     "effect": "none_observed",
+     "evidence": [
+      {
+       "source": "results",
+       "obtained": "quoted",
+       "statement": "Twelve mice completed 3,600 trials over 10 sessions.",
+       "quote": "Twelve mice completed 3,600 trials over 10 sessions",
+       "file": "manuscript.txt",
+       "section": "Results › Learning",
+       "paragraph": 2,
+       "page": 2,
+       "values": [
+        {
+         "name": "mice",
+         "value": 12,
+         "relation": "="
+        },
+        {
+         "name": "trials",
+         "value": 3600,
+         "relation": "="
+        },
+        {
+         "name": "sessions",
+         "value": 10,
+         "relation": "="
+        }
+       ]
+      },
+      {
+       "source": "data",
+       "obtained": "recomputed",
+       "statement": "The data contain 12 mice and 10 sessions.",
+       "quote": "12 mice; 10 sessions",
+       "file": "data/trials.json",
+       "values": [
+        {
+         "name": "mice",
+         "value": 12,
+         "relation": "=",
+         "key": "mice"
+        },
+        {
+         "name": "sessions",
+         "value": 10,
+         "relation": "=",
+         "key": "sessions"
+        }
+       ]
+      }
+     ],
+     "draftedBy": {
+      "@type": "SoftwareAgent",
+      "name": "Claude Opus 5.5",
+      "modelId": "claude-opus-5-5",
+      "stage": "Claude Code session",
+      "date": "2026-10-30"
+     }
+    },
+    {
+     "@id": "urn:miragold:tone-learning-example:R1.2.a/quantity",
+     "status": "differs",
+     "summary": "The Results state 3,600 trials; the data contain 3,540, which is 60 fewer than 12 mice × 10 sessions × 30 trials.",
+     "facet": "quantity",
+     "basis": "exact",
+     "effect": "indirect",
+     "evidence": [
+      {
+       "source": "results",
+       "obtained": "quoted",
+       "statement": "Twelve mice completed 3,600 trials over 10 sessions.",
+       "quote": "Twelve mice completed 3,600 trials over 10 sessions",
+       "file": "manuscript.txt",
+       "section": "Results › Learning",
+       "paragraph": 2,
+       "page": 2,
+       "values": [
+        {
+         "name": "mice",
+         "value": 12,
+         "relation": "="
+        },
+        {
+         "name": "trials",
+         "value": 3600,
+         "relation": "="
+        },
+        {
+         "name": "sessions",
+         "value": 10,
+         "relation": "="
+        }
+       ]
+      },
+      {
+       "source": "data",
+       "obtained": "recomputed",
+       "statement": "The data contain 3,540 trials.",
+       "quote": "3,540 trials",
+       "file": "data/trials.json",
+       "values": [
+        {
+         "name": "trials",
+         "value": 3540,
+         "relation": "=",
+         "key": "trials/all"
+        }
+       ]
+      }
+     ],
+     "draftedBy": {
+      "@type": "SoftwareAgent",
+      "name": "Claude Opus 5.5",
+      "modelId": "claude-opus-5-5",
+      "stage": "Claude Code session",
+      "date": "2026-10-30"
+     }
+    }
+   ]
+  },
+  {
+   "@id": "urn:miragold:tone-learning-example:R1.2.b#verification",
+   "@type": "Verification",
+   "audit": "urn:miragold:tone-learning-example",
+   "claim": {
+    "@id": "urn:miragold:tone-learning-example:R1.2.b",
+    "claimType": "new_result",
+    "quote": "Accuracy rose from 60% in session 1 to 87% in session 10",
+    "section": "Results › Learning",
+    "paragraph": 2,
+    "page": 2
+   },
+   "status": "differs",
+   "findings": [
+    {
+     "@id": "urn:miragold:tone-learning-example:R1.2.b/quantity",
+     "status": "consistent",
+     "summary": "The Results state 60% and 87% correct in sessions 1 and 10; recomputed from the data as the Methods describe, they are 60.1% and 87.3%.",
+     "facet": "quantity",
+     "basis": "reported_precision",
+     "effect": "none_observed",
+     "evidence": [
+      {
+       "source": "results",
+       "obtained": "quoted",
+       "statement": "Accuracy was 60% in session 1 and 87% in session 10.",
+       "quote": "Accuracy rose from 60% in session 1 to 87% in session 10",
+       "file": "manuscript.txt",
+       "section": "Results › Learning",
+       "paragraph": 2,
+       "page": 2,
+       "values": [
+        {
+         "name": "accuracy",
+         "value": 60,
+         "unit": "%",
+         "subject": "session 1",
+         "relation": "=",
+         "decimals": 0
+        },
+        {
+         "name": "accuracy",
+         "value": 87,
+         "unit": "%",
+         "subject": "session 10",
+         "relation": "=",
+         "decimals": 0
+        }
+       ]
+      },
+      {
+       "source": "data",
+       "obtained": "recomputed",
+       "statement": "Recomputed accuracy is 60.1% in session 1 and 87.3% in session 10.",
+       "quote": "session 1: 60.1%; session 10: 87.3%",
+       "file": "data/trials.json",
+       "values": [
+        {
+         "name": "accuracy",
+         "value": 60.115606936416185,
+         "unit": "%",
+         "subject": "session 1",
+         "relation": "=",
+         "key": "accuracy_pct/session_1"
+        },
+        {
+         "name": "accuracy",
+         "value": 87.31988472622479,
+         "unit": "%",
+         "subject": "session 10",
+         "relation": "=",
+         "key": "accuracy_pct/session_10"
+        }
+       ]
+      }
+     ],
+     "draftedBy": {
+      "@type": "SoftwareAgent",
+      "name": "Claude Opus 5.5",
+      "modelId": "claude-opus-5-5",
+      "stage": "Claude Code session",
+      "date": "2026-10-30"
+     }
+    },
+    {
+     "@id": "urn:miragold:tone-learning-example:R1.2.b/analysis",
+     "status": "differs",
+     "summary": "The Methods exclude trials with response times longer than 2 s; the code excludes those longer than 2.5 s. With the code's cutoff, accuracy is 60.2% and 87.3%, which also round to the stated 60% and 87%.",
+     "facet": "analysis",
+     "basis": "exact",
+     "effect": "none_observed",
+     "evidence": [
+      {
+       "source": "methods",
+       "obtained": "quoted",
+       "statement": "Trials with response times longer than 2 s are excluded.",
+       "quote": "Trials with response times longer than 2 s were excluded from analysis.",
+       "file": "manuscript.txt",
+       "section": "Methods › Subjects and task",
+       "paragraph": 2,
+       "page": 1,
+       "values": [
+        {
+         "name": "response-time cutoff",
+         "value": 2,
+         "unit": "s",
+         "relation": "="
+        }
+       ]
+      },
+      {
+       "source": "code",
+       "obtained": "read",
+       "statement": "The code keeps trials with response times up to 2.5 s.",
+       "quote": "# Exclude slow responses\ntrials = [t for t in trials if t[\"rt\"] <= 2.5]",
+       "file": "code/analysis.py",
+       "lines": "8-9",
+       "values": [
+        {
+         "name": "response-time cutoff",
+         "value": 2.5,
+         "unit": "s",
+         "relation": "="
+        }
+       ]
+      }
+     ],
+     "draftedBy": {
+      "@type": "SoftwareAgent",
+      "name": "Claude Opus 5.5",
+      "modelId": "claude-opus-5-5",
+      "stage": "Claude Code session",
+      "date": "2026-10-30"
+     }
+    }
+   ]
+  }
+ ]
+}
