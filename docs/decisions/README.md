@@ -29,6 +29,7 @@ explain how it got there.
 | [0016](0016-cross-claim-checks.md) | Values that disagree between claims are found by grouping, in a stage after compare |
 | [0017](0017-procedures-traced-whole.md) | Procedure claims are traced and compared whole, not split into facets |
 | [0018](0018-mira-claim-graphs.md) | MIRA claim graphs: linked to claims by quotes; audits exported as Verification records |
+| [0019](0019-report-layout.md) | Report layout: the paper beside one pane of tabs (proposed) |
 
 2026-11-04: The tool was renamed from rigoraudit to miragold. The name
 was replaced in the records above, and nothing else in them was changed.
