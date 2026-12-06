@@ -4,12 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>{{TITLE}}</title>
+<script>document.documentElement.classList.add('js')</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap">
 <style>
-/* Layout: report header, overview, and potential issues; then one collapsible block per major manuscript section,
-   each with its text (left, sticky) beside its claim cards (right); stacks on narrow screens. */
+/* Layout (decision 0019): the sections list (left), the whole paper as one text (middle), and one pane of tabs
+   (right): Claims, Issues, Claim graph, About. The columns and tabs need the script (class "js" on <html>);
+   without it the page is one long column showing everything. */
 :root {
   --bg: #f6f7f9; --panel: #ffffff; --ink: #1b2230; --muted: #5b6474; --rule: #dde1e8; --soft: #eef1f5;
   --ok: #2c7a69; --ok-bg: #e3f1ed; --dif: #a65d12; --dif-bg: #fbeedd; --nd: #5650b0; --nd-bg: #ebeafa;
@@ -28,99 +30,60 @@
   --nv: #a3a9b4; --nv-bg: #262b33; --ref: #9aa4b5; --link: #8fb1ee; color-scheme: dark }
 
 * { box-sizing: border-box; }
-body { background: var(--bg); color: var(--ink); font: 15px/1.55 var(--sans); }
-.wrap { max-width: 1320px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 28px 64px; display: grid; gap: 28px; }
+html, body { margin: 0; }
+body { background: var(--panel); color: var(--ink); font: 15px/1.55 var(--sans); }
 a { color: var(--link); }
-a:focus-visible, summary:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; border-radius: 3px; }
+a:focus-visible, summary:focus-visible, button:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; border-radius: 3px; }
 h1, h2, h3 { text-wrap: balance; margin: 0; }
-
-header.top { display: grid; gap: 10px; max-width: 72ch; }
-.eyebrow { font: 500 12px/1 var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
-h1 { font: 600 30px/1.15 var(--serif); }
-.paper-title { font: italic 17px/1.45 var(--serif); color: var(--muted); margin: 0; }
-.scope { margin: 6px 0 0; }
-
-.meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
-.meta div { background: var(--panel); border: 1px solid var(--rule); border-radius: 6px; padding: 12px 14px; min-width: 0; }
-.meta dt { font: 600 12px/1.2 var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
-.meta dd { margin: 0; font-size: 14px; overflow-wrap: anywhere; }
-.meta code { font: 13px var(--mono); }
-
-section.summary { display: grid; gap: 16px; }
-h2 { font: 600 20px/1.25 var(--serif); }
-.counts { display: flex; flex-wrap: wrap; gap: 8px 28px; align-items: baseline; }
-.counts .big { font: 600 15px var(--sans); }
-.counts .big b { font: 600 26px/1 var(--serif); font-variant-numeric: tabular-nums; margin-right: 4px; }
-ul.inline { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 6px 16px; color: var(--muted); font-size: 14px; }
-ul.inline .n { font-variant-numeric: tabular-nums; color: var(--ink); font-weight: 600; }
-
-.chip { display: inline-block; font: 500 12px/1 var(--sans); padding: 4px 8px; border-radius: 999px; white-space: nowrap; border: 1px solid transparent; }
-.chip.ok { color: var(--ok); background: var(--ok-bg); }
-.chip.dif { color: var(--dif); background: var(--dif-bg); }
-.chip.nd { color: var(--nd); background: var(--nd-bg); }
-.chip.nv { color: var(--nv); background: var(--nv-bg); }
-.chip.nt { color: var(--muted); border: 1px dashed var(--rule); }
-.chip.ref, .chip.int { color: var(--ref); background: var(--soft); }
-
-ol.attention { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; background: var(--panel); border: 1px solid var(--rule); border-radius: 6px; }
-ol.attention li { display: grid; grid-template-columns: auto auto auto 1fr; gap: 4px 10px; align-items: center; padding: 12px 14px; border-top: 1px solid var(--rule); }
-ol.attention li:first-child { border-top: 0; }
-ol.attention p { grid-column: 1 / -1; margin: 2px 0 0; max-width: 90ch; font-size: 14px; }
-.facet { font: 500 12px var(--mono); color: var(--muted); }
-.effect { font-size: 12px; color: var(--muted); }
-.idlink { font: 500 13px var(--mono); text-decoration: none; }
-.idlink:hover { text-decoration: underline; }
-
-details.major, details.issues { background: transparent; border-top: 1px solid var(--rule); padding-top: 14px; }
-details.major > summary, details.issues > summary { cursor: pointer; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; list-style: none; }
-details.major > summary::-webkit-details-marker, details.issues > summary::-webkit-details-marker { display: none; }
-details.major > summary::before, details.issues > summary::before { content: "▸"; color: var(--muted); font-size: 18px; width: 14px; transition: transform .15s; }
-details.major[open] > summary::before, details.issues[open] > summary::before { transform: rotate(90deg); }
-details.major > summary h2, details.issues > summary h2 { display: inline; }
-.sec-n { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
-details.major > summary .chips { justify-content: flex-start; }
-details.major > .split, details.issues > ol { margin-top: 14px; }
-ol.excl { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 8px; font-size: 14px; max-width: 100ch; }
-ol.excl q { font: italic 14.5px/1.5 var(--serif); }
-ol.excl .why { color: var(--muted); }
-ol.excl .flag { font-weight: 600; }
-ul.cross { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 8px; font-size: 14px; max-width: 100ch; }
-ul.cross .why { color: var(--muted); }
-.uncovered { margin: 0; font-size: 14px; color: var(--muted); }
 [hidden] { display: none !important; }
-form.filters { position: sticky; top: 0; z-index: 5; background: color-mix(in srgb, var(--bg) 94%, transparent); backdrop-filter: blur(6px);
-  border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); padding: 10px 0; display: grid; gap: 6px; margin: 0; }
-.frow { display: grid; grid-template-columns: 9.5em minmax(0, 1fr) auto; gap: 4px 12px; align-items: baseline; }
-.ftitle { font: 600 12px/1.6 var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
-.fsub { text-transform: none; letter-spacing: 0; font-weight: 400; }
-.fboxes { display: flex; flex-wrap: wrap; gap: 4px 14px; }
-.fbox { font-size: 13.5px; display: inline-flex; gap: 5px; align-items: baseline; cursor: pointer; white-space: nowrap; }
-.fbox input { margin: 0; accent-color: var(--link); align-self: center; }
-.fbox.zero { color: var(--muted); opacity: .6; cursor: default; }
-.fn { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
-.fall { font-size: 12.5px; color: var(--muted); white-space: nowrap; }
-.fall button, .freset { font: inherit; color: var(--link); background: none; border: 0; padding: 0; cursor: pointer; }
-.fall button:hover, .freset:hover { text-decoration: underline; }
-.fstatus { display: flex; flex-wrap: wrap; gap: 4px 18px; align-items: baseline; font-size: 13px; color: var(--muted); padding-top: 2px; }
-#fcount { color: var(--ink); font-variant-numeric: tabular-nums; }
-.forder label { margin-left: 8px; display: inline-flex; gap: 4px; align-items: baseline; cursor: pointer; }
-.freset { font-size: 13px; margin-left: auto; }
-.fempty { margin: 0; padding: 24px 0; color: var(--muted); }
-button.folded-toggle { font: 13px var(--sans); color: var(--link); background: none; border: 0; padding: 0; cursor: pointer; text-align: left; width: max-content; }
-li.finding.folded { display: none; }
-a.mark.off { background: none !important; border-bottom-color: transparent !important; }
-a.mark.off sup { display: none; }
-@media (max-width: 720px) { form.filters { position: static; } .frow { grid-template-columns: minmax(0, 1fr) auto; } .ftitle { grid-column: 1 / -1; } }
-.key { margin-bottom: 14px; display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; color: var(--muted); align-items: center; }
-.key span.sw { display: inline-block; width: 22px; height: 10px; vertical-align: middle; margin-right: 5px; border-bottom: 2px solid; }
 
-.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 28px; align-items: start; }
-.ms { background: var(--panel); border: 1px solid var(--rule); border-radius: 6px; padding: 18px 22px 22px; min-width: 0; }
-@media (min-width: 1000px) { .ms { position: sticky; top: calc(var(--bar-h, 0px) + 12px); max-height: calc(100vh - var(--bar-h, 0px) - 24px); overflow-y: auto; } }
+/* --- Frame ------------------------------------------------------------------------------------------- */
+header.app { display: flex; align-items: baseline; gap: 6px 18px; flex-wrap: wrap;
+  padding: 14px max(20px, env(safe-area-inset-left, 0px)) 12px; border-bottom: 1px solid var(--rule); }
+header.app .app-name { font: 600 21px/1.2 var(--serif); }
+header.app .counts { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.app-split { padding: 0 max(20px, env(safe-area-inset-right, 0px)) 0 max(20px, env(safe-area-inset-left, 0px)); }
+nav.rail { padding-top: 18px; font-size: 13.5px; }
+nav.rail .lbl { font: 600 11px var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 0 0 6px 12px; }
+nav.rail ol { list-style: none; margin: 0; padding: 0; }
+nav.rail a { display: flex; justify-content: space-between; gap: 6px; padding: 5px 0 5px 10px;
+  border-left: 2px solid var(--rule); color: var(--muted); text-decoration: none; line-height: 1.3; }
+nav.rail a:hover { color: var(--ink); }
+nav.rail a.cur { color: var(--ink); border-left-color: var(--ink); font-weight: 500; }
+nav.rail a.unaudited { opacity: .6; }
+nav.rail .rn { font: 11px var(--mono); color: var(--muted); }
+.view-h { font: 600 20px/1.25 var(--serif); margin: 28px 0 6px; }
+.tabs, .tools { display: none; }
+
+.js body { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+.js header.app { flex: none; }
+.js .app-split { flex: 1; min-height: 0; display: grid; gap: 0 28px; grid-template-columns: 170px minmax(0, 64ch) minmax(0, 1fr); }
+.js .pane { overflow-y: auto; min-height: 0; }
+.js .view-h { display: none; }
+.js main.view:not(.on) { display: none; }
+.js main.view { padding-bottom: 50vh; }
+.js .tabs { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; }
+.js .tools { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; font-size: 13px; }
+.js .tools[hidden] { display: none; }
+@media (max-width: 1100px) { .js .app-split { grid-template-columns: 130px minmax(0, 1fr) minmax(0, 1fr); gap: 0 18px; } }
+@media (max-width: 860px) { .js body { height: auto; overflow: visible; display: block; } .js .app-split { display: block; }
+  .js nav.rail { display: none; } .js .pane { overflow: visible; } }
+
+/* --- The paper ---------------------------------------------------------------------------------------- */
+#ms { padding: 6px 4px 24px; }
+.js #ms { padding-bottom: 50vh; }
+nav.rail { max-width: 22rem; }
+button.to-text { display: none; }
+.js button.to-text { display: inline; font: inherit; }
+.key { margin: 14px 0 4px; display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; color: var(--muted); align-items: center; }
+.key span.sw { display: inline-block; width: 22px; height: 10px; vertical-align: middle; margin-right: 5px; border-bottom: 2px solid; }
+.ms-major { font: 600 20px/1.3 var(--serif); margin: 26px 0 10px; scroll-margin-top: 10px; }
+.na { font: 500 11px var(--sans); letter-spacing: .05em; text-transform: uppercase; color: var(--muted); margin-left: 8px; vertical-align: middle; }
 .ms-h { font: 600 15px/1.3 var(--sans); margin: 18px 0 8px; color: var(--muted); }
-.ms-h:first-child { margin-top: 0; }
 .ms-h.ms-claim { font: 600 16px/1.4 var(--serif); color: var(--ink); }
-.ms-p { font: 16.5px/1.7 var(--serif); margin: 0 0 14px; max-width: 68ch; }
+.ms-p { font: 16.5px/1.7 var(--serif); margin: 0 0 14px; max-width: 68ch; scroll-margin-top: 30vh; }
+.ms-p.unaudited, .ms-h.unaudited { color: var(--muted); opacity: .7; }
+.ms-p.node-on { background: color-mix(in srgb, var(--link) 9%, transparent); box-shadow: -8px 0 0 color-mix(in srgb, var(--link) 9%, transparent); }
 .pnum { font: 500 11px var(--mono); color: var(--muted); margin-right: 8px; user-select: none; }
 a.mark { color: inherit; text-decoration: none; border-bottom: 2px solid; padding: 1px 0; border-radius: 2px; transition: background .2s; }
 a.mark sup { font: 500 10px var(--mono); margin-left: 2px; color: var(--muted); }
@@ -131,20 +94,66 @@ a.mark sup { font: 500 10px var(--mono); margin-left: 2px; color: var(--muted); 
 a.mark.st-nt, a.mark.st-ref, a.mark.st-int { border-bottom-style: dashed; border-color: var(--ref); }
 a.mark.active, a.mark:hover { background: var(--soft); outline: 1px solid var(--rule); }
 a.mark.flash { outline: 2px solid var(--link); outline-offset: 2px; }
-button.to-text { font: inherit; color: var(--link); background: none; border: 0; padding: 0; cursor: pointer; }
-button.to-text:hover { text-decoration: underline; }
-.fgo { display: inline-flex; gap: 6px; align-items: baseline; }
-.fgo input { font: 13px var(--mono); width: 8em; padding: 2px 6px; border: 1px solid var(--rule); border-radius: 4px; background: var(--panel); color: var(--ink); }
-#fgo-msg { color: var(--dif); }
-.idlink.st-ok { color: var(--ok); } .idlink.st-dif { color: var(--dif); } .idlink.st-nd { color: var(--nd); }
+a.mark.off { background: none !important; border-bottom-color: transparent !important; }
+a.mark.off sup { display: none; }
+body.graphview a.mark { background: none !important; border-bottom-width: 1px; }
+/* An equation's picture as printed, after its mark: small in the line; a click shows it full size. */
+img.eqpic { height: 2em; width: auto; max-width: 100%; vertical-align: middle; margin: 0 .25em; padding: 1px 3px; background: #fff; border: 1px solid var(--rule); border-radius: 3px; cursor: zoom-in; }
+img.eqpic.full { display: block; height: auto; margin: 6px 0; padding: 6px; cursor: zoom-out; }
 
-.cards { display: grid; gap: 10px; min-width: 0; }
-.cards h2 { margin-bottom: 4px; }
-details.card { background: var(--panel); border: 1px solid var(--rule); border-left: 4px solid var(--rule); border-radius: 6px; min-width: 0; scroll-margin-top: calc(var(--bar-h, 0px) + 16px); }
+/* --- The pane of tabs --------------------------------------------------------------------------------- */
+.bar { position: sticky; top: 0; z-index: 6; background: var(--panel); padding: 12px 0 10px; border-bottom: 1px solid var(--rule); display: grid; gap: 10px; }
+.tabs button { font: 500 13.5px var(--sans); background: none; border: 1px solid transparent; border-radius: 6px; padding: 5px 11px; color: var(--muted); cursor: pointer; }
+.tabs button[aria-selected="true"] { background: var(--ink); color: var(--panel); }
+.tabs button:hover:not([aria-selected="true"]) { border-color: var(--rule); }
+.tabs .n { font: 11px var(--mono); opacity: .75; margin-left: 3px; }
+.tabs .follow { margin-left: auto; font-size: 12.5px; color: var(--muted); display: inline-flex; gap: 5px; align-items: center; cursor: pointer; }
+.pills { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.pill { font: 500 12.5px var(--sans); border-radius: 999px; padding: 3px 10px; cursor: pointer; border: 1px solid var(--rule); background: none; color: var(--muted); }
+.pill b { font-weight: 600; margin-left: 2px; font-variant-numeric: tabular-nums; }
+.pill[aria-pressed="true"].ok { background: var(--ok-bg); color: var(--ok); border-color: transparent; }
+.pill[aria-pressed="true"].dif { background: var(--dif-bg); color: var(--dif); border-color: transparent; }
+.pill[aria-pressed="true"].nd { background: var(--nd-bg); color: var(--nd); border-color: transparent; }
+.pill[aria-pressed="true"].nv { background: var(--nv-bg); color: var(--nv); border-color: transparent; }
+.pill[aria-pressed="true"].nt { background: var(--soft); color: var(--ink); border-color: transparent; }
+.pill[aria-pressed="false"] { text-decoration: line-through; opacity: .7; }
+.dd { position: relative; }
+.dd > button { font: 13px var(--sans); background: none; border: 1px solid var(--rule); border-radius: 6px; padding: 3px 9px; color: var(--ink); cursor: pointer; }
+.dd .menu { display: none; position: absolute; top: 100%; left: 0; z-index: 8; background: var(--panel); border: 1px solid var(--rule);
+  border-radius: 6px; padding: 8px 10px; box-shadow: 0 6px 20px rgba(0,0,0,.12); gap: 4px; min-width: 16rem; }
+.dd.open .menu { display: grid; }
+.dd .menu label { display: flex; gap: 6px; align-items: baseline; cursor: pointer; white-space: nowrap; }
+.fn { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.tools select, .tools input#go { font: 13px var(--sans); border: 1px solid var(--rule); border-radius: 6px; padding: 2px 6px; background: var(--panel); color: var(--ink); }
+.tools input#go { font-family: var(--mono); width: 7em; }
+#go-msg { color: var(--dif); }
+#shown { color: var(--muted); margin-left: auto; font-variant-numeric: tabular-nums; }
+main.view { padding: 12px 0 24px; display: grid; gap: 10px; align-content: start; }
+.sec-h { font: 600 13px var(--sans); letter-spacing: .05em; text-transform: uppercase; color: var(--muted); margin: 14px 0 0; padding: 6px 0; }
+.js #claims .sec-h { position: sticky; top: var(--bar-h, 0px); background: var(--panel); z-index: 4; }
+.fempty { margin: 0; padding: 24px 0; color: var(--muted); }
+#hover { position: fixed; z-index: 20; max-width: 46ch; background: var(--ink); color: var(--panel); font-size: 13px; line-height: 1.45;
+  padding: 7px 10px; border-radius: 6px; pointer-events: none; box-shadow: 0 4px 16px rgba(0,0,0,.2); }
+#hover .h { font: 500 11px var(--mono); opacity: .8; display: block; margin-bottom: 2px; }
+
+/* --- Claim cards -------------------------------------------------------------------------------------- */
+.chip { display: inline-block; font: 500 12px/1 var(--sans); padding: 4px 8px; border-radius: 999px; white-space: nowrap; border: 1px solid transparent; }
+.chip.ok { color: var(--ok); background: var(--ok-bg); }
+.chip.dif { color: var(--dif); background: var(--dif-bg); }
+.chip.nd { color: var(--nd); background: var(--nd-bg); }
+.chip.nv { color: var(--nv); background: var(--nv-bg); }
+.chip.nt { color: var(--muted); border: 1px dashed var(--rule); }
+.chip.ref, .chip.int { color: var(--ref); background: var(--soft); }
+.facet { font: 500 12px var(--mono); color: var(--muted); }
+.effect { font-size: 12px; color: var(--muted); }
+.idlink { font: 500 13px var(--mono); text-decoration: none; }
+.idlink:hover { text-decoration: underline; }
+.idlink.st-ok { color: var(--ok); } .idlink.st-dif { color: var(--dif); } .idlink.st-nd { color: var(--nd); }
+details.card { background: var(--panel); border: 1px solid var(--rule); border-left: 4px solid var(--rule); border-radius: 6px; min-width: 0; scroll-margin-top: calc(var(--bar-h, 0px) + 40px); }
 details.card.st-ok { border-left-color: var(--ok); }
 details.card.st-dif { border-left-color: var(--dif); }
 details.card.st-nd { border-left-color: var(--nd); }
-details.card.flash { box-shadow: 0 0 0 3px color-mix(in srgb, var(--link) 35%, transparent); }
+details.card.flash, .flash-box { box-shadow: 0 0 0 3px color-mix(in srgb, var(--link) 35%, transparent); }
 details.card > summary { list-style: none; cursor: pointer; padding: 12px 14px; display: grid; grid-template-columns: auto auto 1fr; gap: 6px 10px; align-items: center; }
 details.card > summary::-webkit-details-marker { display: none; }
 .cid { font: 600 14px var(--mono); }
@@ -155,10 +164,11 @@ details.card:not([open]) .cquote { color: var(--muted); display: -webkit-box; -w
 .card-body { padding: 0 14px 14px; display: grid; gap: 12px; }
 .where-line { margin: 0; font-size: 12.5px; color: var(--muted); }
 .note { margin: 0; font-size: 14px; color: var(--muted); }
+button.to-text, button.folded-toggle { font: 13px var(--sans); color: var(--link); background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
+button.to-text:hover, button.folded-toggle:hover { text-decoration: underline; }
 ul.tests { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 6px; font-size: 14px; max-width: 100ch; }
 ul.tests .tnum { font-weight: 600; margin-right: 4px; }
 ul.tests .why { color: var(--muted); }
-
 .tbl-wrap { overflow-x: auto; }
 table.facets { border-collapse: collapse; font-size: 13px; width: 100%; min-width: 420px; }
 table.facets th, table.facets td { border-bottom: 1px solid var(--rule); padding: 6px 8px; text-align: left; white-space: nowrap; }
@@ -167,11 +177,11 @@ table.facets tbody th { font: 500 12.5px var(--mono); }
 .cell { font-size: 12.5px; }
 .cell.ok { color: var(--ok); } .cell.dif { color: var(--dif); font-weight: 600; } .cell.nd { color: var(--nd); }
 .cell.nd-silent { color: var(--nd); font-style: italic; } .cell.nv { color: var(--nv); } .cell.none { color: var(--rule); }
-
 ol.findings { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 li.finding { border: 1px solid var(--rule); border-radius: 6px; padding: 10px 12px; display: grid; gap: 6px; }
 li.finding.dif { background: color-mix(in srgb, var(--dif-bg) 45%, var(--panel)); }
 li.finding.nd { background: color-mix(in srgb, var(--nd-bg) 40%, var(--panel)); }
+li.finding.folded { display: none; }
 .f-head { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
 .f-sum { margin: 0; font-size: 14px; max-width: 80ch; }
 .basis { margin: 0; font-size: 12.5px; color: var(--muted); }
@@ -190,21 +200,61 @@ li.ev { border-left: 2px solid var(--rule); padding-left: 10px; display: grid; g
 .stmt { margin: 0; font-size: 13.5px; }
 pre.code { margin: 0; background: var(--soft); border-radius: 4px; padding: 8px 10px; overflow-x: auto; font: 12.5px/1.5 var(--mono); }
 blockquote.msq { margin: 0; font: italic 14.5px/1.5 var(--serif); padding: 4px 0; }
-/* An equation's picture as printed, after its mark: small in the line; a click shows it full size. */
-img.eqpic { height: 2em; width: auto; max-width: 100%; vertical-align: middle; margin: 0 .25em; padding: 1px 3px; background: #fff; border: 1px solid var(--rule); border-radius: 3px; cursor: zoom-in; }
-img.eqpic.full { display: block; height: auto; margin: 6px 0; padding: 6px; cursor: zoom-out; }
 dl.dq { margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: 2px 10px; font-size: 13px; }
 dl.dq dt { color: var(--muted); }
 dl.dq dd { margin: 0; font-family: var(--mono); font-size: 12.5px; overflow-wrap: anywhere; }
 
+/* --- Issues ------------------------------------------------------------------------------------------- */
+details.issues { border-top: 1px solid var(--rule); padding-top: 10px; }
+details.issues > summary { cursor: pointer; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; list-style: none; }
+details.issues > summary::-webkit-details-marker { display: none; }
+details.issues > summary::before { content: "▸"; color: var(--muted); font-size: 18px; width: 14px; transition: transform .15s; }
+details.issues[open] > summary::before { transform: rotate(90deg); }
+details.issues > summary h2 { display: inline; font: 600 18px/1.25 var(--serif); }
+.sec-n { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; margin: 0; }
+ol.excl { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 8px; font-size: 14px; max-width: 100ch; }
+ol.excl q { font: italic 14.5px/1.5 var(--serif); }
+ol.excl .why { color: var(--muted); }
+ul.cross { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 8px; font-size: 14px; max-width: 100ch; }
+ul.cross .why { color: var(--muted); }
+.uncovered { margin: 0; font-size: 14px; color: var(--muted); }
+
+/* --- Claim graph -------------------------------------------------------------------------------------- */
+.gsec { display: grid; gap: 6px; }
+.tree { display: grid; gap: 4px; margin-top: 6px; }
+.nrow { display: grid; grid-template-columns: auto 1fr; gap: 8px; align-items: baseline; margin-left: calc(var(--d) * 22px);
+  padding: 6px 10px; border: 1px solid var(--rule); border-radius: 6px; font-size: 14px; cursor: pointer; position: relative; scroll-margin-top: calc(var(--bar-h, 0px) + 10px); }
+.nrow:hover { background: var(--soft); }
+.nrow.cur { border-color: var(--link); box-shadow: 0 0 0 2px color-mix(in srgb, var(--link) 25%, transparent); }
+.nrow:not([style*="--d:0"])::before { content: ""; position: absolute; left: -14px; top: -6px; bottom: 50%; width: 10px;
+  border-left: 1.5px solid var(--rule); border-bottom: 1.5px solid var(--rule); border-bottom-left-radius: 5px; }
+.nrel { color: var(--muted); font: 11.5px var(--mono); }
+.nty { font: 600 11px var(--sans); letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
+.nlinks, .nedge { display: block; font-size: 13px; margin-top: 2px; }
+.nrow .why { color: var(--muted); }
+.nrow .flag { color: var(--dif); font-weight: 600; }
+.nrow q { font: italic 13.5px/1.5 var(--serif); }
+.nid { display: inline-block; font: 500 11px/1.6 var(--mono); padding: 0 5px; border-radius: 4px; color: #fff; background: var(--ref); min-width: 2.2em; text-align: center; }
+.nid.tQ { background: #5b3f8f; } .nid.tC { background: #1e4b8f; } .nid.tE { background: #2a6b45; } .nid.tP, .nid.tS { background: #6b6c75; }
+
+/* --- About -------------------------------------------------------------------------------------------- */
+header.top { display: grid; gap: 10px; max-width: 72ch; }
+.eyebrow { font: 500 12px/1 var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+header.top h1 { font: 600 26px/1.15 var(--serif); }
+.paper-title { font: italic 17px/1.45 var(--serif); color: var(--muted); margin: 0; }
+.scope { margin: 6px 0 0; }
+.meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin: 0; }
+.meta div { background: var(--bg); border: 1px solid var(--rule); border-radius: 6px; padding: 12px 14px; min-width: 0; }
+.meta dt { font: 600 12px/1.2 var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+.meta dd { margin: 0; font-size: 14px; overflow-wrap: anywhere; }
+.meta code { font: 13px var(--mono); }
+.counts { display: flex; flex-wrap: wrap; gap: 8px 28px; align-items: baseline; }
+.counts .big { font: 600 15px var(--sans); }
+.counts .big b { font: 600 24px/1 var(--serif); font-variant-numeric: tabular-nums; margin-right: 4px; }
 footer { color: var(--muted); font-size: 13px; max-width: 80ch; display: grid; gap: 6px; border-top: 1px solid var(--rule); padding-top: 16px; }
 footer p { margin: 0; }
 
-@media (max-width: 999px) { .split { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 560px) {
-  h1 { font-size: 25px; }
-  ol.attention li { grid-template-columns: auto auto 1fr; }
-  ol.attention li .effect { grid-column: 1 / -1; }
   details.card > summary { grid-template-columns: auto 1fr; }
   .chips { grid-column: 1 / -1; justify-content: flex-start; }
 }
@@ -212,59 +262,76 @@ footer p { margin: 0; }
 </style>
 </head>
 <body>
-
-<div class="wrap">
-  {{HEADER}}
-
-  <section class="summary" aria-labelledby="sum-h">
-    <h2 id="sum-h">Report</h2>
-    <div class="counts">
-      <span class="big"><b>{{N_CLAIMS}}</b>claims</span>
-      <span class="big"><b>{{N_TRACED}}</b>traced to Methods, code, or data</span>
-      <span class="big"><b>{{N_FINDINGS}}</b>findings</span>
+<header class="app">
+  <span class="app-name">{{NAME}}</span><span class="counts">{{COUNTS}}</span>
+</header>
+<div class="app-split">
+  <nav class="rail pane" id="rail" aria-label="Sections of the paper"><p class="lbl">Sections</p><ol>{{RAIL}}</ol></nav>
+  <article class="pane" id="ms" aria-label="The paper, with claims marked">{{KEY}}{{TEXT}}</article>
+  <section class="pane right" id="right">
+    <div class="bar" id="bar">
+      <div class="tabs" role="tablist">
+        <button role="tab" type="button" data-tab="claims" aria-selected="true">Claims</button>
+        <button role="tab" type="button" data-tab="issues" aria-selected="false" title="Gaps in the materials and values that disagree between claims">Issues <span class="n">{{N_ISSUES}}</span></button>
+        {{GRAPH_TAB}}
+        <button role="tab" type="button" data-tab="about" aria-selected="false">About</button>
+        <label class="follow" title="As you read, the cards move to the section in view"><input type="checkbox" id="follow" checked> follow the text</label>
+      </div>
+      <div class="tools" id="tools">
+        {{FILTERS}}
+        <label>Order <select id="order"><option value="text">as in the text</option><option value="effect">by potential effect</option></select></label>
+        <label>Go to <input id="go" autocomplete="off" spellcheck="false" title="Type a claim ID and press Enter (shortcut: /)"></label>
+        <span id="go-msg" aria-live="polite"></span>
+        <span id="shown" aria-live="polite"></span>
+      </div>
     </div>
-    <p class="uncovered">Sections of the manuscript with no claims audited: {{UNCOVERED}}.</p>
-    {{COVERAGE}}
-    {{REVIEW_LINE}}
+    <main class="view on" id="claims"><h2 class="view-h">Claims</h2>{{CARDS}}<p class="fempty" id="fempty" hidden>No claims match these choices.</p></main>
+    <main class="view" id="issues"><h2 class="view-h">Issues</h2>{{GAPS}}{{CROSS}}{{EXCLUSIONS}}</main>
+    {{GRAPH}}
+    <main class="view" id="about"><h2 class="view-h">About this audit</h2>
+      {{HEADER}}
+      <div class="counts">
+        <span class="big"><b>{{N_CLAIMS}}</b>claims</span>
+        <span class="big"><b>{{N_TRACED}}</b>traced to Methods, code, or data</span>
+        <span class="big"><b>{{N_FINDINGS}}</b>findings</span>
+      </div>
+      <p class="uncovered">Sections of the paper with no claims audited: {{UNCOVERED}}.</p>
+      {{COVERAGE}}
+      {{REVIEW_LINE}}
+      <footer>
+        <p>Status labels describe agreement between sources: <em>consistent</em> (the sources compared agree), <em>differs</em> (two sources state different things), <em>not described</em> (one source does or states something another is silent on), <em>not verifiable</em> (could not be checked, with the reason given). Each comparison states how it was made: exact match, reported precision, stated design vs recorded trials, or direction, with the tolerance applied. Within a card, findings are ordered by their potential effect on the reported result; cards follow the paper unless ordered by potential effect. Text in grey is outside the sections this audit covers.</p>
+        {{FOOTER}}
+      </footer>
+    </main>
   </section>
-
-  {{GAPS}}
-
-  {{CROSS}}
-
-  {{GRAPHS}}
-
-  <form class="filters" id="filters" aria-label="Choose what the report shows">
-    {{FILTERS}}
-    <div class="fstatus">
-      <span id="fcount" aria-live="polite"></span>
-      <span class="forder">Order cards by
-        <label><input type="radio" name="order" value="text" checked>manuscript</label>
-        <label><input type="radio" name="order" value="effect">potential effect</label></span>
-      <label class="fgo">Go to claim <input id="fgo" list="fgo-ids" autocomplete="off" spellcheck="false" title="Type a claim ID and press Enter (shortcut: /)"></label>
-      <datalist id="fgo-ids"></datalist>
-      <span id="fgo-msg" aria-live="polite"></span>
-      <button type="button" class="freset" id="freset">Reset</button>
-    </div>
-  </form>
-
-  <p class="fempty" id="fempty" hidden>No claims match these choices.</p>
-  {{SECTIONS}}
-
-{{EXCLUSIONS}}
-
-  <footer>
-    <p>Status labels describe agreement between sources: <em>consistent</em> (the sources compared agree), <em>differs</em> (two sources state different things), <em>not described</em> (one source does or states something another is silent on), <em>not verifiable</em> (could not be checked, with the reason given). Each comparison states how it was made: exact match, reported precision, stated design vs recorded trials, or direction, with the tolerance applied. Within a card, findings are ordered by their potential effect on the reported result; cards follow the manuscript unless ordered by potential effect.</p>
-    {{FOOTER}}
-  </footer>
 </div>
-
+<div id="hover" hidden></div>
 <script type="application/json" id="eq-pictures">{{EQUATIONS}}</script>
+<script type="application/json" id="claims-data">{{CLAIMS}}</script>
+<script type="application/json" id="nodes-data">{{NODES}}</script>
 <script>
 (() => {
+  // Elements are found by ID with getElementById only: claim IDs hold dots (R1.2.b), which a CSS selector reads as classes.
+  const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], byId = id => document.getElementById(id);
+  const CL = JSON.parse(byId('claims-data').textContent), ND = JSON.parse(byId('nodes-data').textContent);
+  const ms = byId('ms'), right = byId('right'), bar = byId('bar');
+  const smooth = () => matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+  const scrolls = pane => getComputedStyle(pane).overflowY !== 'visible';
+  // Bring el into view in its pane, frac of the way down; where the panes do not scroll (narrow screens), move the page.
+  const paneTo = (pane, el, frac) => {
+    if (!scrolls(pane)) { el.scrollIntoView({ behavior: smooth(), block: frac ? 'center' : 'start' }); return; }
+    const p = pane.getBoundingClientRect(), r = el.getBoundingClientRect();
+    // below the tabs, and in Claims below the sticky section name
+    const top = pane === right ? bar.offsetHeight + (tab === 'claims' ? 40 : 8) : 0;
+    pane.scrollTo({ top: pane.scrollTop + r.top - p.top - top - p.height * frac, behavior: smooth() });
+  };
+  const flash = (el, cls = 'flash') => { el.classList.add(cls); setTimeout(() => el.classList.remove(cls), 1300); };
+  let lock = false;  // while a link moves the panes, reading position does not move the cards
+  const hold = () => { lock = true; clearTimeout(hold.t); hold.t = setTimeout(() => { lock = false; }, 900); };
+
   // --- Equations: each picture is stored once and drawn after each of its marks; a click enlarges it
-  const pics = JSON.parse(document.getElementById('eq-pictures').textContent);
-  document.querySelectorAll('img.eqpic').forEach(img => { img.src = pics[+img.dataset.eq]; });
+  const pics = JSON.parse(byId('eq-pictures').textContent);
+  $$('img.eqpic').forEach(img => { img.src = pics[+img.dataset.eq]; });
   document.addEventListener('click', e => {  // before the links and cards under it
     const img = e.target.closest('img.eqpic');
     if (!img) return;
@@ -273,14 +340,57 @@ footer p { margin: 0; }
     img.title = img.classList.contains('full') ? 'Click to make small' : 'Click to enlarge';
   }, true);
 
-  // --- Filters: claim type and section select claims; outcome selects findings ---------------
-  const form = document.getElementById('filters');
-  const cards = [...document.querySelectorAll('details.card')];
-  const ROWS = ['types', 'outcomes', 'sections'];
-  const boxes = row => [...form.querySelectorAll(`input[name="${row}"]:not(:disabled)`)];
-  const checked = row => new Set(boxes(row).filter(b => b.checked).map(b => b.value));
+  const setBar = () => document.documentElement.style.setProperty('--bar-h', bar.offsetHeight + 'px');
+  new ResizeObserver(setBar).observe(bar);
+
+  // --- Tabs
+  const tabs = $$('.tabs [data-tab]');
+  let tab = 'claims';
+  const show = (name, save = true) => {
+    if (!byId(name) || !tabs.some(b => b.dataset.tab === name)) return;
+    if (name !== tab) { tab = name; if (scrolls(right)) right.scrollTop = 0; }
+    tabs.forEach(b => b.setAttribute('aria-selected', b.dataset.tab === name));
+    $$('main.view').forEach(m => m.classList.toggle('on', m.id === name));
+    byId('tools').hidden = name !== 'claims';
+    document.body.classList.toggle('graphview', name === 'graph');
+    if (save) saveView();
+  };
+  tabs.forEach(b => b.addEventListener('click', () => show(b.dataset.tab)));
+
+  // --- Sections list: go to a section; mark the one being read; with "follow the text", move the cards to it
+  const majors = $$('#ms .ms-major'), follow = byId('follow');
+  $$('#rail a[data-sec]').forEach(a => a.addEventListener('click', e => {
+    e.preventDefault(); hold(); paneTo(ms, byId('sec-' + a.dataset.sec), 0); setCur(a.dataset.sec, true);
+  }));
+  let cur = null;
+  const setCur = (sec, moveCards) => {
+    $$('#rail a[data-sec]').forEach(a => a.classList.toggle('cur', a.dataset.sec === sec));
+    if (sec === cur) return;
+    cur = sec;
+    if (!moveCards || !follow.checked || tab !== 'claims' || byId('order').value !== 'text') return;
+    const h = $$('#claims .sec-h').find(x => x.dataset.sec === sec && !x.hidden);
+    if (h) paneTo(right, h, 0);
+  };
+  ms.addEventListener('scroll', () => {
+    if (!majors.length) return;
+    const top = ms.getBoundingClientRect().top + 60;
+    let at = majors[0];
+    for (const h of majors) if (h.getBoundingClientRect().top <= top) at = h;
+    setCur(at.dataset.sec, !lock);
+  }, { passive: true });
+
+  // --- Filters: outcome buttons select findings (and claims not traced); the menu selects claim types
+  const cards = $$('details.card'), pills = $$('.pill'), types = $$('#typedd input');
+  const markOf = new Map($$('a.mark').map(m => [m.dataset.cid, m]));
   const forced = new Set();  // cards opened by a link while filtered out
-  const totals = { claims: cards.length, findings: document.querySelectorAll('li.finding').length };
+  const dd = byId('typedd');
+  dd.querySelector('button').addEventListener('click', () => dd.classList.toggle('open'));
+  document.addEventListener('click', e => { if (!e.target.closest('#typedd')) dd.classList.remove('open'); });
+  pills.forEach(p => p.addEventListener('click', () => {
+    p.setAttribute('aria-pressed', p.getAttribute('aria-pressed') !== 'true'); forced.clear(); apply();
+  }));
+  types.forEach(i => i.addEventListener('change', () => { forced.clear(); apply(); }));
+  byId('order').addEventListener('change', () => apply());
 
   for (const card of cards) {  // a line to unfold the findings a filter hides
     const ol = card.querySelector('ol.findings');
@@ -290,21 +400,18 @@ footer p { margin: 0; }
     t.addEventListener('click', () => { card.dataset.unfold = card.dataset.unfold ? '' : '1'; apply(false); });
     ol.after(t);
   }
-  for (const sec of document.querySelectorAll('details.major')) {
-    const n = sec.querySelector('.sec-n'); n.dataset.full = n.textContent;
-  }
 
+  const pressed = () => new Set(pills.filter(p => p.getAttribute('aria-pressed') === 'true').map(p => p.dataset.out));
+  const chosen = () => new Set(types.filter(i => i.checked).map(i => i.value));
   function apply(save = true) {
-    const T = checked('types'), O = checked('outcomes'), S = checked('sections');
-    const byEffect = form.order.value === 'effect';
-    let nc = 0, nf = 0;
+    const O = pressed(), T = chosen(), byEffect = byId('order').value === 'effect';
+    let n = 0;
     for (const card of cards) {
       const fs = [...card.querySelectorAll('li.finding')];
       const match = fs.filter(f => O.has(f.dataset.status));
       const untraced = 'untraced' in card.dataset;
-      const ok = T.has(card.dataset.type) && S.has(card.dataset.section) && (untraced ? O.has('untraced') : match.length > 0);
-      const show = ok || forced.has(card.id);
-      card.hidden = !show;
+      const ok = T.has(card.dataset.type) && (untraced ? O.has('untraced') : match.length > 0);
+      card.hidden = !(ok || forced.has(card.id));
       const rest = ok ? fs.filter(f => !match.includes(f)) : [];
       const unfold = !!card.dataset.unfold;
       fs.forEach(f => f.classList.toggle('folded', rest.includes(f) && !unfold));
@@ -312,133 +419,111 @@ footer p { margin: 0; }
       if (t) {
         t.hidden = rest.length === 0;
         const kinds = [...new Set(rest.map(f => f.querySelector('.chip').textContent.toLowerCase()))].join(', ');
-        t.textContent = unfold ? `Hide ${rest.length} other finding${rest.length === 1 ? '' : 's'}`
-                               : `${rest.length} other finding${rest.length === 1 ? '' : 's'} (${kinds})`;
+        const s = rest.length === 1 ? '' : 's';
+        t.textContent = unfold ? `Hide ${rest.length} other finding${s}` : `${rest.length} other finding${s} (${kinds})`;
       }
       card.dataset.key = untraced ? 999 : Math.min(...(ok ? match : fs).map(f => +f.dataset.key));
-      if (ok) { nc++; nf += match.length; }
+      const m = markOf.get(card.dataset.claimId);
+      if (m) m.classList.toggle('off', card.hidden);
+      if (ok) n++;
     }
-    for (const list of document.querySelectorAll('section.cards')) {
-      const key = c => byEffect ? [+c.dataset.key, +c.dataset.order] : [+c.dataset.order, 0];
-      [...list.children].sort((a, b) => { const x = key(a), y = key(b); return x[0] - y[0] || x[1] - y[1]; })
-        .forEach(c => list.append(c));
-    }
-    const visible = new Set(cards.filter(c => !c.hidden).map(c => c.id.slice(5)));
-    // with nothing filtered out, every paragraph shows, those without claims too
-    const filtered = ROWS.some(row => checked(row).size !== boxes(row).length);
-    document.querySelectorAll('a.mark').forEach(m => m.classList.toggle('off', !visible.has(m.dataset.cid)));
-    for (const sec of document.querySelectorAll('details.major')) {
-      const paras = [...sec.querySelectorAll('p.ms-p')];
-      paras.forEach(p => { p.hidden = filtered && !p.dataset.cids.split(' ').some(id => visible.has(id)); });
-      for (const h of sec.querySelectorAll('h3.ms-h')) {  // hide a subheading with nothing shown under it
-        let el = h.nextElementSibling, any = false;
-        while (el && !el.matches('h3.ms-h')) { if (el.matches('p.ms-p') && !el.hidden) any = true; el = el.nextElementSibling; }
-        h.hidden = filtered && !any && !(h.dataset.cids || '').split(' ').some(id => visible.has(id));
+    const view = byId('claims'), end = byId('fempty'), heads = $$('#claims .sec-h');
+    if (byEffect) {
+      heads.forEach(h => { h.hidden = true; });
+      cards.slice().sort((a, b) => a.dataset.key - b.dataset.key || a.dataset.order - b.dataset.order)
+        .forEach(c => view.insertBefore(c, end));
+    } else {
+      for (const h of heads) {
+        const mine = cards.filter(c => c.dataset.section === h.dataset.sec).sort((a, b) => a.dataset.order - b.dataset.order);
+        let at = h;
+        for (const c of mine) { at.after(c); at = c; }
+        h.hidden = !mine.some(c => !c.hidden);
       }
-      const shown = sec.querySelectorAll('details.card:not([hidden])').length;
-      const all = sec.querySelectorAll('details.card').length;
-      sec.hidden = filtered && shown === 0;
-      const n = sec.querySelector('.sec-n');
-      n.textContent = shown === all ? n.dataset.full : `${shown} of ${all} claims shown`;
-      const chips = sec.querySelector(':scope > summary .chips');
-      if (chips) chips.hidden = shown !== all || nf !== totals.findings;
     }
-    document.getElementById('fcount').textContent =
-      `Showing ${nc} of ${totals.claims} claims · ${nf} of ${totals.findings} findings`;
-    document.getElementById('fempty').hidden = nc > 0 || forced.size > 0;
+    byId('shown').textContent = n === cards.length ? `${n} claims` : `${n} of ${cards.length} claims`;
+    end.hidden = n > 0 || forced.size > 0;
     if (save) saveView();
   }
 
   // The view lives in the URL, so it can be bookmarked or shared and survives a reload
   function saveView() {
-    const q = new URLSearchParams();
-    for (const row of ROWS) {
-      const on = checked(row);
-      if (on.size !== boxes(row).length) q.set(row, [...on].join(',') || '-');
-    }
-    if (form.order.value === 'effect') q.set('order', 'effect');
+    const q = new URLSearchParams(), O = pressed(), T = chosen();
+    if (O.size !== pills.length) q.set('outcomes', [...O].join(',') || '-');
+    if (T.size !== types.length) q.set('types', [...T].join(',') || '-');
+    if (byId('order').value === 'effect') q.set('order', 'effect');
+    if (tab !== 'claims') q.set('tab', tab);
     const qs = q.toString();
     try { history.replaceState(null, '', (qs ? '?' + qs : location.pathname) + location.hash); } catch {}
   }
   function loadView() {
     const q = new URLSearchParams(location.search);
-    for (const row of ROWS) {
-      if (!q.has(row)) continue;
-      const on = new Set(q.get(row).split(','));
-      boxes(row).forEach(b => { b.checked = on.has(b.value); });
-    }
-    if (q.get('order') === 'effect') form.order.value = 'effect';
+    if (q.has('outcomes')) { const on = new Set(q.get('outcomes').split(',')); pills.forEach(p => p.setAttribute('aria-pressed', on.has(p.dataset.out))); }
+    if (q.has('types')) { const on = new Set(q.get('types').split(',')); types.forEach(i => { i.checked = on.has(i.value); }); }
+    if (q.get('order') === 'effect') byId('order').value = 'effect';
+    if (q.has('tab')) show(q.get('tab'), false);
   }
 
-  form.addEventListener('change', e => { if (e.target.id !== 'fgo') { forced.clear(); apply(); } });
-  form.addEventListener('submit', e => e.preventDefault());
-  form.addEventListener('click', e => {
-    const b = e.target.closest('button[data-all], button[data-none]');
-    if (b) {
-      const row = b.dataset.all || b.dataset.none;
-      boxes(row).forEach(x => { x.checked = !!b.dataset.all; });
-      forced.clear(); apply();
-    }
-  });
-  document.getElementById('freset').addEventListener('click', () => {
-    ROWS.forEach(row => boxes(row).forEach(x => { x.checked = true; }));
-    form.order.value = 'text';
-    cards.forEach(c => { delete c.dataset.unfold; });
-    forced.clear(); apply();
-  });
-
-  // Keep the sticky manuscript column and scroll targets below the pinned filters
-  const setBar = () => document.documentElement.style.setProperty('--bar-h',
-    getComputedStyle(form).position === 'sticky' ? form.offsetHeight + 'px' : '0px');
-  new ResizeObserver(setBar).observe(form);
-  addEventListener('resize', setBar);
-
-  loadView();
-  apply(false);
-
-  const smooth = () => matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
-
-  // Bring a claim's wording into view in the manuscript column. Where the column scrolls on its own
-  // (wide screens), only the column moves; where it does not, the page scrolls to the wording.
-  const showInText = (id, flash, movePage = false) => {
-    const mark = document.querySelector(`a.mark[data-cid="${id}"]`);
-    if (!mark) return;
-    document.querySelectorAll('a.mark.active').forEach(m => m.classList.remove('active'));
-    mark.classList.add('active');
-    const ms = mark.closest('.ms');
-    if (ms && getComputedStyle(ms).position === 'sticky' && ms.scrollHeight > ms.clientHeight) {
-      const top = ms.scrollTop + mark.getBoundingClientRect().top - ms.getBoundingClientRect().top - ms.clientHeight / 3;
-      ms.scrollTo({ top, behavior: smooth() });
-    } else if (movePage) {
-      mark.scrollIntoView({ behavior: smooth(), block: 'center' });
-    }
-    if (flash) { mark.classList.add('flash'); setTimeout(() => mark.classList.remove('flash'), 1400); }
+  // --- Text and cards: a marked claim opens its card; a card shows its claim in the text
+  const markOn = id => {
+    $$('a.mark.active').forEach(m => m.classList.remove('active'));
+    const m = markOf.get(id);
+    if (m) m.classList.add('active');
+    return m;
   };
-
-  const open = (id, flash) => {
-    const card = document.getElementById('card-' + id);
+  const toText = (id, flashIt) => {
+    const m = markOn(id);
+    if (!m) return;
+    hold(); paneTo(ms, m, .3);
+    if (flashIt) flash(m);
+  };
+  const openCard = (id, fromText) => {
+    const card = byId('card-' + id);
     if (!card) return false;
+    show('claims');
     if (card.hidden) { forced.add(card.id); apply(false); }
-    const sec = card.closest('details.major');
-    if (sec) sec.open = true;
+    const h = $$('#claims .sec-h').find(x => x.dataset.sec === card.dataset.section);
+    if (h && byId('order').value === 'text') h.hidden = false;
+    card.dataset.quiet = '1';  // its toggle event moves nothing
     card.open = true;
-    card.scrollIntoView({ behavior: smooth(), block: 'start' });
-    if (flash) { card.classList.add('flash'); setTimeout(() => card.classList.remove('flash'), 1400); }
-    showInText(id, flash);
+    hold(); paneTo(right, card, 0);
+    flash(card);
+    if (fromText) markOn(id); else toText(id, true);
     return true;
   };
-
+  cards.forEach(card => card.addEventListener('toggle', () => {
+    if (card.dataset.quiet) { delete card.dataset.quiet; return; }
+    if (card.open) toText(card.dataset.claimId, false);
+  }));
   document.addEventListener('click', e => {
     const b = e.target.closest('button.to-text');
-    if (b) showInText(b.dataset.cid, true, true);
+    if (b) toText(b.dataset.cid, true);
   });
 
-  // Go to a claim by ID; case, spaces, and dots are ignored, so "r2 4b" finds R2.4.b
+  // Any other link within the page: show the tab it is in, open what holds it, and bring it into view
+  const goTo = id => {
+    if (id.startsWith('card-')) return openCard(id.slice(5), false);
+    const el = byId(id);
+    if (!el) return false;
+    if (['claims', 'issues', 'graph', 'about'].includes(id)) { show(id); return true; }
+    const view = el.closest('main.view');
+    if (view) show(view.id);
+    for (let d = el.closest('details'); d; d = d.parentElement.closest('details')) d.open = true;
+    hold(); paneTo(view ? right : ms, el, 0);
+    flash(el, 'flash-box');
+    return true;
+  };
+  document.addEventListener('click', e => {
+    const a = e.target.closest('a[href^="#"]');
+    if (!a) return;
+    if (a.matches('a.mark')) { e.preventDefault(); openCard(a.dataset.cid, true); return; }
+    if (a.closest('#rail')) return;
+    if (goTo(decodeURIComponent(a.getAttribute('href').slice(1)))) e.preventDefault();
+  });
+
+  // --- Go to a claim by ID; case, spaces, and dots are ignored, so "r2 4b" finds R2.4.b
   const norm = s => s.toLowerCase().replace(/[^a-z0-9]/g, '');
-  const ids = cards.map(c => c.id.slice(5));
-  const byNorm = new Map(ids.map(id => [norm(id), id]));
-  const go = document.getElementById('fgo'), goMsg = document.getElementById('fgo-msg');
-  document.getElementById('fgo-ids').innerHTML = ids.map(id => `<option value="${id}">`).join('');
+  const byNorm = new Map(Object.keys(CL).map(id => [norm(id), id]));
+  const go = byId('go'), goMsg = byId('go-msg');
   go.addEventListener('keydown', e => {
     if (e.key === 'Escape') { go.value = ''; goMsg.textContent = ''; go.blur(); return; }
     if (e.key !== 'Enter') return;
@@ -446,30 +531,57 @@ footer p { margin: 0; }
     const want = go.value.trim();
     if (!want) return;
     const id = byNorm.get(norm(want));
-    goMsg.textContent = id && open(id, true) ? '' : `No claim ${want}`;
+    goMsg.textContent = id && openCard(id, false) ? '' : `No claim ${want}`;
     if (id) go.select();
   });
   go.addEventListener('input', () => { goMsg.textContent = ''; });
   document.addEventListener('keydown', e => {
     if (e.key !== '/' || e.metaKey || e.ctrlKey || e.altKey) return;
     if (e.target.closest('input, textarea, select, [contenteditable]')) return;
-    e.preventDefault(); go.focus(); go.select();
+    e.preventDefault(); show('claims'); go.focus(); go.select();
   });
+
+  // --- Claim graph: clicking a node marks the paragraphs its quotes are in, or its first claim
   document.addEventListener('click', e => {
-    const a = e.target.closest('a[href^="#card-"]');
-    if (!a) return;
-    e.preventDefault();
-    open(a.getAttribute('href').slice(6), true);
+    const row = e.target.closest('.nrow');
+    if (!row || e.target.closest('a')) return;
+    const n = ND[row.dataset.node];
+    $$('.nrow.cur').forEach(x => x.classList.remove('cur'));
+    $$('.ms-p.node-on').forEach(p => p.classList.remove('node-on'));
+    row.classList.add('cur');
+    const paras = n.paragraphs.map(k => byId('p-' + k)).filter(Boolean);
+    paras.forEach(p => p.classList.add('node-on'));
+    const target = paras[0] || markOf.get(n.claims[0]);
+    if (target) { hold(); paneTo(ms, target, .3); }
   });
-  document.querySelectorAll('details.card').forEach(card => {
-    card.addEventListener('toggle', () => { if (card.open) showInText(card.id.slice(5), false); });
+
+  // --- Pointing at a claim or node ID shows its text
+  const HV = byId('hover'), POINT = 'a.idlink, a.mark sup, .cid, .nid';
+  document.addEventListener('mouseover', e => {
+    const el = e.target.closest(POINT);
+    if (!el) return;
+    let head, text;
+    if (el.matches('.nid')) {
+      const n = ND[el.closest('.nrow').dataset.node];
+      if (!n) return;
+      head = `${n.type} ${el.textContent}`; text = n.text;
+    } else {
+      const id = el.matches('a.mark sup') ? el.parentElement.dataset.cid : el.textContent.trim().split(/\s+/).pop();
+      const c = CL[id];
+      if (!c) return;
+      head = `${id} · ${c.type}`; text = c.quote;
+    }
+    HV.replaceChildren(Object.assign(document.createElement('span'), { className: 'h', textContent: head }), text);
+    HV.hidden = false;
+    const r = el.getBoundingClientRect();
+    HV.style.left = Math.max(8, Math.min(r.left, innerWidth - HV.offsetWidth - 12)) + 'px';
+    HV.style.top = (r.bottom + 6 + HV.offsetHeight > innerHeight ? r.top - HV.offsetHeight - 6 : r.bottom + 6) + 'px';
   });
-  document.addEventListener('click', e => {
-    const a = e.target.closest('a[href="#exclusions"]');
-    if (a) document.getElementById('exclusions').open = true;
-  });
-  const h = location.hash.match(/^#card-([A-Za-z0-9._-]+)$/);
-  if (h) open(h[1], true);
+  document.addEventListener('mouseout', e => { if (e.target.closest(POINT)) HV.hidden = true; });
+
+  loadView();
+  apply(false);
+  if (location.hash) goTo(decodeURIComponent(location.hash.slice(1)));
 })();
 </script>
 </body>

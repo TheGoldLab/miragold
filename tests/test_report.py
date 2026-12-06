@@ -83,13 +83,16 @@ def scope(ws, *patterns):
     )
 
 
-def test_only_the_audited_sections_are_shown(ws):
+def test_the_whole_paper_is_shown_and_what_is_not_audited_is_greyed(ws):
     html, _ = report.render(ws)
-    assert 'data-section="Results › Learning"' in html
-    assert 'data-section="Methods' not in html
+    assert '<p class="ms-p" id="p-R1.1">' in html
+    assert '<p class="ms-p unaudited" id="p-M1.1">' in html
+    methods = html[html.index('id="sec-0"') :]
+    assert methods.startswith('id="sec-0" data-sec="0">Methods <span class="na">')
+    assert '<a href="#sec-0" data-sec="0" class=unaudited>Methods' in html
     scope(ws, "Results", "Methods")
     html, _ = report.render(ws)
-    assert 'data-section="Methods › Subjects and task"' in html
+    assert '<p class="ms-p" id="p-M1.1">' in html and "class=unaudited" not in html
 
 
 def test_the_page_shows_the_reviewed_record(ws):
@@ -129,10 +132,10 @@ def test_a_claim_in_a_paragraph_not_extracted_is_an_error(ws):
 def test_the_audited_sections_can_be_patterns(ws):
     scope(ws, r"Methods › Subj")
     html, _ = report.render(ws)
-    assert 'data-section="Methods › Subjects and task"' in html
+    assert '<p class="ms-p" id="p-M1.1">' in html
     scope(ws, r"Methods$")
     html, _ = report.render(ws)
-    assert 'data-section="Methods' not in html
+    assert '<p class="ms-p unaudited" id="p-M1.1">' in html
 
 
 def gaps(ws, text):
@@ -149,12 +152,13 @@ def gaps(ws, text):
     )
 
 
-def test_the_gaps_in_the_materials_head_the_page(ws):
+def test_the_gaps_in_the_materials_head_the_issues(ws):
     gaps(
         ws, "  - missing: No trial list.\n    instead: Rebuilt.\n    claims: [R1.2.b]\n"
     )
     html, _ = report.render(ws)
-    assert html.index('id="gaps"') < html.index('id="filters"')
+    issues = html[html.index('<main class="view" id="issues">') :]
+    assert issues.index('id="gaps"') < issues.index("</main>")
     assert 'id="gap-1"' in html and "Instead: Rebuilt." in html
     assert 'href="#card-R1.2.b"' in html
     card = html[html.index('id="card-R1.2.b"') :]
@@ -302,3 +306,40 @@ def test_a_claim_with_several_tests_lists_them_by_number(ws):
     assert card.index("Show in text") < legend < card.index('<ol class="findings">')
     assert '<span class="tnum">Test 1</span> “t(11) = 2.10, p = 0.047”</li>' in card
     assert "p = 0.008” <span class=why>Assumes independent observations.</span>" in card
+
+
+BY_SELECTOR = re.compile(
+    r"""(querySelector(All)?|\$\$?)\(\s*[`'"]#[^`'"]*(\$\{|['"]\s*\+)"""
+)
+"""An element looked up by a CSS selector built from an ID."""
+
+
+def test_the_script_finds_elements_by_id_only_with_getelementbyid():
+    """Claim IDs hold dots (R1.2.b), which a CSS selector would read as
+    classes: '#card-R1.2.b' finds nothing."""
+    page = report.TEMPLATE.read_text(encoding="utf-8")
+    script = page[page.rindex("<script>") :]
+    assert not BY_SELECTOR.search(script)
+    for bad in ("$(`#card-${id}`)", "document.querySelector('#card-' + id)"):
+        assert BY_SELECTOR.search(bad)
+
+
+def test_the_data_for_the_script_cannot_end_its_element(ws):
+    path = ws / "work/extract/paragraphs.json"
+    path.write_text(
+        path.read_text(encoding="utf-8").replace(
+            "Twelve mice completed", "Twelve mice </script> completed"
+        ),
+        encoding="utf-8",
+    )
+    record = ws / RECORD
+    record.write_text(
+        record.read_text(encoding="utf-8").replace(
+            "Twelve mice completed", "Twelve mice </script> completed"
+        ),
+        encoding="utf-8",
+    )
+    html, _ = report.render(ws)
+    data = html[html.index('id="claims-data">') :]
+    data = data[: data.index("</script>")]
+    assert "Twelve mice <\\/script> completed" in data

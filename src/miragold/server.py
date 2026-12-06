@@ -368,11 +368,13 @@ SCRIPT = """
   addPanel.append(addBtn, addForm);
   if (document.querySelector("[data-paragraph]")) document.body.append(addPanel);
 
-  // Keep the reviewer's place across the reload: which sections and cards are open, and the scroll.
+  // Keep the reviewer's place across the reload: which cards and lists are open, and where each
+  // pane (and the page) is scrolled. The report keeps the tab and filters in the URL itself.
   function remember() {
-    const open = {};
+    const open = {}, panes = {};
     for (const d of document.querySelectorAll("details[id]")) open[d.id] = d.open;
-    try { sessionStorage.setItem("rv-view", JSON.stringify({open, y: scrollY})); } catch {}
+    for (const p of document.querySelectorAll(".pane[id]")) panes[p.id] = p.scrollTop;
+    try { sessionStorage.setItem("rv-view", JSON.stringify({open, panes, y: scrollY})); } catch {}
   }
   let view = null;
   try { view = JSON.parse(sessionStorage.getItem("rv-view")); sessionStorage.removeItem("rv-view"); } catch {}
@@ -380,6 +382,10 @@ SCRIPT = """
     for (const [id, open] of Object.entries(view.open || {})) {
       const d = document.getElementById(id);
       if (d) d.open = open;
+    }
+    for (const [id, top] of Object.entries(view.panes || {})) {
+      const p = document.getElementById(id);
+      if (p) p.scrollTop = Number(top) || 0;
     }
     scrollTo(0, Number(view.y) || 0);
   }

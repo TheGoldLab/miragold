@@ -3,14 +3,16 @@
 """The report page: the manuscript beside a card for each claim.
 
 :func:`write` renders the reviewed record (the draft with the review log
-applied, decision 0010) into one HTML page, ``miragold report``. The page
-is organized by the manuscript's major sections, named and ordered as in
-the PDF's outline (:mod:`miragold.sections`). In each, the audited
-paragraphs, with every claim marked, sit beside the claims' cards: each
-card sets what Results, Methods, the code, and the data say side by side,
+applied, decision 0010) into one HTML page, ``miragold report``, in
+three columns (decision 0019): the manuscript's major sections, named and
+ordered as in the PDF's outline (:mod:`miragold.sections`); the whole
+paper, every claim marked and the text outside the audited sections
+greyed; and a pane of tabs. Its Claims tab holds a card for each claim,
+setting what Results, Methods, the code, and the data say side by side,
 with the exact text, line, or value behind each statement, and any
-reviewer override beside the computed status. Filters pick claims by type,
-section, and finding.
+reviewer override beside the computed status; buttons pick findings by
+outcome and a menu picks claims by type. Issues, Claim graph, and About
+hold the rest.
 
 It reads, from the workspace:
 
@@ -21,14 +23,14 @@ It reads, from the workspace:
   in a paragraph or quote is followed by its picture as printed, small,
   shown full size when clicked;
 - ``audit.yaml``, for the audited sections and the gaps in the materials,
-  listed at the top of the page and noted on each claim they affect;
+  listed under Issues and noted on each claim they affect;
 - the cross-claim findings, worked out from the reviewed record and the
   crosscheck step's answer (:func:`miragold.crosscheck.current`): listed
   under the gaps, and noted on the card of each claim they involve;
 - the claim graphs in ``materials/mira/``, linked to the claims
-  (:func:`miragold.graph.links`): each listed under the cross-claim
-  checks, node by node, with the claims under each in their status colour
-  and the node's edges both ways; open when a quote was not found;
+  (:func:`miragold.graph.links`): each drawn in the Claim graph tab as a
+  tree from its own edges, with the claims under each node in their status
+  colour, and its quotes not found marked;
 - ``work/checks.json``, for the status paragraph and the coverage line;
 - the coverage exclusions (:func:`miragold.check.read_exclusions`), if any;
 - ``report/header.html``, the audit's own header: the paper, what the
@@ -36,8 +38,8 @@ It reads, from the workspace:
   see :data:`HEADER`). Without it, a plain header is made.
   ``report/footer.html``, if there is one, is added to the footer.
 
-It writes ``report/audit.html``. Paragraphs shown are those in the audited
-sections and any other paragraph with a claim. Each paragraph's text is
+It writes ``report/audit.html``. Every paragraph is shown; those outside
+the audited sections, with no claim, are greyed. Each paragraph's text is
 marked up for the review page (:mod:`miragold.server`): claims carry
 ``data-claim-id``, findings ``data-finding-id``, and each paragraph's text
 ``data-section`` and ``data-paragraph``, with the claim labels inside it
@@ -240,11 +242,15 @@ class _Page:
             for c in self.rec.claims
         }
         with_claims = set(self.claim_para.values())
-        self.paras = {
-            p.label: p
+        self.paras = {p.label: p for p in paragraphs}
+        self.audited = {
+            p.label
             for p in paragraphs
             if p.label in with_claims or in_scope(p.section, scope)
         }
+        """The paragraphs in the audited sections, and any other with a claim;
+        the rest are shown greyed."""
+        self.at_place = {p.place: p.label for p in paragraphs}
         self.keys = sorted(self.paras, key=self.para_order)
         self.position = {k: i for i, k in enumerate(self.keys)}
         self.by_major: dict[int, list[str]] = {}
@@ -557,54 +563,69 @@ class _Page:
             f'data-paragraph="{p.number}">{"".join(out)}</span>'
         )
 
-    def cids_in(self, key: str) -> str:
-        return " ".join(cid for cid, k in self.claim_para.items() if k == key)
+    def manuscript(self) -> tuple[str, str]:
+        """The list of sections and the whole paper as one text.
 
-    def section_block(self, major: int, keys: list[str]) -> str:
-        title = self.sections.title(Place(major, 0))
-        ms, heading = [], None
-        for k in keys:
-            h = self.para_heading(k)
-            if self.is_heading(
-                k
-            ):  # a heading that holds a claim is shown as the heading
-                ms.append(
-                    f'<h3 class="ms-h ms-claim" data-cids="{self.cids_in(k)}">'
-                    f"{self.marked(k)}</h3>"
-                )
-                heading = h
-                continue
-            if h and h != heading:
-                ms.append(f'<h3 class="ms-h">{escape(h)}</h3>')
-            heading = h
-            ms.append(
-                f'<p class="ms-p" data-cids="{self.cids_in(k)}"><span class="pnum" '
-                f"data-not-text>{k}</span>{self.marked(k)}</p>"
+        Each major section is a heading (``id="sec-N"``); its subheadings
+        and paragraphs follow. Paragraphs outside the audit are greyed, and a
+        heading with nothing audited under it says so.
+        """
+        rail, text = [], []
+        na = ' <span class="na">not audited</span>'
+        n_claims = Counter(self.section_of(cid) for cid in self.claim_para)
+        for m, keys in sorted(self.by_major.items()):
+            title = self.sections.title(Place(m, 0))
+            audited = any(k in self.audited for k in keys)
+            rail.append(
+                f'<li><a href="#sec-{m}" data-sec="{m}"'
+                f"{'' if audited else ' class=unaudited'}>{escape(title)}"
+                f'<span class="rn">{n_claims[m] or ""}</span></a></li>'
             )
-        cids = sorted(
-            (cid for cid, k in self.claim_para.items() if k in keys),
-            key=self.reading_order,
-        )
-        fs = [f for cid in cids for f in self.findings.get(cid, [])]
-        counts = Counter(f.status for f in fs)
-        chips = " ".join(
-            chip(st, f"{n} {STATUS_LABEL[st].lower()}")
-            for st, n in sorted(counts.items(), key=lambda kv: RANK[kv[0]])
-        )
-        return f"""
-<details class="major" id="sec-{major}" data-section="{major}" open>
-  <summary><h2>{escape(title)}</h2><span class="sec-n">{plural(len(cids), "claim")} · {plural(len(fs), "finding")}</span>
-    <span class="chips">{chips}</span></summary>
-  <div class="split">
-    <article class="ms" aria-label="{escape(title)}: manuscript text with claims marked">
-      {KEY}
-      {"".join(ms)}
-    </article>
-    <section class="cards" aria-label="{escape(title)}: claim cards">
-      {"".join(self.card(cid) for cid in cids)}
-    </section>
-  </div>
-</details>"""
+            text.append(
+                f'<h2 class="ms-major" id="sec-{m}" data-sec="{m}">{escape(title)}'
+                f"{'' if audited else na}</h2>"
+            )
+            under: dict[str, bool] = {}  # is anything under each subheading audited
+            for k in keys:
+                h = self.para_heading(k)
+                under[h] = under.get(h, False) or k in self.audited
+            heading = None
+            for k in keys:
+                h = self.para_heading(k)
+                grey = "" if k in self.audited else " unaudited"
+                if self.is_heading(
+                    k
+                ):  # a heading that holds a claim is shown as the heading
+                    text.append(
+                        f'<h3 class="ms-h ms-claim{grey}">{self.marked(k)}</h3>'
+                    )
+                    heading = h
+                    continue
+                if h and h != heading:
+                    text.append(
+                        f'<h3 class="ms-h">{escape(h)}'
+                        f"{na if audited and not under[h] else ''}</h3>"
+                    )
+                heading = h
+                text.append(
+                    f'<p class="ms-p{grey}" id="p-{escape(k)}"><span class="pnum" '
+                    f"data-not-text>{escape(k)}</span>{self.marked(k)}</p>"
+                )
+        return "".join(rail), "".join(text)
+
+    def claims_pane(self) -> str:
+        """Every claim's card, in reading order, under its section's name."""
+        out, last = [], None
+        for cid in sorted(self.claims, key=self.reading_order):
+            m = self.section_of(cid)
+            if m != last:
+                out.append(
+                    f'<h3 class="sec-h" data-sec="{m}">'
+                    f"{escape(self.sections.title(Place(m, 0)))}</h3>"
+                )
+                last = m
+            out.append(self.card(cid))
+        return "".join(out)
 
     # --- Summary and filters ------------------------------------------------
 
@@ -627,7 +648,8 @@ class _Page:
         )
 
     def filters(self) -> str:
-        by_type = Counter(c.type for c in self.rec.claims)
+        """A button per outcome, with how many findings have it (claims not
+        traced counted as one more outcome); a menu of claim types."""
         by_status = Counter(f.status for f in self.rec.findings)
         untraced = [c for c in self.rec.claims if not self.findings.get(c.id)]
         kinds = sorted(
@@ -639,28 +661,51 @@ class _Page:
                 for c in untraced
             }
         )
-        type_boxes = [
-            box("types", t.value, TYPE_LABEL[t], by_type[t])
+        buttons = [
+            (st.value, STATUS_CLASS[st], STATUS_LABEL[st], by_status[st], "")
+            for st in sorted(STATUS_LABEL, key=RANK.get)
+            if by_status.get(st)
+        ]
+        if untraced:
+            buttons.append(
+                (
+                    "untraced",
+                    "nt",
+                    "Not traced",
+                    len(untraced),
+                    f' title="{escape(", ".join(kinds))}"',
+                )
+            )
+        pills = "".join(
+            f'<button type="button" class="pill {cls}" data-out="{value}" '
+            f'aria-pressed="true"{title}>{label} <b>{n}</b></button>'
+            for value, cls, label, n, title in buttons
+        )
+        by_type = Counter(c.type for c in self.rec.claims)
+        types = "".join(
+            f'<label><input type="checkbox" name="type" value="{t.value}" checked> '
+            f'{TYPE_LABEL[t]} <span class="fn">{by_type[t]}</span></label>'
             for t in TYPE_ORDER
             if by_type.get(t)
-        ]
-        outcome_boxes = [
-            box("outcomes", st.value, STATUS_LABEL[st], by_status.get(st, 0))
-            for st in sorted(STATUS_LABEL, key=RANK.get)
-        ]
-        label = f"Not traced ({', '.join(kinds)})" if kinds else "Not traced"
-        outcome_boxes.append(box("outcomes", "untraced", label, len(untraced)))
-        claims_in = Counter(self.section_of(c.id) for c in self.rec.claims)
-        majors = sorted(self.by_major)
-        section_boxes = [
-            box("sections", str(m), self.sections.title(Place(m, 0)), claims_in[m])
-            for m in majors
-        ]
-        return (
-            filter_row("types", "Claim type", type_boxes)
-            + filter_row("outcomes", "Finding", outcome_boxes)
-            + filter_row("sections", "Section", section_boxes)
         )
+        return (
+            f'<span class="pills" title="Findings with each outcome; click to '
+            f'show or hide">{pills}</span><span class="dd" id="typedd"><button '
+            f'type="button" aria-haspopup="true">Claim types ▾</button><span '
+            f'class="menu">{types}</span></span>'
+        )
+
+    def data(self) -> dict[str, dict[str, str]]:
+        """What the page's script needs about each claim: its quote, type,
+        and outcome, shown when an ID is pointed at."""
+        return {
+            cid: {
+                "quote": c.anchor.quote,
+                "type": TYPE_LABEL[c.type],
+                "state": self.claim_state(cid),
+            }
+            for cid, c in self.claims.items()
+        }
 
 
 def unsupported(c: Claim) -> bool:
@@ -788,24 +833,6 @@ def effect_key(f: Finding) -> int:
     )
 
 
-def box(row: str, value: str, label: str, n: int) -> str:
-    on = " disabled" if n == 0 else " checked"
-    return (
-        f'<label class="fbox{" zero" if n == 0 else ""}"><input type="checkbox" '
-        f'name="{row}" value="{escape(value)}"{on}>{escape(label)} '
-        f'<span class="fn">{n}</span></label>'
-    )
-
-
-def filter_row(row: str, title: str, boxes: list[str]) -> str:
-    return (
-        f'<div class="frow" data-row="{row}"><span class="ftitle">{title}</span>'
-        f'<div class="fboxes">{"".join(boxes)}</div>'
-        f'<span class="fall"><button type="button" data-all="{row}">all</button> · '
-        f'<button type="button" data-none="{row}">none</button></span></div>'
-    )
-
-
 def _coverage(
     page: _Page, checks: status.Checks | None, exclusions: Sequence[Exclusion] | None
 ) -> str:
@@ -921,6 +948,17 @@ LINK_LABEL = {
 }
 
 
+TREE = ("addresses", "supports", "opposes", "grounds", "follows")
+"""Relations drawn as nesting in a claim graph: the node they start from
+sits under the node they point to (Evidence under the Claim it supports)."""
+LETTER = {"Question": "Q", "Claim": "C", "Evidence": "E", "Study": "S",
+          "Protocol": "P", "Request": "R", "SourceDocument": "D"}  # fmt: skip
+
+
+def _slug(node_id: str) -> str:
+    return re.sub(r"[^A-Za-z0-9_.-]", "-", node_id)
+
+
 def _node_ref(i: int, n: graph.Node | None, node_id: str) -> str:
     """A link to another node of graph ``i``, marked when its quote was not
     found, since the claims under it are then unknown."""
@@ -935,17 +973,11 @@ def _node_ref(i: int, n: graph.Node | None, node_id: str) -> str:
     return ref
 
 
-def _slug(node_id: str) -> str:
-    return re.sub(r"[^A-Za-z0-9_.-]", "-", node_id)
-
-
-def _node(page: _Page, i: int, g: graph.Graph, n: graph.Node) -> str:
-    """One node of a claim graph: its label and text, then the claims its
-    quotes are linked to, each in its status colour, or where its quotes are
-    and why nothing is linked; then its edges, both ways."""
+def _node_links(page: _Page, n: graph.Node) -> str:
+    """The claims a node's quotes are linked to, each in its status colour,
+    or why none is; and any quote not found."""
     parts = []
-    for link in dict.fromkeys((k.claim, k.kind) for k in n.links):
-        cid, kind = link
+    for cid, kind in dict.fromkeys((k.claim, k.kind) for k in n.links):
         if cid in page.claims:
             parts.append(
                 f'<a class="idlink st-{page.claim_state(cid)}" href="#card-{cid}">'
@@ -964,41 +996,89 @@ def _node(page: _Page, i: int, g: graph.Graph, n: graph.Node) -> str:
         f'<span class="flag">quote not found in the paper:</span> <q>{escape(q)}</q>'
         for q in n.not_found
     ]
-    by_id = {m.id: m for m in g.nodes}
-    edges: dict[str, list[str]] = {}
+    return " · ".join(parts)
+
+
+def _tree(page: _Page, i: int, g: graph.Graph) -> str:
+    """Graph ``i``'s nodes as a tree built from its own edges (:data:`TREE`).
+
+    A node under several others is drawn in full the first time and named,
+    with a link back, after that; nodes in a loop with no top are drawn
+    after the rest. Other edges, and those naming a node the graph does not
+    have, are listed on the nodes at both ends.
+    """
+    by_id = {n.id: n for n in g.nodes}
+    kids: dict[str, list[tuple[str, str]]] = {}
+    has_parent: set[str] = set()
+    other: dict[str, list[str]] = {}
     for e in g.edges:
-        if e.subject == n.id:
-            edges.setdefault(e.relation, []).append(
-                _node_ref(i, by_id.get(e.object), e.object)
+        if e.relation in TREE and e.subject in by_id and e.object in by_id:
+            kids.setdefault(e.object, []).append((e.relation, e.subject))
+            has_parent.add(e.subject)
+            continue
+        if e.subject in by_id:
+            other.setdefault(e.subject, []).append(
+                f'<span class="why">{escape(e.relation)}:</span> '
+                + _node_ref(i, by_id.get(e.object), e.object)
             )
-        if e.object == n.id:
+        if e.object in by_id:
             back = graph.RELATIONS.get(e.relation, f"{e.relation} (from)")
-            edges.setdefault(back, []).append(
-                _node_ref(i, by_id.get(e.subject), e.subject)
+            other.setdefault(e.object, []).append(
+                f'<span class="why">{escape(back)}:</span> '
+                + _node_ref(i, by_id.get(e.subject), e.subject)
             )
-    lines = "".join(
-        f'<br><span class="why">{escape(rel)}:</span> {", ".join(refs)}'
-        for rel, refs in edges.items()
+    drawn: set[str] = set()
+    rows: list[str] = []
+
+    def draw(nid: str, rel: str | None, depth: int) -> None:
+        n = by_id[nid]
+        first = nid not in drawn
+        drawn.add(nid)
+        key = f"{i}:{n.id}"
+        rel_text = f'<span class="nrel">{escape(rel)}</span> ' if rel else ""
+        if first:
+            body = (
+                f'<span class="nty">{escape(n.type)}</span> {escape(n.text)}'
+                f'<span class="nlinks">{_node_links(page, n)}</span>'
+                + "".join(f'<span class="nedge">{x}</span>' for x in other.get(nid, ()))
+            )
+            ident = f' id="graph-{i}-{escape(_slug(n.id))}"'
+        else:
+            body = (
+                f'<span class="nty">{escape(n.type)}</span> <a class="idlink" '
+                f'href="#graph-{i}-{escape(_slug(n.id))}">shown above</a>'
+            )
+            ident = ""
+        rows.append(
+            f'<div class="nrow" style="--d:{depth}"{ident} data-node="{escape(key)}">'
+            f'<span class="nid t{LETTER.get(n.type, "D")}">{escape(n.id)}</span>'
+            f'<span class="nbody">{rel_text}{body}</span></div>'
+        )
+        if first:
+            for r, child in kids.get(nid, ()):
+                draw(child, r, depth + 1)
+
+    order = {t: k for k, t in enumerate(graph.NODE_TYPES)}
+    tops = sorted(
+        (n for n in g.nodes if n.id not in has_parent),
+        key=lambda n: order.get(n.type, len(order)),
     )
-    return (
-        f'<li id="graph-{i}-{escape(_slug(n.id))}"><span class="pnum">'
-        f"{escape(n.type)}</span>{escape(n.text)} "
-        + " · ".join(parts)
-        + lines
-        + "</li>"
-    )
+    for n in tops:
+        draw(n.id, None, 0)
+    for n in g.nodes:
+        if n.id not in drawn:
+            draw(n.id, None, 0)
+    return "".join(rows)
 
 
-def _graphs(page: _Page, found: graph.Links | None) -> str:
-    """Each claim graph's nodes, in MIRA's order of labels, with the claims
-    under each and its edges (decision 0018). Open when a quote was not
-    found or an edge names a node the graph does not have."""
-    if found is None:
-        return ""
-    order = {t: i for i, t in enumerate(graph.NODE_TYPES)}
-    out = []
+def _graphs(page: _Page, found: graph.Links | None) -> tuple[str, dict]:
+    """The Claim graph tab: each graph as a tree, with the claims under each
+    node (decision 0019); and, for the page's script, each node's text, the
+    paragraphs its quotes are in, and its claims."""
+    if found is None or not found.graphs:
+        return "", {}
+    out, data = [], {}
     for i, g in enumerate(found.graphs, start=1):
-        nodes = sorted(g.nodes, key=lambda n: order.get(n.type, len(order)))
         linked = sum(1 for n in g.nodes if n.links)
         missing = sum(1 for n in g.nodes if n.not_found)
         unknown = g.unknown_ends()
@@ -1012,13 +1092,23 @@ def _graphs(page: _Page, found: graph.Links | None) -> str:
         if unknown:
             counts.append(f"{plural(len(unknown), 'edge')} to a node not in the graph")
         out.append(
-            f"""<details class="issues" id="graph-{i}"{" open" if missing or unknown else ""}>
-    <summary><h2>Claim graph</h2><span class="sec-n">{escape(g.file)}: {"; ".join(counts)}</span></summary>
-    <p class="note">A map of the paper's argument made apart from this audit (MIRA, mira.science), kept in materials/{escape(g.file)}. Each node is linked to the claims whose quotes share text with its own, and lists its edges as the graph gives them; the edges are the graph maker's reading of the argument, not checked by this audit. A quote is found only where the paper has the same words, ignoring case, spacing, and the style of quote marks and dashes. A quote from another version of the paper, or shortened with "…", is marked not found: its node is linked to no claim, and what rests on it is unknown here.</p>
-    <ol class="excl">{"".join(_node(page, i, g, n) for n in nodes)}</ol>
-  </details>"""
+            f"""<section class="gsec" id="graph-{i}">
+    <h3 class="sec-h">{escape(g.file)}</h3>
+    <p class="sec-n">{"; ".join(counts)}</p>
+    <p class="note">A map of the paper's argument made apart from this audit (MIRA, mira.science), kept in materials/{escape(g.file)}. A node sits under the node it supports, opposes, addresses, grounds, or follows, as the graph's own edges say; the edges are the graph maker's reading of the argument, not checked by this audit. Each node is linked to the claims whose quotes share text with its own. A quote is found only where the paper has the same words, ignoring case, spacing, and the style of quote marks and dashes. A quote from another version of the paper, or shortened with "…", is marked not found: its node is linked to no claim, and what rests on it is unknown here.</p>
+    <div class="tree">{_tree(page, i, g)}</div>
+  </section>"""
         )
-    return "\n".join(out)
+        for n in g.nodes:
+            data[f"{i}:{n.id}"] = {
+                "type": n.type,
+                "text": n.text,
+                "paragraphs": [
+                    page.at_place[p] for p in n.places if p in page.at_place
+                ],
+                "claims": [c for c in dict.fromkeys(k.claim for k in n.links)],
+            }
+    return "\n".join(out), data
 
 
 def _header(workspace: Path) -> tuple[str, str]:
@@ -1084,35 +1174,64 @@ def render(workspace: Path) -> tuple[str, str]:
         coverage = coverage.replace(
             "</p>", f" {plural(pending, 'claim')} not traced yet.</p>"
         )
-    uncovered = [t for i, t in enumerate(sections.majors) if i not in page.by_major]
+    claimed = {page.section_of(cid) for cid in page.claims}
+    uncovered = [t for i, t in enumerate(sections.majors) if i not in claimed]
     header, title = _header(workspace)
     footer = workspace / FOOTER
     traced = sum(1 for c in page.rec.claims if page.findings.get(c.id))
+    rail, text = page.manuscript()
+    tree, nodes = _graphs(page, graph.links(workspace, page.rec))
+    n_issues = len(page.gaps) + sum(
+        1 for x in page.cross or () if x.status is Status.DIFFERS
+    )
 
     html = TEMPLATE.read_text(encoding="utf-8")
     for k, v in {
         "{{TITLE}}": escape(title),
+        "{{NAME}}": escape(title.removesuffix(" · Audit")),
+        "{{COUNTS}}": f"{plural(len(page.rec.claims), 'claim')} · {traced} traced · "
+        f"{plural(len(page.rec.findings), 'finding')}",
         "{{HEADER}}": header,
         "{{FOOTER}}": footer.read_text(encoding="utf-8") if footer.is_file() else "",
-        "{{SECTIONS}}": "".join(
-            page.section_block(m, keys) for m, keys in sorted(page.by_major.items())
-        ),
+        "{{RAIL}}": rail,
+        "{{TEXT}}": text,
+        "{{KEY}}": KEY,
+        "{{CARDS}}": page.claims_pane(),
         "{{FILTERS}}": page.filters(),
         "{{REVIEW_LINE}}": f'<p class="uncovered">{escape(standing)}</p>'
         + page.review_line(),
         "{{UNCOVERED}}": escape(", ".join(uncovered)) or "none",
         "{{COVERAGE}}": coverage,
+        "{{N_ISSUES}}": str(n_issues) if n_issues else "",
         "{{GAPS}}": _gaps(page, absent),
         "{{CROSS}}": _cross(page),
-        "{{GRAPHS}}": _graphs(page, graph.links(workspace, page.rec)),
         "{{EXCLUSIONS}}": _exclusions(page, exclusions),
-        "{{EQUATIONS}}": json.dumps(page.pictures),
+        "{{GRAPH_TAB}}": (
+            '<button role="tab" type="button" data-tab="graph" aria-selected="false">'
+            "Claim graph</button>"
+            if tree
+            else ""
+        ),
+        "{{GRAPH}}": (
+            f'<main class="view" id="graph"><h2 class="view-h">Claim graph</h2>{tree}</main>'
+            if tree
+            else ""
+        ),
+        "{{EQUATIONS}}": _json(page.pictures),
+        "{{CLAIMS}}": _json(page.data()),
+        "{{NODES}}": _json(nodes),
         "{{N_CLAIMS}}": str(len(page.rec.claims)),
         "{{N_TRACED}}": str(traced),
         "{{N_FINDINGS}}": str(len(page.rec.findings)),
     }.items():
         html = html.replace(k, v)
     return html, standing
+
+
+def _json(value: object) -> str:
+    """``value`` as JSON to put in a ``<script>`` element: ``</`` in text
+    from the paper must not end the element."""
+    return json.dumps(value).replace("</", "<\\/")
 
 
 def write(workspace: Path) -> Path:

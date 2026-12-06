@@ -164,7 +164,7 @@ its results to `work/checks.json` with the digest of the record it
 checked; if the record has changed since, the paragraph says the checks
 were not run on this version. The checks are of the reviewed record (the
 draft with the review log applied, 0010 rule 6). The report puts the
-paragraph in its header and between markers in the workspace README.
+paragraph in its About tab and between markers in the workspace README.
 
 The report (`miragold.report`) shows the reviewed record (`review.apply`), and marks claims
 (`data-claim-id`), findings (`data-finding-id`), and paragraph text
@@ -176,13 +176,18 @@ yet enforced).
 
 ## Report organization
 
-The report (`miragold report`, `miragold.report`)
-follows the manuscript's own major sections, named and ordered as
-in the PDF outline (`miragold.sections`): a summary of potential issues,
-then one collapsible block per major section with its text beside its claim
-cards. Subsections appear as headings inside a block. Figure legends and
-panel text go with the subsection that cites the figure most often. Sections
-with no claims are listed as not covered. A PDF without an outline falls
+The report (`miragold report`, `miragold.report`) is three columns
+([0019](decisions/0019-report-layout.md)): the paper's major sections,
+named and ordered as in the PDF outline (`miragold.sections`); the whole
+paper as one text, subsections as headings, with paragraphs outside the
+audited sections greyed; and a pane of tabs: Claims (the cards, in reading
+order under their section's name), Issues (gaps, cross-claim checks,
+exclusions), Claim graph (a tree from the graph's own edges), and About
+(header, counts, status, coverage, footer). Figure legends and panel text
+go with the subsection that cites the figure most often. Python writes all
+the content; the page's script only arranges and filters it, using a small
+JSON block (each claim's quote, type, and outcome; each node's text,
+paragraphs, and claims), so the page shows everything without it. A PDF without an outline falls
 back to standard headings (Abstract, Introduction, Results, Discussion,
 Methods, Appendices, and Other for back matter), each with its common
 variants ("Materials and Methods", "Experimental Procedures", "STAR
@@ -300,9 +305,9 @@ and the paper by its DOI link from `audit: doi:`
 node's quotes are found in the paragraphs, and a node and a claim are
 linked where their quotes share at least 10 characters of a paragraph,
 compared after folding case, spacing, quote marks, and dashes. The links
-go to `work/mira/links.json`, a section of the report, and the export.
+go to `work/mira/links.json`, the report's Claim graph tab, and the export.
 The graph's edges are read too (a list under `edges`, or MIRA's relations
-given on the nodes) and shown in the report beside the links, but kept
+given on the nodes) and draw the tab's tree, but are kept
 apart from `depends_on`: they record the graph maker's reading of the
 argument, not what a claim rests on.
 

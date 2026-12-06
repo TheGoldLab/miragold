@@ -685,16 +685,33 @@ miragold report
 ```
 
 writes `report/audit.html` from the record with the review log applied, and
-prints the file's full path to open in your browser. It lays out the
-paper's sections in order, each paragraph with its claims marked, beside a
-card for each claim that sets out what the Results, Methods, code, and data
-say, with the evidence behind each statement. A finding that differs
-names, in bold, the printed values that do not agree with what was found
-(`miragold show` marks those comparisons in bold too). The gaps in the materials
-come first, after the summary, then the values printed in more than one
-claim (step 6), each also noted on the cards of the claims it involves. Filters pick claims by type, section, and
-finding. The page shows the paragraphs of the audited sections
-and any other paragraph with a claim.
+prints the file's full path to open in your browser
+([0019](decisions/0019-report-layout.md)). It has three columns:
+
+- on the left, the paper's sections; click one to go to it;
+- in the middle, the whole paper, with each claim marked in the colour of
+  its outcome. Text outside the audited sections (`settings: scope`) is
+  grey, and a heading with nothing audited under it says *not audited*;
+- on the right, four tabs:
+  - **Claims**: a card for each claim, setting out what the Results,
+    Methods, code, and data say, with the evidence behind each statement.
+    A finding that differs names, in bold, the printed values that do not
+    agree with what was found (`miragold show` marks those comparisons in
+    bold too). The buttons above the cards show or hide each outcome, the
+    menu picks claim types, and *Go to* finds a claim by its ID (press
+    `/` to get there). With *follow the text* on, the cards move to the
+    section you are reading;
+  - **Issues**: the gaps in the materials, the values printed in more than
+    one claim (step 6), and the text excluded from claims. Each gap and
+    value is also noted on the cards of the claims it involves;
+  - **Claim graph**, if the audit has one ([below](#for-mira-claim-graphs));
+  - **About**: the audit's header and footer, the counts, the status
+    paragraph, and coverage.
+
+Click a marked claim to open its card; open a card, or click *Show in
+text*, to see its place in the paper. Pointing at any claim ID shows its
+words. The tab and filters are kept in the page's address, so a view can
+be bookmarked. Without scripts, the page shows everything in one column.
 
 The page's header is the audit's own, in `report/header.html`: a heading
 with the paper, what the audit covers, and where each material came from
@@ -789,24 +806,27 @@ node to every claim whose quote shares at least 10 characters with it,
 ignoring case, spacing, and the style of quote marks and dashes. Each link
 says whether the claim is inside the node's quote, the node inside the
 claim's, or each holds part of the other. The links are saved in
-`work/mira/links.json`; the report lists each node with the claims under
-it, in their status colours; and the export names the nodes each claim is
-linked to. A quote not found in the paper, as when it was copied from
+`work/mira/links.json`; the report's Claim graph tab shows each node with
+the claims under it, in their status colours (clicking a node marks the
+paragraphs its quotes are in); and the export names the nodes each claim
+is linked to. A quote not found in the paper, as when it was copied from
 another version or pieced together with "…", is listed as not found, not
 matched by guesswork: the check counts these nodes and says why, and the
-report opens its graph section, marks each such quote, and marks each
-edge that reaches such a node, since what rests on it is unknown. To link
+report marks each such quote, since what rests on its node is unknown. To link
 them, ask the graph's maker for one quoting this version of the paper.
 The node for the paper itself (a SourceDocument with the paper's DOI) is
 shown as such; its quote is not looked for. A graph of another paper (its
 DOI is not the manifest's) is pointed out.
 
 The graph's edges (an Evidence node *supports* a Claim, a Claim
-*addresses* a Question) are saved with the links, and the report lists
-each node's edges both ways, as the graph gives them: they are the graph
-maker's reading of the argument, and the audit does not check them or
-turn them into `depends_on`. An edge naming a node the graph does not
-have is pointed out.
+*addresses* a Question) are saved with the links, and the report draws
+the graph as a tree from them: a node sits under the node it supports,
+opposes, addresses, grounds, or follows. A node under several others is
+drawn in full once and named, with a link to it, in the other places.
+Other edges, such as a request for more work, are listed on the nodes at
+both ends. The edges are the graph maker's reading of the argument; the
+audit does not check them or turn them into `depends_on`. An edge naming
+a node the graph does not have is pointed out.
 
 ## Equations
 

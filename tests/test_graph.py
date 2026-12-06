@@ -139,15 +139,54 @@ def test_a_graph_of_another_paper_is_pointed_out(ws):
     )
 
 
+def graph_tab(html: str) -> str:
+    at = html.index('<main class="view" id="graph">')
+    return html[at : html.index("</main>", at)]
+
+
+def row(tab: str, node: str) -> str:
+    """The first row drawn for ``node`` in the graph tab."""
+    at = tab.index(f'data-node="1:{node}"')
+    return tab[tab.rindex("<div", 0, at) : tab.index("</div>", at)]
+
+
 def test_the_report_lists_each_node_with_the_claims_under_it(ws):
-    html, _ = report.render(ws)
-    section = html[
-        html.index('id="graph-1"') : html.index(
-            "</details>", html.index('id="graph-1"')
-        )
-    ]
-    assert 'href="#card-R1.2.a">R1.2.a</a> <span class="why">holds the node' in section
-    assert "quote not found in the paper" in section
+    tab = graph_tab(report.render(ws)[0])
+    assert 'href="#card-R1.2.a">R1.2.a</a> <span class="why">holds the node' in row(
+        tab, "E1"
+    )
+    assert "quote not found in the paper" in row(tab, "E3")
+    assert "the paper itself" in row(tab, "S1")
+
+
+def test_the_graph_is_a_tree_built_from_its_own_edges(ws):
+    tab = graph_tab(report.render(ws)[0])
+    depth = {n: row(tab, n).split("--d:")[1][0] for n in ("Q1", "C1", "E2", "P1")}
+    assert depth == {"Q1": "0", "C1": "1", "E2": "2", "P1": "3"}
+    assert '<span class="nrel">supports</span>' in row(tab, "E1")
+    assert tab.index('data-node="1:Q1"') < tab.index('data-node="1:C1"')
+
+
+def test_a_node_under_two_others_is_drawn_once_and_other_edges_are_listed(ws):
+    put(ws, {"nodes": [
+        {"id": "C1", "type": "Claim", "text": "One."},
+        {"id": "C2", "type": "Claim", "text": "Two."},
+        {"id": "E1", "type": "Evidence", "text": "Both."},
+        {"id": "R1", "type": "Request", "text": "More."},
+    ], "edges": [
+        {"subject": "E1", "relation": "supports", "object": "C1"},
+        {"subject": "E1", "relation": "supports", "object": "C2"},
+        {"subject": "R1", "relation": "request_for", "object": "C2"},
+        {"subject": "R1", "relation": "follows", "object": "X9"},
+    ]})  # fmt: skip
+    tab = graph_tab(report.render(ws)[0])
+    assert tab.count('id="graph-1-E1"') == 1
+    assert 'href="#graph-1-E1">shown above</a>' in tab
+    assert 'request_for:</span> <a class="idlink" href="#graph-1-C2">' in row(tab, "R1")
+    assert 'asked for by:</span> <a class="idlink" href="#graph-1-R1">' in row(
+        tab, "C2"
+    )
+    assert 'X9 <span class="why">(not in the graph)' in row(tab, "R1")
 
 
 def test_the_export_names_the_nodes_each_claim_is_linked_to(ws):
@@ -192,15 +231,3 @@ def test_a_quote_not_found_is_explained_with_what_to_do(ws):
     text = graph.describe(graph.links(ws, record(ws)))
     assert "1 with a quote not found in the paper" in text
     assert "quoting this version of the paper" in text
-
-
-def test_the_report_shows_each_nodes_edges_and_where_a_chain_breaks(ws):
-    html, _ = report.render(ws)
-    at = html.index('id="graph-1"')
-    section = html[at : html.index("</details>", at)]
-    assert html[at:].startswith('id="graph-1" open>')  # a quote was not found
-    c1 = section[section.index('id="graph-1-C1"') :]
-    c1 = c1[: c1.index("</li>")]
-    assert 'supported by:</span> <a class="idlink" href="#graph-1-E1">' in c1
-    assert 'Evidence E3</a> <span class="why">(its quote was not found)' in c1
-    assert 'addresses:</span> <a class="idlink" href="#graph-1-Q1">' in c1
