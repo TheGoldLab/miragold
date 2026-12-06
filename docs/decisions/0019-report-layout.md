@@ -1,6 +1,6 @@
 # 0019 — Report layout: the paper beside one pane of tabs
 
-**Status:** proposed (2026-12-06)
+**Status:** accepted (2026-12-06)
 
 ## Problem
 
