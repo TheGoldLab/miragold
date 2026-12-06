@@ -1,6 +1,6 @@
 # 0018 — Working with MIRA claim graphs
 
-**Status:** proposed (2026-12-06)
+**Status:** accepted (2026-12-06)
 
 ## Problem
 
