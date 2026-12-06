@@ -301,6 +301,10 @@ node's quotes are found in the paragraphs, and a node and a claim are
 linked where their quotes share at least 10 characters of a paragraph,
 compared after folding case, spacing, quote marks, and dashes. The links
 go to `work/mira/links.json`, a section of the report, and the export.
+The graph's edges are read too (a list under `edges`, or MIRA's relations
+given on the nodes) and shown in the report beside the links, but kept
+apart from `depends_on`: they record the graph maker's reading of the
+argument, not what a claim rests on.
 
 ## Open questions
 

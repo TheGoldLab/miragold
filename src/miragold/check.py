@@ -26,8 +26,9 @@ workspace:
   waiting for its answer.
 - **Claim graphs** (:mod:`miragold.graph`): the nodes of each MIRA claim
   graph in ``materials/mira/``, linked to the claims their quotes overlap,
-  are written to ``work/mira/links.json``. A quote not found in the paper
-  is listed, not reported as a problem.
+  and its edges are written to ``work/mira/links.json``. A quote not found
+  in the paper, and an edge naming a node the graph does not have, are
+  listed with what to do; neither fails the check.
 - **Gaps**: every claim named in the manifest's ``gaps`` must be in the
   record. Names a gap gives that are in the materials (a data file, a name
   saved in one, a function) are shown to look at again, without failing.

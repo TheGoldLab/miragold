@@ -160,3 +160,47 @@ def test_the_export_names_the_nodes_each_claim_is_linked_to(ws):
          "link": "node_inside_claim"},
     ]  # fmt: skip
     assert {n["node"] for n in by_claim["R1.2.b"]} == {"C1", "E2"}
+
+
+def test_edges_are_read_as_the_graph_gives_them(ws):
+    found = graph.links(ws, record(ws))
+    [g] = found.graphs
+    assert graph.Edge(subject="E3", relation="supports", object="C1") in g.edges
+    assert len(g.edges) == 5 and not g.unknown_ends()
+
+
+def test_miras_json_ld_gives_edges_on_the_nodes_either_way(ws):
+    put(ws, {"@graph": [
+        {"@id": "ex:e", "@type": "Evidence", "mira:supports": {"@id": "ex:c"}},
+        {"@id": "ex:c", "@type": "Claim", "addresses": ["ex:q"]},
+        {"@id": "ex:q", "@type": "Question", "addressedBy": "ex:c"},
+        {"@id": "ex:s", "@type": "Study", "follows": "ex:missing"},
+    ]})  # fmt: skip
+    [g] = graph.links(ws, record(ws)).graphs
+    assert {(e.subject, e.relation, e.object) for e in g.edges} == {
+        ("ex:e", "supports", "ex:c"),
+        ("ex:c", "addresses", "ex:q"),  # given from both ends, kept once
+        ("ex:s", "follows", "ex:missing"),
+    }
+    assert [e.object for e in g.unknown_ends()] == ["ex:missing"]
+    assert "names a node the graph does not have: ex:s follows ex:missing" in (
+        graph.describe(graph.links(ws, record(ws)))
+    )
+
+
+def test_a_quote_not_found_is_explained_with_what_to_do(ws):
+    text = graph.describe(graph.links(ws, record(ws)))
+    assert "1 with a quote not found in the paper" in text
+    assert "quoting this version of the paper" in text
+
+
+def test_the_report_shows_each_nodes_edges_and_where_a_chain_breaks(ws):
+    html, _ = report.render(ws)
+    at = html.index('id="graph-1"')
+    section = html[at : html.index("</details>", at)]
+    assert html[at:].startswith('id="graph-1" open>')  # a quote was not found
+    c1 = section[section.index('id="graph-1-C1"') :]
+    c1 = c1[: c1.index("</li>")]
+    assert 'supported by:</span> <a class="idlink" href="#graph-1-E1">' in c1
+    assert 'Evidence E3</a> <span class="why">(its quote was not found)' in c1
+    assert 'addresses:</span> <a class="idlink" href="#graph-1-Q1">' in c1

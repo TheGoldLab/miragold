@@ -159,3 +159,19 @@ people had made of it. It showed:
 - The manifest gains the audit's short name (rule 3).
 - Not yet compared: whether MIRA's *supports* edges match miragold's
   `depends_on`. The paper compared had too few interpretations to tell.
+
+## Notes
+
+- 2026-12-06: Edges compared with `depends_on`, on the graphs of the
+  paper used for the blind comparison. They do not match: few *supports*
+  edges joined claims that `depends_on` relates; most joined two nodes
+  quoting the same claim (a Claim node and its Evidence, from one
+  sentence) or claims miragold does not relate, and most `depends_on`
+  pairs involve text no node quotes. Edges are therefore read and shown
+  in the report beside the links, as the graph's own reading of the
+  argument, and not converted into or checked against `depends_on`. The
+  rule for finding a quote stays strict (rule 2): a looser match finds
+  more quotes taken from another version of the paper, at the risk of
+  wrong links. Instead, the check says why a quote is not found and what
+  to do, and the report marks each such node and each edge that reaches
+  it.

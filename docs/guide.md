@@ -793,11 +793,20 @@ claim's, or each holds part of the other. The links are saved in
 it, in their status colours; and the export names the nodes each claim is
 linked to. A quote not found in the paper, as when it was copied from
 another version or pieced together with "…", is listed as not found, not
-matched by guesswork. The node for the paper itself (a SourceDocument
-with the paper's DOI) is shown as such; its quote is not looked for. A
-graph of another paper (its DOI is not the
-manifest's) is pointed out. The graph's edges (*supports*, *addresses*)
-are not read yet.
+matched by guesswork: the check counts these nodes and says why, and the
+report opens its graph section, marks each such quote, and marks each
+edge that reaches such a node, since what rests on it is unknown. To link
+them, ask the graph's maker for one quoting this version of the paper.
+The node for the paper itself (a SourceDocument with the paper's DOI) is
+shown as such; its quote is not looked for. A graph of another paper (its
+DOI is not the manifest's) is pointed out.
+
+The graph's edges (an Evidence node *supports* a Claim, a Claim
+*addresses* a Question) are saved with the links, and the report lists
+each node's edges both ways, as the graph gives them: they are the graph
+maker's reading of the argument, and the audit does not check them or
+turn them into `depends_on`. An edge naming a node the graph does not
+have is pointed out.
 
 ## Equations
 
@@ -891,7 +900,7 @@ everything in it by these fixed paths:
 | `work/<step>/` | Handoffs to an assistant, its accepted answers, every reply it gave (`replies/`, unless you saved them as files yourself), and a coding assistant's replies still to check (`inbox/`) (steps 3 to 6, and the report's header in step 7). For a coding assistant, `work/trace/methods.md` holds the Methods once, and each trace task points to it |
 | `work/checks.json` | The results of the latest `miragold check` |
 | `work/crosscheck/findings.json` | Values printed in more than one claim, compared (step 6); the handoff and answer that grouped them are beside it, as for every step |
-| `work/mira/links.json` | Each claim graph's nodes and the claims they are linked to (from `miragold check`, when `materials/mira/` has a graph) |
+| `work/mira/links.json` | Each claim graph's nodes and edges, and the claims the nodes are linked to (from `miragold check`, when `materials/mira/` has a graph) |
 | `work/feedback/` | The feedback report and its log |
 | `derivations/` | Scripts that rerun the authors' code or recompute values (one for each task an assistant did, named for its claims, step 4); their outputs in `derivations/output/` |
 | `record/` | `record.json` (written by `miragold record`, or by the audit's own `record.py`), and `coverage_exclusions.json` |

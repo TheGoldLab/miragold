@@ -118,6 +118,33 @@
      "not_found": [],
      "paper": true
     }
+   ],
+   "edges": [
+    {
+     "subject": "C1",
+     "relation": "addresses",
+     "object": "Q1"
+    },
+    {
+     "subject": "E1",
+     "relation": "supports",
+     "object": "C1"
+    },
+    {
+     "subject": "E2",
+     "relation": "supports",
+     "object": "C1"
+    },
+    {
+     "subject": "E3",
+     "relation": "supports",
+     "object": "C1"
+    },
+    {
+     "subject": "P1",
+     "relation": "grounds",
+     "object": "E2"
+    }
    ]
   }
  ]

@@ -27,7 +27,8 @@ It reads, from the workspace:
   under the gaps, and noted on the card of each claim they involve;
 - the claim graphs in ``materials/mira/``, linked to the claims
   (:func:`miragold.graph.links`): each listed under the cross-claim
-  checks, node by node, with the claims under each in their status colour;
+  checks, node by node, with the claims under each in their status colour
+  and the node's edges both ways; open when a quote was not found;
 - ``work/checks.json``, for the status paragraph and the coverage line;
 - the coverage exclusions (:func:`miragold.check.read_exclusions`), if any;
 - ``report/header.html``, the audit's own header: the paper, what the
@@ -920,10 +921,28 @@ LINK_LABEL = {
 }
 
 
-def _node(page: _Page, n: graph.Node) -> str:
+def _node_ref(i: int, n: graph.Node | None, node_id: str) -> str:
+    """A link to another node of graph ``i``, marked when its quote was not
+    found, since the claims under it are then unknown."""
+    if n is None:
+        return f'{escape(node_id)} <span class="why">(not in the graph)</span>'
+    ref = (
+        f'<a class="idlink" href="#graph-{i}-{escape(_slug(n.id))}">'
+        f"{escape(n.type)} {escape(n.id)}</a>"
+    )
+    if n.not_found and not n.links:
+        ref += ' <span class="why">(its quote was not found)</span>'
+    return ref
+
+
+def _slug(node_id: str) -> str:
+    return re.sub(r"[^A-Za-z0-9_.-]", "-", node_id)
+
+
+def _node(page: _Page, i: int, g: graph.Graph, n: graph.Node) -> str:
     """One node of a claim graph: its label and text, then the claims its
     quotes are linked to, each in its status colour, or where its quotes are
-    and why nothing is linked."""
+    and why nothing is linked; then its edges, both ways."""
     parts = []
     for link in dict.fromkeys((k.claim, k.kind) for k in n.links):
         cid, kind = link
@@ -942,19 +961,38 @@ def _node(page: _Page, n: graph.Node) -> str:
             f"({escape('; '.join(n.places))})</span>"
         )
     parts += [
-        f'<span class="why">quote not found in the paper:</span> <q>{escape(q)}</q>'
+        f'<span class="flag">quote not found in the paper:</span> <q>{escape(q)}</q>'
         for q in n.not_found
     ]
+    by_id = {m.id: m for m in g.nodes}
+    edges: dict[str, list[str]] = {}
+    for e in g.edges:
+        if e.subject == n.id:
+            edges.setdefault(e.relation, []).append(
+                _node_ref(i, by_id.get(e.object), e.object)
+            )
+        if e.object == n.id:
+            back = graph.RELATIONS.get(e.relation, f"{e.relation} (from)")
+            edges.setdefault(back, []).append(
+                _node_ref(i, by_id.get(e.subject), e.subject)
+            )
+    lines = "".join(
+        f'<br><span class="why">{escape(rel)}:</span> {", ".join(refs)}'
+        for rel, refs in edges.items()
+    )
     return (
-        f'<li><span class="pnum">{escape(n.type)}</span>{escape(n.text)} '
+        f'<li id="graph-{i}-{escape(_slug(n.id))}"><span class="pnum">'
+        f"{escape(n.type)}</span>{escape(n.text)} "
         + " · ".join(parts)
+        + lines
         + "</li>"
     )
 
 
 def _graphs(page: _Page, found: graph.Links | None) -> str:
     """Each claim graph's nodes, in MIRA's order of labels, with the claims
-    under each (decision 0018)."""
+    under each and its edges (decision 0018). Open when a quote was not
+    found or an edge names a node the graph does not have."""
     if found is None:
         return ""
     order = {t: i for i, t in enumerate(graph.NODE_TYPES)}
@@ -962,11 +1000,22 @@ def _graphs(page: _Page, found: graph.Links | None) -> str:
     for i, g in enumerate(found.graphs, start=1):
         nodes = sorted(g.nodes, key=lambda n: order.get(n.type, len(order)))
         linked = sum(1 for n in g.nodes if n.links)
+        missing = sum(1 for n in g.nodes if n.not_found)
+        unknown = g.unknown_ends()
+        counts = [
+            f"{plural(len(g.nodes), 'node')} of the paper's argument",
+            f"{linked} linked to claims",
+            plural(len(g.edges), "edge"),
+        ]
+        if missing:
+            counts.append(f"{missing} with a quote not found")
+        if unknown:
+            counts.append(f"{plural(len(unknown), 'edge')} to a node not in the graph")
         out.append(
-            f"""<details class="issues" id="graph-{i}">
-    <summary><h2>Claim graph</h2><span class="sec-n">{escape(g.file)}: {plural(len(g.nodes), "node")} of the paper's argument; {linked} linked to claims</span></summary>
-    <p class="note">A map of the paper's argument made apart from this audit (MIRA, mira.science), kept in materials/{escape(g.file)}. Each node is linked to the claims whose quotes share text with its own.</p>
-    <ol class="excl">{"".join(_node(page, n) for n in nodes)}</ol>
+            f"""<details class="issues" id="graph-{i}"{" open" if missing or unknown else ""}>
+    <summary><h2>Claim graph</h2><span class="sec-n">{escape(g.file)}: {"; ".join(counts)}</span></summary>
+    <p class="note">A map of the paper's argument made apart from this audit (MIRA, mira.science), kept in materials/{escape(g.file)}. Each node is linked to the claims whose quotes share text with its own, and lists its edges as the graph gives them; the edges are the graph maker's reading of the argument, not checked by this audit. A quote is found only where the paper has the same words, ignoring case, spacing, and the style of quote marks and dashes. A quote from another version of the paper, or shortened with "…", is marked not found: its node is linked to no claim, and what rests on it is unknown here.</p>
+    <ol class="excl">{"".join(_node(page, i, g, n) for n in nodes)}</ol>
   </details>"""
         )
     return "\n".join(out)
