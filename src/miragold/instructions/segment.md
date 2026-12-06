@@ -1,6 +1,6 @@
 ---
 step: segment
-version: 3
+version: 4
 ---
 
 # Split the text into claims
@@ -54,11 +54,15 @@ Give each claim one `type`:
 | `referenced_result` | reports a result from other work | `citations` |
 | `comparison` | says the paper's result agrees or disagrees with other work | `citations`, and `depends_on` |
 | `interpretation` | draws a conclusion from other claims | `depends_on` |
-| `procedure` | describes what was done, in the Results | |
+| `procedure` | describes what was done (a step, a design, a setting), wherever it is stated | |
 | `no_stated_support` | asserts something with no data, citation, or argument given | nothing |
 
 - `citations` lists the references as printed in the paragraph, copied
-  exactly: `["Lee et al., 2019"]` or `["[12]"]`.
+  exactly: `["Lee et al., 2019"]` or `["[12]"]`. A pointer to another part
+  of the paper counts as the citation, copied as printed: a comparison
+  "consistent with earlier findings (see Introduction)" has
+  `["see Introduction"]`. A citation printed in the sentence before or
+  after the claim is still listed; do not stretch the quote to reach it.
 - `depends_on` lists the IDs of the claims it rests on. Name only claims in
   your answer or in the list given with the paragraphs; if it rests on
   claims you were not given, leave `depends_on` out.
@@ -72,8 +76,12 @@ reason. Leave text out only when it holds nothing that could be checked:
 
 - a reminder of the task or design that repeats the Methods and reports
   no result ("Subjects chose between two targets (left and right)");
-- a sentence that only repeats a claim made nearby in the same section.
-  Give that claim's ID as `restates`.
+- a sentence that only repeats a claim made nearby in the same section,
+  in the same words or with nothing that could differ. Give that claim's
+  ID as `restates`. A sentence that sums up a result in other words
+  ("a tendency", "most", "strongly", "in both groups") is a claim of its
+  own with `restates`, since the new wording can disagree with the
+  result.
 
 Figure and table references ("Figure 2B") and citations ("Lee et al.,
 2019") are not checkable items, so you never need to leave them out. Keep a
@@ -121,7 +129,7 @@ Reply with a single JSON block and nothing else, in this form:
 
 ```json
 {
-  "instructions": "segment v3",
+  "instructions": "segment v4",
   "claims": [
     {"id": "R1.2.a", "paragraph": "R1.2", "quote": "exact text", "type": "new_result"},
     {"id": "R1.2.b", "paragraph": "R1.2", "quote": "exact text", "type": "comparison",
@@ -159,7 +167,7 @@ Answer:
 
 ```json
 {
-  "instructions": "segment v3",
+  "instructions": "segment v4",
   "claims": [
     {"id": "R2.1.a", "paragraph": "R2.1", "type": "new_result",
      "quote": "Mice licked more often after the reward tone than after the neutral tone"},

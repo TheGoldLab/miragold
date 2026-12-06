@@ -48,3 +48,12 @@ facet-level comparison is needed to find and explain them.
   result restating it, one that names a mechanism is an interpretation.
   Quotes take the shortest span, without lead-ins or figure references,
   and the whole sentence only when a shorter span would be unclear.
+- 2026-12-06: Segment instructions v4, from a blind segmentation of a paper
+  across the Abstract, Introduction, Results, legends, and Discussion. A
+  procedure is a claim wherever it is stated, not only in the Results. A
+  pointer to another part of the paper ("see Introduction") counts as a
+  comparison's citation, copied as printed, and a citation printed in the
+  next or previous sentence is listed without stretching the quote. A
+  sentence that sums up a result in other words ("a tendency", "most") is
+  a claim with `restates`, not left out, since the wording can disagree
+  with the result.

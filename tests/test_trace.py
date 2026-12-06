@@ -63,7 +63,7 @@ def ws(tmp_path):
     segment.write_handoffs(tmp_path)
     claim = {"id": "R1.1.a", "paragraph": "R1.1", "type": "new_result",
              "quote": "Accuracy was 80% in block A (Figure 1), above chance (t(9) = 3.10, p = 0.013)"}  # fmt: skip
-    seg = {"instructions": "segment v3", "claims": [claim]}
+    seg = {"instructions": "segment v4", "claims": [claim]}
     assert segment.import_answer(tmp_path, json.dumps(seg), "t")[1] == []
     decompose.write_handoffs(tmp_path)
     dec = {"instructions": "decompose v4", "claims": [{"id": "R1.1.a", "facets": [
@@ -433,7 +433,7 @@ def pws(ws):
     segment.write_handoffs(ws, ("Results", "Methods"))
     claim = {"id": "M1.1.a", "paragraph": "M1.1", "type": "procedure",
              "quote": PROCEDURE}  # fmt: skip
-    seg = {"instructions": "segment v3", "claims": [claim]}
+    seg = {"instructions": "segment v4", "claims": [claim]}
     assert segment.import_answer(ws, json.dumps(seg), "t")[1] == []
     return ws
 
