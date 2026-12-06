@@ -19,7 +19,9 @@ the node to every claim whose quote shares at least :data:`MIN_OVERLAP`
 characters of the same paragraph with it, after ignoring differences in
 case, spacing, and the style of quote marks, dashes, and minus signs. Each
 link says which kind it is (:class:`Kind`). A quote not found in the paper
-is listed as not found; it is not matched by guesswork. :func:`write`
+is listed as not found; it is not matched by guesswork. The node that
+stands for the paper itself (a SourceDocument with the paper's DOI) quotes
+no passage, so its quote is not looked for. :func:`write`
 saves the links to :data:`LINKS`; the report and the export read them from
 :func:`links`. The graph itself is not changed.
 """
@@ -27,11 +29,12 @@ saves the links to :data:`LINKS`; the report and the export read them from
 from __future__ import annotations
 
 import json
+import re
 from bisect import bisect_left
 from collections.abc import Sequence
 from enum import StrEnum
 from pathlib import Path, PurePosixPath
-from typing import Any
+from typing import Any, NamedTuple
 
 from miragold.paragraphs import PARAGRAPHS, Paragraph, read_paragraphs
 from miragold.schema import AuditRecord, ClaimId, Frozen
@@ -87,6 +90,10 @@ class Node(Frozen):
     links: tuple[Link, ...] = ()
     not_found: tuple[str, ...] = ()
     """Its quotes not found in the paper."""
+    paper: bool = False
+    """The node stands for the paper itself: a SourceDocument with the
+    paper's DOI. Its quote (often the title or the reference) is not looked
+    for, since it is not a passage of the text."""
 
 
 class Graph(Frozen):
@@ -119,6 +126,27 @@ def fold(text: str) -> tuple[str, list[int]]:
     return "".join(chars), where
 
 
+class _Raw(NamedTuple):
+    id: str
+    label: str
+    text: str
+    quotes: tuple[str, ...]
+    paper: bool
+
+
+def same_doi(a: str | None, b: str | None) -> bool:
+    """Whether two DOIs are the same, written as a link or not, in any case.
+
+    >>> same_doi("https://doi.org/10.5555/X", "doi:10.5555/x")
+    True
+    """
+
+    def bare(d: str) -> str:
+        return re.sub(r"^(?:doi:|https?://(?:dx\.)?doi\.org/)", "", d.strip().lower())
+
+    return bool(a and b) and bare(a) == bare(b)  # type: ignore[arg-type]
+
+
 def _names(value: Any) -> list[str]:
     values = value if isinstance(value, list) else [value]
     return [v.rsplit(":", 1)[-1] for v in values if isinstance(v, str)]
@@ -132,8 +160,8 @@ def _quotes(n: dict[str, Any]) -> tuple[str, ...]:
     )
 
 
-def read(path: Path) -> tuple[str | None, list[tuple[str, str, str, tuple[str, ...]]]]:
-    """A graph's paper DOI, and its nodes as (id, label, text, quotes)."""
+def read(path: Path) -> tuple[str | None, list[_Raw]]:
+    """A graph's paper DOI, and its nodes."""
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
     except (UnicodeDecodeError, json.JSONDecodeError) as e:
@@ -147,6 +175,7 @@ def read(path: Path) -> tuple[str | None, list[tuple[str, str, str, tuple[str, .
         )
     paper = data.get("paper")
     doi = paper.get("doi") if isinstance(paper, dict) else None
+    doi = doi if isinstance(doi, str) else None
     nodes = []
     for n in items:
         if not isinstance(n, dict):
@@ -159,10 +188,20 @@ def read(path: Path) -> tuple[str | None, list[tuple[str, str, str, tuple[str, .
         if label is None or not isinstance(node_id, str):
             continue  # not a node: an account, a schema, ...
         text = n.get("text") or n.get("title") or ""
-        nodes.append(
-            (node_id, label, text if isinstance(text, str) else "", _quotes(n))
+        own = n.get("doi")
+        is_paper = (
+            label == "SourceDocument" and isinstance(own, str) and same_doi(own, doi)
         )
-    return doi if isinstance(doi, str) else None, nodes
+        nodes.append(
+            _Raw(
+                node_id,
+                label,
+                text if isinstance(text, str) else "",
+                _quotes(n),
+                is_paper,
+            )
+        )
+    return doi, nodes
 
 
 def files(workspace: Path) -> list[Path]:
@@ -187,7 +226,7 @@ def _kind(node: tuple[int, int], claim: tuple[int, int]) -> Kind:
 
 
 def _link(
-    nodes: Sequence[tuple[str, str, str, tuple[str, ...]]],
+    nodes: Sequence[_Raw],
     paragraphs: Sequence[Paragraph],
     record: AuditRecord,
 ) -> tuple[Node, ...]:
@@ -198,7 +237,12 @@ def _link(
             (c.id, c.anchor.char_start, c.anchor.char_end)
         )
     out = []
-    for node_id, label, text, quotes in nodes:
+    for node_id, label, text, quotes, is_paper in nodes:
+        if is_paper:
+            out.append(
+                Node(id=node_id, type=label, text=text, quotes=quotes, paper=True)
+            )
+            continue
         places: dict[str, None] = {}
         links: dict[tuple[ClaimId, Kind, str], None] = {}
         not_found = []
@@ -289,18 +333,14 @@ def describe(found: Links | None, doi: str | None = None) -> str | None:
     for g in found.graphs:
         linked = sum(1 for n in g.nodes if n.links)
         missing = sum(1 for n in g.nodes if n.not_found)
-        unquoted = sum(1 for n in g.nodes if not n.quotes)
+        unquoted = sum(1 for n in g.nodes if not n.quotes and not n.paper)
         parts = [plural(len(g.nodes), "node"), f"{linked} linked to claims"]
         if missing:
             parts.append(f"{missing} with a quote not found in the paper")
         if unquoted:
             parts.append(f"{unquoted} with no quote")
         line = f"Claim graph {g.file}: {', '.join(parts)} (see {LINKS})."
-        if (
-            doi
-            and g.doi
-            and g.doi.lower().removeprefix("https://doi.org/") != doi.lower()
-        ):
+        if doi and g.doi and not same_doi(doi, g.doi):
             line += (
                 f" It says it maps the paper {g.doi}, but the manifest gives {doi}: "
                 "check that it is a graph of this paper."

@@ -58,6 +58,24 @@ def test_each_kind_of_link_and_each_node_left_unlinked(ws):
     assert not n["E3"].links and n["E3"].not_found == n["E3"].quotes
 
 
+def test_the_paper_itself_is_not_a_quote_to_find(ws):
+    n = nodes(ws)["S1"]
+    assert n.paper and not n.not_found and not n.links
+    found = graph.links(ws, record(ws))
+    assert "no quote" not in graph.describe(found)
+    # a cited paper (another DOI) is a node like any other
+    put(ws, {"paper": {"doi": "10.5555/tone-learning-example"}, "nodes": [
+        {"id": "S", "type": "SourceDocument", "doi": "10.5555/other", "anchor": "A cited title"},
+    ]})  # fmt: skip
+    n = nodes(ws)["S"]
+    assert not n.paper and n.not_found == ("A cited title",)
+
+
+def test_dois_compare_written_as_links_or_not():
+    assert graph.same_doi("https://doi.org/10.5555/X", "10.5555/x")
+    assert not graph.same_doi("10.5555/x", None)
+
+
 def test_a_quote_differing_only_in_case_and_spacing_is_found(ws):
     put(ws, {"nodes": [
         {"id": "E", "type": "Evidence", "anchor": "TWELVE mice   completed 3,600 trials"},

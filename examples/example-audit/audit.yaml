@@ -34,7 +34,7 @@ materials:
     description: A made-up claim graph of the paper, as another tool would make it
     files:
       - path: mira/tone-learning-example.graph.json
-        sha256: deed5a0397dbc9c996be59571537a014da11ec3d3916d7b6129fd11d41718b54
+        sha256: bc962393285556244d979e0eb20cb586f2f240243654d66200a0a25b7a2bb50b
 
 gaps:   # what the audit could not run or check from the materials given
   - missing: No code for Figure 1 is included.

@@ -26,7 +26,7 @@ Each script says at the top what it does.
 | Path | Step | Contents |
 |---|---|---|
 | `audit.yaml` | 1 | Manifest: the audit's title and short name, each material, its checksum, the gaps, and the audited sections (the Results) |
-| `materials/` | 1 | The paper (`manuscript.txt`), code, and data, as received; never edited. `mira/` holds a made-up claim graph of the paper, with a node for each way a node can meet a claim, and one whose quote is from another version of the paper |
+| `materials/` | 1 | The paper (`manuscript.txt`), code, and data, as received; never edited. `mira/` holds a made-up claim graph of the paper, with a node for each way a node can meet a claim, one whose quote is from another version of the paper, and one for the paper itself |
 | `work/materials/files.md` | 1 | Every file in `materials/`, with what each data file holds, and what the code reads; written by `miragold materials` |
 | `work/extract/` | 2 | The paper's pages, outline, and paragraphs. `extract.py` writes them; it stands in for `miragold extract`, which reads a PDF, because the paper here is a text file |
 | `derivations/values_trials.py` | 4 | Recomputes the values the Results state, from the data; writes `output/values/trials.json` |

@@ -34,4 +34,4 @@ Written by miragold at every run of `miragold audit`; do not edit. Every file in
 
 ### `mira/`
 
-- `tone-learning-example.graph.json` (claim graph, 1.4 KB)
+- `tone-learning-example.graph.json` (claim graph, 1.7 KB)

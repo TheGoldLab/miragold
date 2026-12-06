@@ -39,13 +39,40 @@
    "type": "Protocol",
    "text": "Slow responses were excluded.",
    "anchor": "Trials with response times longer than 2 s were excluded from analysis."
+  },
+  {
+   "id": "S1",
+   "type": "SourceDocument",
+   "text": "Tone discrimination learning in mice (made-up example)",
+   "doi": "10.5555/tone-learning-example",
+   "anchor": "Tone discrimination learning in mice"
   }
  ],
  "edges": [
-  {"relation": "addresses", "subject": "C1", "object": "Q1"},
-  {"relation": "supports", "subject": "E1", "object": "C1"},
-  {"relation": "supports", "subject": "E2", "object": "C1"},
-  {"relation": "supports", "subject": "E3", "object": "C1"},
-  {"relation": "grounds", "subject": "P1", "object": "E2"}
+  {
+   "relation": "addresses",
+   "subject": "C1",
+   "object": "Q1"
+  },
+  {
+   "relation": "supports",
+   "subject": "E1",
+   "object": "C1"
+  },
+  {
+   "relation": "supports",
+   "subject": "E2",
+   "object": "C1"
+  },
+  {
+   "relation": "supports",
+   "subject": "E3",
+   "object": "C1"
+  },
+  {
+   "relation": "grounds",
+   "subject": "P1",
+   "object": "E2"
+  }
  ]
 }

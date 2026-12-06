@@ -15,7 +15,8 @@
       "Results › Learning ¶1"
      ],
      "links": [],
-     "not_found": []
+     "not_found": [],
+     "paper": false
     },
     {
      "id": "C1",
@@ -34,7 +35,8 @@
        "quote": "Accuracy rose from 60% in session 1 to 87% in session 10 (Figure 1)."
       }
      ],
-     "not_found": []
+     "not_found": [],
+     "paper": false
     },
     {
      "id": "E1",
@@ -53,7 +55,8 @@
        "quote": "completed 3,600 trials"
       }
      ],
-     "not_found": []
+     "not_found": [],
+     "paper": false
     },
     {
      "id": "E2",
@@ -72,7 +75,8 @@
        "quote": "to 87% in session 10 (Figure 1)"
       }
      ],
-     "not_found": []
+     "not_found": [],
+     "paper": false
     },
     {
      "id": "E3",
@@ -85,7 +89,8 @@
      "links": [],
      "not_found": [
       "Twelve mice completed 3600 trials in ten sessions"
-     ]
+     ],
+     "paper": false
     },
     {
      "id": "P1",
@@ -98,7 +103,20 @@
       "Methods › Subjects and task ¶2"
      ],
      "links": [],
-     "not_found": []
+     "not_found": [],
+     "paper": false
+    },
+    {
+     "id": "S1",
+     "type": "SourceDocument",
+     "text": "Tone discrimination learning in mice (made-up example)",
+     "quotes": [
+      "Tone discrimination learning in mice"
+     ],
+     "places": [],
+     "links": [],
+     "not_found": [],
+     "paper": true
     }
    ]
   }

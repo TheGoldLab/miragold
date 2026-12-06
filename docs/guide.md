@@ -793,7 +793,9 @@ claim's, or each holds part of the other. The links are saved in
 it, in their status colours; and the export names the nodes each claim is
 linked to. A quote not found in the paper, as when it was copied from
 another version or pieced together with "…", is listed as not found, not
-matched by guesswork. A graph of another paper (its DOI is not the
+matched by guesswork. The node for the paper itself (a SourceDocument
+with the paper's DOI) is shown as such; its quote is not looked for. A
+graph of another paper (its DOI is not the
 manifest's) is pointed out. The graph's edges (*supports*, *addresses*)
 are not read yet.
 

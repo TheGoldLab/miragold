@@ -932,7 +932,9 @@ def _node(page: _Page, n: graph.Node) -> str:
                 f'<a class="idlink st-{page.claim_state(cid)}" href="#card-{cid}">'
                 f'{cid}</a> <span class="why">{LINK_LABEL[kind]}</span>'
             )
-    if not n.quotes:
+    if n.paper:
+        parts.append('<span class="why">the paper itself</span>')
+    elif not n.quotes:
         parts.append('<span class="why">the node quotes no text of the paper</span>')
     elif not n.links and n.places:
         parts.append(
