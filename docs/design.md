@@ -271,8 +271,10 @@ what it needs ([0020](decisions/0020-ai-use-kept-small.md)). An
 instructions file can mark a part as for a pasted task only, or for a
 coding assistant only (`instructions.load`). A pasted task carries its
 step's instructions, then any material every task of the step shares
-(trace's Methods), then the task itself (`handoffs.render`); the shared
-opening is the same in every task, so the API can cache it. For a coding
+(trace's Methods), then the task itself (`handoffs.render`). In API mode
+that shared opening is sent as the system prompt and cached, and so is
+the conversation, so later tasks and corrections read them from the
+cache (`api.Conversation`). For a coding
 assistant (`handoffs.reads_files`, the guide's `files` mode), the
 instructions are written once to `work/<step>/instructions.md`, and each
 task file names that file instead (`handoffs.write_handoffs`); trace also

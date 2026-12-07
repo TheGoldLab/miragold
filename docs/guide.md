@@ -137,7 +137,9 @@ you to confirm before turning it on; a spending limit in the Anthropic
 Console caps what it can cost. It asks before each step, and before running a script the checks flag. A reply
 with problems is sent back to the model with the problems, up to three
 times; after that, or if the API cannot be reached, you take over that
-step by hand. Every reply is kept in `work/<step>/replies/`. The paper's
+step by hand. What every task of a step shares (its instructions, and in
+trace the Methods) is cached, so after the first task it costs about a
+tenth as much. Every reply is kept in `work/<step>/replies/`. The paper's
 text and passages of the authors' code and documentation are sent to
 Anthropic, and the API's charges apply. The model is set in the manifest:
 

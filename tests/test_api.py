@@ -46,6 +46,21 @@ def test_a_conversation_keeps_every_turn():
 
 
 @needs_anthropic
+def test_what_tasks_share_is_the_cached_system_prompt():
+    client = Client()
+    talk = api.Conversation("claude-opus-5-5", client=client)
+    talk.ask("Do this.\n\nShared material.\n\n---\n\n# Your task: t-1\n\nClaims.\n")
+    talk.ask("problems")
+    for request in client.sent:
+        [system] = request["system"]
+        assert system["text"] == "Do this.\n\nShared material.\n"
+        assert system["cache_control"] == {"type": "ephemeral"}
+        assert request["cache_control"] == {"type": "ephemeral"}
+    first = client.sent[-1]["messages"][0]["content"]
+    assert first == "# Your task: t-1\n\nClaims.\n"
+
+
+@needs_anthropic
 @pytest.mark.parametrize(
     ("stop", "why"), [("refusal", "declined"), ("max_tokens", "cut off")]
 )
