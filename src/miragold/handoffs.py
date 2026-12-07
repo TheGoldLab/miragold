@@ -13,6 +13,12 @@ and, if it has no problems, saves it as accepted. The files live under
 - ``answers/<name>.json``, the accepted reply, with who or what drafted it
   and when (decision 0010).
 
+For a coding assistant, which reads the workspace itself, the instructions
+are written once, to ``instructions.md``, and each task file names that
+file instead of repeating them (decision 0020). A task pasted into a chat
+or sent through the API carries them, followed by any material all of the
+step's tasks share, so that the API can cache that opening.
+
 The steps (:mod:`miragold.segment`, :mod:`miragold.decompose`) define
 what a handoff holds and how a reply is checked; this module reads replies,
 describes unreadable ones in words, and keeps the files.
@@ -23,7 +29,7 @@ from __future__ import annotations
 import json
 import re
 from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Self
 
 from pydantic import BaseModel, ValidationError
@@ -31,6 +37,14 @@ from pydantic import BaseModel, ValidationError
 from miragold import instructions
 
 FENCE = re.compile(r"```(?:json)?\s*\n(.*?)```", re.DOTALL)
+
+CHOICES = PurePosixPath("work", "guide.json")
+"""The guide's choices for the audit: who answers, and in what mode."""
+INSTRUCTIONS = "instructions.md"
+"""In ``work/<step>/``: the step's instructions, for a coding assistant."""
+TASK = "\n---\n\n# Your task: "
+"""Where a task's own material starts, after what all of the step's tasks
+share."""
 
 
 class Problem(str):
@@ -201,6 +215,20 @@ def read_pending[M: BaseModel](
     ]
 
 
+def reads_files(workspace: Path) -> bool:
+    """Whether the audit's assistant is a coding assistant that reads the
+    workspace itself (the guide's ``files`` mode)."""
+    path = workspace / CHOICES
+    if not path.is_file():
+        return False
+    return json.loads(path.read_text(encoding="utf-8")).get("mode") == "files"
+
+
+def instructions_file(step: str) -> PurePosixPath:
+    """Where a coding assistant reads ``step``'s instructions."""
+    return PurePosixPath("work", step, INSTRUCTIONS)
+
+
 def write_handoffs(
     workspace: Path,
     step: str,
@@ -210,18 +238,33 @@ def write_handoffs(
     """Write ``(name, handoff, text to paste)`` triples; return the files to paste.
 
     Handoffs left from an earlier run without an accepted answer are removed
-    first, so the folder holds only the answered ones and the new ones.
+    first, so the folder holds only the answered ones and the new ones. For
+    a coding assistant (:func:`reads_files`), the instructions go once into
+    :func:`instructions_file`, and each task file names it instead.
     """
     folder = handoff_dir(workspace, step)
     folder.mkdir(parents=True, exist_ok=True)
     for old in folder.glob("*.*"):
         if old.stem not in answered and old.suffix in (".md", ".json"):
             old.unlink()
+    shared = workspace / instructions_file(step)
+    given = instructions.load(step)
+    if reads_files(workspace):
+        shared.write_text(given.files_text, encoding="utf-8")
+    else:
+        shared.unlink(missing_ok=True)
     written = []
     for name, handoff, text in handoffs:
         (folder / f"{name}.json").write_text(
             handoff.model_dump_json(indent=1) + "\n", encoding="utf-8"
         )
+        if shared.is_file():
+            text = (
+                f"Read the instructions in `{instructions_file(step)}` "
+                f"({given.label}) once, before your first {step} task; they are "
+                "the same for every one.\n\n"
+                + text.removeprefix(given.text.rstrip()).lstrip("\n")
+            )
         md = folder / f"{name}.md"
         md.write_text(text, encoding="utf-8")
         written.append(md)
@@ -236,23 +279,40 @@ def save_answer(workspace: Path, step: str, name: str, accepted: BaseModel) -> P
     return path
 
 
-def render(step: str, name: str, version: str, what: str, body: list[str]) -> str:
-    """The text to paste: the step's instructions, then the task.
+def render(
+    step: str,
+    name: str,
+    version: str,
+    what: str,
+    body: list[str],
+    shared: Sequence[str] = (),
+) -> str:
+    """The text to paste: the step's instructions, any ``shared`` material
+    (the same in every task of the step), then the task, from :data:`TASK`.
 
     ``what`` says what the task covers ("the 3 paragraphs below"); ``body``
     is the task's material, as Markdown lines.
     """
     lines = [
         instructions.load(step).text.rstrip(),
+        *(["", *shared] if shared else []),
         "",
         "---",
         "",
         f"# Your task: {name}",
         "",
-        f"Follow the instructions above ({version}) for {what}.",
+        f"Follow the instructions ({version}) for {what}.",
         *body,
     ]
     return "\n".join(lines) + "\n"
+
+
+def split_shared(text: str) -> tuple[str, str]:
+    """A task's text as what all of its step's tasks share (the instructions
+    and shared material) and the rest; ``("", text)`` if it has no
+    :data:`TASK` line."""
+    shared, sep, rest = text.partition(TASK)
+    return (shared, sep.removeprefix("\n---\n\n") + rest) if sep else ("", text)
 
 
 def paste_back(problems: Sequence[str]) -> str:

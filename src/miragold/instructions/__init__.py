@@ -14,12 +14,21 @@ the step and its version::
 
 An answer names the version it followed (``"segment v1"``), so the record
 can say which instructions produced each item (decision 0010).
+
+A part meant for only one kind of assistant sits between marker lines:
+``<!-- pasted only -->`` for a task pasted into a chat or sent through the
+API, ``<!-- files only -->`` for a coding assistant that reads the
+workspace itself, each closed by ``<!-- end -->``. Each kind gets only its
+own parts, so it reads nothing that does not apply (decision 0020).
 """
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from importlib.resources import files
+
+_PART = re.compile(r"<!-- (pasted|files) only -->\n(.*?)<!-- end -->\n", re.DOTALL)
 
 
 @dataclass(frozen=True)
@@ -27,12 +36,19 @@ class Instructions:
     step: str
     version: int
     text: str
-    """The instructions, without the header."""
+    """The instructions, without the header, for a task pasted or sent."""
+    files_text: str
+    """The instructions for a coding assistant that reads the workspace."""
 
     @property
     def label(self) -> str:
         """How an answer names these instructions, e.g. ``"segment v1"``."""
         return f"{self.step} v{self.version}"
+
+
+def _keep(text: str, kind: str) -> str:
+    """``text`` with only the marked parts for ``kind``, markers removed."""
+    return _PART.sub(lambda m: m.group(2) if m.group(1) == kind else "", text)
 
 
 def load(step: str) -> Instructions:
@@ -43,4 +59,10 @@ def load(step: str) -> Instructions:
     fields = {k.strip(): v.strip() for k, v in fields.items()}
     if fields.get("step") != step:
         raise ValueError(f"{step}.md names step {fields.get('step')!r}")
-    return Instructions(step=step, version=int(fields["version"]), text=text.lstrip())
+    text = text.lstrip()
+    return Instructions(
+        step=step,
+        version=int(fields["version"]),
+        text=_keep(text, "pasted"),
+        files_text=_keep(text, "files"),
+    )

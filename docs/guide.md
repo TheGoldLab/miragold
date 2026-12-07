@@ -103,6 +103,12 @@ the problems with any other beside it (`<task>.problems.txt`) for the
 assistant to correct (the list of tasks names those replies), and moves on
 to the next step when one is done.
 
+A coding assistant reads each step's instructions once, from
+`work/<step>/instructions.md`, rather than in every task, and the trace
+instructions tell it to read only the parts of the Methods and the code
+that each claim needs. This keeps an audit within a subscription's usage
+limits; see [Keeping AI use small](#keeping-ai-use-small).
+
 A script the assistant writes runs as soon as its reply passes the checks,
 unless the script checks flag it ([step 4](#4-re-derive-claims)); starting
 MATLAB is not flagged if you allowed it when the guide asked. A
@@ -135,6 +141,21 @@ settings:
 
 A model asked this way cannot open the authors' repository, so the trace
 step gives it an index of the code (as `code_access: index` does).
+
+### Keeping AI use small
+
+What an audit costs, in money or in a subscription's usage limits, is
+mostly what the assistant reads, and an assistant re-reads its whole
+conversation each time it answers. The tool keeps that small
+([0020](decisions/0020-ai-use-kept-small.md)): a coding assistant gets
+each step's instructions once, and the trace instructions tell it to read
+only the parts of the Methods and the code that each claim needs. You can
+help:
+
+- Start a new conversation for each step (in Claude Code, `/clear`), so
+  the assistant does not carry the last step's reading into the next.
+- With a chat, paste only the task the guide gives you, and nothing else
+  from earlier tasks.
 
 ## 1. Collect materials
 
@@ -923,7 +944,7 @@ everything in it by these fixed paths:
 | `materials/` | The paper, code, and data, as received; never edited. Claim graphs of the paper, if any, in `materials/mira/` |
 | `work/materials/files.md` | Every file in `materials/`, what each data file holds, and what the code reads (step 1; written at every run of the guide) |
 | `work/extract/` | The paper's text, outline, paragraphs, and equations (step 2) |
-| `work/<step>/` | Handoffs to an assistant, its accepted answers, every reply it gave (`replies/`, unless you saved them as files yourself), and a coding assistant's replies still to check (`inbox/`) (steps 3 to 6, and the report's header in step 7). For a coding assistant, `work/trace/` also holds what every trace task shares: the Methods (`methods.md`), a map of the code (`code.md`), and each notebook's code cells (`notebooks/`) |
+| `work/<step>/` | Handoffs to an assistant, its accepted answers, every reply it gave (`replies/`, unless you saved them as files yourself), and a coding assistant's replies still to check (`inbox/`) (steps 3 to 6, and the report's header in step 7). For a coding assistant, each step's instructions (`instructions.md`), and in `work/trace/` what every trace task shares: the Methods (`methods.md`), a map of the code (`code.md`), and each notebook's code cells (`notebooks/`) |
 | `work/checks.json` | The results of the latest `miragold check` |
 | `work/crosscheck/findings.json` | Values printed in more than one claim, compared (step 6); the handoff and answer that grouped them are beside it, as for every step |
 | `work/mira/links.json` | Each claim graph's nodes and edges, and the claims the nodes are linked to (from `miragold check`, when `materials/mira/` has a graph) |

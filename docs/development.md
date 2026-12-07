@@ -160,7 +160,10 @@ These hold for every change.
   Shared helpers live in one place (`schema.Frozen`, `words.plural`).
 - Efficient in time and in tokens: no loop over paragraphs or claims inside
   another such loop without need, and a handoff carries only what its
-  assistant needs.
+  assistant needs. What every task of a step shares is sent once, or
+  first so that it can be cached, and an assistant given long files is
+  told to read only the parts it needs
+  ([0020](decisions/0020-ai-use-kept-small.md)).
 - Readable: names that say what things are, a docstring on every module and
   public function, and comments that say why rather than what. Match the
   style of the code around a change.

@@ -1,6 +1,6 @@
 ---
 step: trace
-version: 5
+version: 6
 ---
 
 # Find where the Methods and the code do what each claim says
@@ -26,19 +26,14 @@ found nothing is a useful answer.
 
 ## Where the code is
 
-The task below gives the code in one of three ways.
+<!-- pasted only -->
+The task below gives the code in one of two ways.
 
 - **A link** to the authors' code repository, at the exact version the
   paper used. Browse it there. Use that version only, not the latest one,
   so that line numbers match. If you cannot open the repository or read
   its files, do not guess: answer with `no_access` (see below), and the
   tool will send an index of the code instead.
-- **A folder** on this computer, for an assistant that reads files itself.
-  Read the code there, at the version given; no code is sent or asked
-  for. A Jupyter notebook's lines are counted in its code cells only, laid
-  end to end: the task names a text file holding them, with the line
-  numbers to cite. A map of the code (the files, the functions each
-  defines, and the files that name each figure) is a good place to start.
 - **An index** of the code, at the end of the task: each file, how many
   lines it has, the functions it defines, and the line where each name is
   first set. Use it to choose the code you need, then ask for it (see
@@ -57,7 +52,7 @@ the data and choose the subjects. Give the task's name (from the line
 
 ```json
 {
-  "instructions": "trace v5",
+  "instructions": "trace v6",
   "task": "trace-R1.2.a",
   "requests": [{"file": "analysis/fit.py", "lines": [30, 80]},
                {"file": "analysis/load.py"}]
@@ -66,6 +61,32 @@ the data and choose the subjects. Give the task's name (from the line
 
 You can ask again in later rounds, up to the round the task says is the
 last. In the last round, answer with what you have been shown.
+<!-- end -->
+<!-- files only -->
+The code is in a folder on this computer, at the version the paper used;
+each task names the folder. Read the code there; no code is sent or
+asked for. A Jupyter notebook's lines are counted in its code cells
+only, laid end to end: the task names a text file holding them, with the
+line numbers to cite. A map of the code (the files, the functions each
+defines, and the files that name each figure) is a good place to start.
+
+## Reading the files
+
+The Methods, the map of the code, and the code itself are long, and you
+will do many tasks. Read only what each claim needs, so that your work
+stays quick and within your usage:
+
+- Read these instructions once, not again for each task.
+- Start from the files the task names for its figure. In the map of the
+  code, read only the entries for the files you need: search for each
+  file's name, then read those lines.
+- In the Methods, read only the paragraphs a claim needs: search for its
+  terms, then read those paragraphs.
+- Read code the same way: search for the names you need and read the
+  lines around them, a range at a time. Do not print a whole file.
+- Write each task's reply as soon as it is done, and have it checked,
+  before you start the next task.
+<!-- end -->
 
 ## For each facet
 
@@ -154,7 +175,7 @@ block and nothing else, in this form:
 
 ```json
 {
-  "instructions": "trace v5",
+  "instructions": "trace v6",
   "claims": [
     {"id": "R1.2.a", "facets": [
       {"facet": "analysis",
@@ -185,13 +206,15 @@ block and nothing else, in this form:
 }
 ```
 
+<!-- pasted only -->
 If you could not open the repository, answer instead:
 
 ```json
-{"instructions": "trace v5", "task": "trace-R1.2.a",
+{"instructions": "trace v6", "task": "trace-R1.2.a",
  "no_access": "what happened, e.g. the link did not open"}
 ```
 
-The tool will then send an index of the code. If the tool finds
-problems with your answer, it will list them; correct them and send the
-whole answer again.
+The tool will then send an index of the code.
+<!-- end -->
+If the tool finds problems with your answer, it will list them; correct
+them and send the whole answer again.

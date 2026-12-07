@@ -266,6 +266,20 @@ inbox a coding assistant writes its replies to, or, only if the user
 confirms the cost, a model asked through the API (`guide`, `clipboard`,
 `api`; [0011](decisions/0011-guided-audit.md)).
 
+An assistant's cost is mostly what it reads, so each kind is given only
+what it needs ([0020](decisions/0020-ai-use-kept-small.md)). An
+instructions file can mark a part as for a pasted task only, or for a
+coding assistant only (`instructions.load`). A pasted task carries its
+step's instructions, then any material every task of the step shares
+(trace's Methods), then the task itself (`handoffs.render`); the shared
+opening is the same in every task, so the API can cache it. For a coding
+assistant (`handoffs.reads_files`, the guide's `files` mode), the
+instructions are written once to `work/<step>/instructions.md`, and each
+task file names that file instead (`handoffs.write_handoffs`); trace also
+writes the Methods, the map of the code, and the notebooks' code cells
+once. The trace instructions tell a coding assistant to read only the
+parts of those files each claim needs.
+
 Each stage writes its accepted answers to `work/<stage>/`, so stages can
 be run, evaluated, and replaced independently. The record is assembled
 from those answers by `miragold record` (`compare.write_record`), or by

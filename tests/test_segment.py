@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from miragold import cli, instructions
+from miragold import cli, handoffs, instructions
 from miragold.paragraphs import read_paragraphs
 from miragold.schema import AuditRecord
 from miragold.segment import (
@@ -223,6 +223,28 @@ def test_results_are_handed_off_first_without_methods(tmp_path):
     assert "### Paragraph `R1.2` (Results › Speed ¶2)" in text
     assert "Rats pressed a lever." not in text
     assert "Lever presses were faster" not in text
+
+
+def test_a_coding_assistant_gets_the_instructions_once(tmp_path):
+    ws = workspace_with(tmp_path)
+    choices = ws / handoffs.CHOICES
+    choices.parent.mkdir(parents=True, exist_ok=True)
+    choices.write_text('{"mode": "files"}\n', encoding="utf-8")
+    [md] = write_handoffs(ws)
+    text = md.read_text(encoding="utf-8")
+    given = ws / "work" / "segment" / "instructions.md"
+    assert given.read_text(encoding="utf-8").startswith("# Split the text into claims")
+    assert text.startswith(
+        "Read the instructions in `work/segment/instructions.md` (segment v5) once"
+    )
+    assert "# Split the text into claims" not in text
+    assert "# Your task: segment-R1.1" in text
+    assert "### Paragraph `R1.2` (Results › Speed ¶2)" in text
+    # a task pasted into a chat carries the instructions again
+    choices.write_text('{"mode": "paste"}\n', encoding="utf-8")
+    [md] = write_handoffs(ws)
+    assert md.read_text(encoding="utf-8").startswith("# Split the text into claims")
+    assert not given.exists()
 
 
 def test_legends_follow_with_the_results_claims(tmp_path):

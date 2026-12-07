@@ -83,9 +83,6 @@ from miragold.schema import RECORD, AuditRecord
 from miragold.words import plural
 
 FOLDERS = ("materials", "work", "derivations", "record", "review", "report", "notes")
-CHOICES = PurePosixPath("work", "guide.json")
-"""What the user chose once for this audit (who writes the answers, and
-whether the tool asks a model itself)."""
 TRIES = 3
 """Replies a model gets for one task in API mode before the user takes over."""
 INBOX = "inbox"
@@ -364,7 +361,7 @@ class Guide:
 
     def who(self, s: settings.Settings) -> str:
         """Who writes the answers, and how they come back; asked once per audit."""
-        path = self.workspace / CHOICES
+        path = self.workspace / handoffs.CHOICES
         choices = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
         if not choices.get("by"):
             self.say(
@@ -461,7 +458,7 @@ class Guide:
         return self.yes("Turn on API mode, and pay for it?")
 
     def choice(self, key: str) -> str | None:
-        path = self.workspace / CHOICES
+        path = self.workspace / handoffs.CHOICES
         return (
             json.loads(path.read_text(encoding="utf-8")).get(key)
             if path.is_file()
@@ -469,7 +466,7 @@ class Guide:
         )
 
     def choose(self, key: str, value: str) -> None:
-        path = self.workspace / CHOICES
+        path = self.workspace / handoffs.CHOICES
         choices = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
         choices[key] = value
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -847,7 +844,6 @@ class Guide:
             # a model asked through the API cannot open the repository
             s = dataclasses.replace(s, code_access="index")
         steps: list[tuple[str, Callable[[], bool], Callable[[], None]]] = []
-        files = self.choice("mode") == "files"  # the assistant reads the folder
         entries = json.loads((ws / PARAGRAPHS).read_text(encoding="utf-8"))
         if any(e.get("approximate") for e in entries):
             steps.append(
@@ -904,16 +900,16 @@ class Guide:
             steps.append(
                 (
                     "trace",
-                    lambda: not trace.plan_handoffs(ws, s, reads_files=files),
+                    lambda: not trace.plan_handoffs(ws, s),
                     lambda: self.work_through(
                         "trace",
-                        lambda: trace.write_handoffs(ws, s, reads_files=files),
+                        lambda: trace.write_handoffs(ws, s),
                         lambda: trace.pending_handoffs(ws),
                         lambda text, name: trace.import_answer(
                             ws, s, text, self.by, name
                         ),
                         then=lambda saved: (
-                            trace.write_handoffs(ws, s, reads_files=files)
+                            trace.write_handoffs(ws, s)
                             if saved.parent.name == trace.ASKED.name
                             else None
                         ),

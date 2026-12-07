@@ -6,7 +6,7 @@ import subprocess
 
 import pytest
 
-from miragold import cli, compare, decompose, segment, settings, stats, trace
+from miragold import cli, compare, decompose, handoffs, segment, settings, stats, trace
 from miragold.schema import DrafterKind, Facet, Source, Status, Trace
 
 CODE = """import json
@@ -86,7 +86,7 @@ def reply(analysis_code, analysis_methods=None, extra=()):
         *extra,
     ]
     return json.dumps(
-        {"instructions": "trace v5", "claims": [{"id": "R1.1.a", "facets": facets}]}
+        {"instructions": "trace v6", "claims": [{"id": "R1.1.a", "facets": facets}]}
     )
 
 
@@ -108,6 +108,12 @@ def test_handoff_gives_the_link_methods_and_facets(ws):
     assert "- `R1.1.a`: Accuracy was 80% in block A" in text
     assert "  - analysis: The measure is accuracy." in text
     assert RESULTS not in text
+    # the Methods come before the task, with the instructions, so that the
+    # API can cache what every trace task shares
+    shared, task = handoffs.split_shared(text)
+    assert METHODS in shared and "## Asking for code" in shared
+    assert "Accuracy was 80% in block A" not in shared
+    assert task.startswith("# Your task: trace-R1.1.a")
 
 
 def commit_notebook(ws):
@@ -131,12 +137,23 @@ def commit_notebook(ws):
     )
 
 
+def files_mode(ws) -> None:
+    """Choose a coding assistant for the audit, as the guide records it."""
+    (ws / handoffs.CHOICES).write_text('{"mode": "files"}\n', encoding="utf-8")
+
+
 def test_a_coding_assistant_reads_the_folder(ws):
     commit_notebook(ws)
     s = settings.load(ws)
-    [md] = trace.write_handoffs(ws, s, reads_files=True)
+    files_mode(ws)
+    [md] = trace.write_handoffs(ws, s)
     text = md.read_text(encoding="utf-8")
-    # the Methods and the map of the code are written once, not in every task
+    # the instructions, the Methods, and the map of the code are written
+    # once, not in every task
+    assert text.startswith("Read the instructions in `work/trace/instructions.md`")
+    assert "## Asking for code" not in text
+    given = (ws / "work/trace/instructions.md").read_text(encoding="utf-8")
+    assert "## Reading the files" in given and "## Asking for code" not in given
     assert METHODS not in text and "`work/trace/methods.md`" in text
     assert METHODS in (ws / trace.METHODS).read_text(encoding="utf-8")
     assert "The authors' code is in the folder `materials/code`" in text
@@ -163,7 +180,8 @@ def test_a_coding_assistant_reads_the_folder(ws):
 
 def test_a_coding_assistant_does_not_ask_for_code(ws):
     s = settings.load(ws)
-    trace.write_handoffs(ws, s, reads_files=True)
+    files_mode(ws)
+    trace.write_handoffs(ws, s)
     [problem] = ask(ws, s, task="trace-R1.1.a", requests=[{"file": "analysis.py"}])[1]
     assert problem.startswith(
         "This task gives the code as a folder, materials/code, so there is no code "
@@ -235,7 +253,7 @@ def test_facets_and_methods_are_checked(ws):
 
 
 def ask(ws, s, **answer):
-    text = json.dumps({"instructions": "trace v5", **answer})
+    text = json.dumps({"instructions": "trace v6", **answer})
     return trace.import_answer(ws, s, text, "t")
 
 
@@ -502,7 +520,7 @@ def procedure_reply(claim_values=None, code_values=None, **extra):
     claim = {"id": "M1.1.a", "code": [code],
              "values": claim_values if claim_values is not None
              else [{"name": "RT limit", "printed": "2 s"}], **extra}  # fmt: skip
-    return json.dumps({"instructions": "trace v5", "claims": [claim]})
+    return json.dumps({"instructions": "trace v6", "claims": [claim]})
 
 
 def test_a_procedure_about_other_things_is_traced_whole_in_a_task_of_its_own(pws):

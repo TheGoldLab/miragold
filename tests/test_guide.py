@@ -120,7 +120,7 @@ def replies(ws):
     save("decompose", {"instructions": "decompose v4", "claims": [{"id": "R1.1.a",
         "facets": [{"facet": "quantity", "quote": "80%", "states": "s",
                     "values": [{"name": "accuracy", "printed": "80%"}]}]}]})  # fmt: skip
-    save("trace", {"instructions": "trace v5", "claims": [{"id": "R1.1.a", "facets": [
+    save("trace", {"instructions": "trace v6", "claims": [{"id": "R1.1.a", "facets": [
         {"facet": "quantity", "methods": [], "code": [{"file": "analysis.py",
          "lines": [2, 2], "states": "s",
          "quote": '    kept = [t for t in trials if t["rt"] <= 2.0]'}]}]}]})  # fmt: skip
@@ -478,7 +478,7 @@ def test_api_mode_warns_of_the_cost_and_can_be_declined(tmp_path, upstream):
     assert script.text.count("Which kind of assistant") == 3  # asked again
     assert "substantial amount of money" in script.text
     assert "Turn on API mode, and pay for it?" in script.text
-    choices = json.loads((ws / guide.CHOICES).read_text(encoding="utf-8"))
+    choices = json.loads((ws / handoffs.CHOICES).read_text(encoding="utf-8"))
     assert choices == {"mode": "paste", "by": "Test assistant"}
 
 

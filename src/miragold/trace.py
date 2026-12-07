@@ -848,18 +848,17 @@ def plan_handoffs(
     workspace: Path,
     settings: Settings,
     max_claims: int = MAX_CLAIMS,
-    *,
-    reads_files: bool = False,
 ) -> list[Handoff]:
     """Handoffs for the decomposed claims and the procedure claims no
     accepted trace covers yet, batched by what they are about (:func:`about`):
     the claims on one figure together, so the code is read once for them.
 
     Claims whose earlier handoff asked for code get the next round of that
-    chain; the rest are batched afresh. An assistant that ``reads_files``
-    gets the code's folder; any other the repository link or the index, as
-    the settings and manifest allow.
+    chain; the rest are batched afresh. A coding assistant
+    (:func:`handoffs.reads_files`) gets the code's folder; any other the
+    repository link or the index, as the settings and manifest allow.
     """
+    reads_files = handoffs.reads_files(workspace)
     code, code_root = _code(workspace, settings)
     link = code.link()
     if settings.code_access == "repository" and link is None and not reads_files:
@@ -985,7 +984,8 @@ def render_methods(h: Handoff) -> list[str]:
 
 def render_handoff(h: Handoff, methods_file: Path | None = None) -> str:
     """The task to paste; with ``methods_file``, it names that file instead of
-    repeating the Methods."""
+    repeating the Methods. Otherwise the Methods come before the task, as
+    material every trace task shares (:func:`handoffs.render`)."""
     if h.folder is not None:
         body = [
             "",
@@ -996,7 +996,8 @@ def render_handoff(h: Handoff, methods_file: Path | None = None) -> str:
                 "lines are counted in its code cells only: read them, with those "
                 f"line numbers, in `{NOTEBOOKS.as_posix()}/<the notebook's path>.txt`. "
                 f"`{CODE_MAP.as_posix()}` maps the code: every file, the functions "
-                "each defines, and the files that name each figure."
+                "each defines, and the files that name each figure. Read only the "
+                "entries for the files you need (see *Reading the files*)."
             ),
             "",
         ]
@@ -1042,16 +1043,15 @@ def render_handoff(h: Handoff, methods_file: Path | None = None) -> str:
             f"- `{i}` (paragraph `{label}`): {h.claims[i]}"
             for i, label in h.procedures.items()
         ]
-    if methods_file is None:
-        body += ["", *render_methods(h)]
-    else:
+    if methods_file is not None:
         body += [
             "",
             "## Methods",
             "",
             (
                 f"The Methods are in `{methods_file.as_posix()}`, the same for "
-                "every trace task: read it once."
+                "every trace task. Read only the paragraphs you need (see "
+                "*Reading the files*)."
             ),
         ]
     if h.shown:
@@ -1066,25 +1066,29 @@ def render_handoff(h: Handoff, methods_file: Path | None = None) -> str:
     if h.index is not None:
         body += ["", "## Index of the code", "", h.index]
     what = f"the {plural(len(h.claims), 'claim')} below"
-    return handoffs.render(STEP, h.name, h.instructions, what, body)
+    shared = (
+        ["# The paper's Methods, the same in every trace task", "", *render_methods(h)]
+        if methods_file is None
+        else []
+    )
+    return handoffs.render(STEP, h.name, h.instructions, what, body, shared)
 
 
 def write_handoffs(
     workspace: Path,
     settings: Settings,
     max_claims: int = MAX_CLAIMS,
-    *,
-    reads_files: bool = False,
 ) -> list[Path]:
     """Write the handoffs still needed; return the files to paste.
 
-    For an assistant that ``reads_files`` (a coding assistant), the tasks name
-    the code's folder, and what every task shares is written once: the
-    Methods in :data:`METHODS`, the map of the code in :data:`CODE_MAP`, and
-    each notebook's code cells in :data:`NOTEBOOKS`.
+    For a coding assistant (:func:`handoffs.reads_files`), the tasks name the
+    code's folder, and what every task shares is written once: the
+    instructions (:func:`handoffs.write_handoffs`), the Methods in
+    :data:`METHODS`, the map of the code in :data:`CODE_MAP`, and each
+    notebook's code cells in :data:`NOTEBOOKS`.
     """
-    planned = plan_handoffs(workspace, settings, max_claims, reads_files=reads_files)
-    shared = METHODS if reads_files and planned else None
+    planned = plan_handoffs(workspace, settings, max_claims)
+    shared = METHODS if handoffs.reads_files(workspace) and planned else None
     if shared is not None:
         (workspace / shared).parent.mkdir(parents=True, exist_ok=True)
         text = "\n".join(["# The paper's Methods", "", *render_methods(planned[0])])
