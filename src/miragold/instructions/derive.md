@@ -27,7 +27,12 @@ waits until the auditor has read it. If the script fails, you get back what it p
   The list says what each data file holds (its variables, columns, or
   arrays), wherever it is: authors often save results, such as lists of
   selected trials or fitted values, inside the code repository. Use those
-  rather than rebuilding them.
+  rather than rebuilding them. For a pickle (`.pkl`) the auditor agreed
+  may be opened, the list gives its type and structure, such as a table's
+  columns; one marked "not opened" waits for the auditor, so learn its
+  structure from the code that saves it. Open a pickle by its path written
+  out in the script (`pd.read_pickle(MATERIALS / "code" / "fits.pkl")`), not
+  built in a loop, so the script checks can tell it is one agreed to.
 - Prefer running the authors' own code, as their documentation says to,
   where it computes the number. Where it does not, or cannot be run,
   compute the number from the data yourself, following the Methods.

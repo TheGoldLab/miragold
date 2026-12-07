@@ -309,6 +309,24 @@ def test_the_script_checks_flag_what_a_person_should_look_at():
     ]
     [pickled] = concerns(pd + "pd.read_pickle(HERE.parent / 'fits.pkl')")
     assert pickled.startswith("opens a pickle (read_pickle)")
+    # a pickle the user agreed to (decision 0021) is not flagged
+    agreed = ["code/fits.pkl"]
+    head = "from pathlib import Path\nHERE = Path(__file__).resolve().parent\n"
+    root = "ROOT = HERE.parent / 'materials'\n"
+
+    def flagged(body):
+        return derive.script_concerns(head + pd + root + body, pickles=agreed)
+
+    assert flagged("pd.read_pickle(ROOT / 'code' / 'fits.pkl')") == []
+    assert flagged("pd.read_pickle(filepath_or_buffer=ROOT / 'code/fits.pkl')") == []
+    assert flagged("import pickle\nwith open(ROOT / 'code/fits.pkl', 'rb') as f:\n"
+                   "    pickle.load(f)") == []  # fmt: skip
+    assert (
+        flagged("import pickle\npickle.loads((ROOT / 'code/fits.pkl').read_bytes())")
+        == []
+    )
+    assert flagged("pd.read_pickle(ROOT / 'code' / 'other.pkl')")
+    assert flagged("for n in ['fits']:\n    pd.read_pickle(ROOT / 'code' / f'{n}.pkl')")
     np = "import numpy as np\n"
     assert concerns(np + "np.load(HERE.parent / 'a.npy')") == []
     assert concerns(np + "np.load(HERE.parent / 'a.npy', allow_pickle=False)") == []

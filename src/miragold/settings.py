@@ -39,6 +39,9 @@ entries from it, and reads them forgivingly::
       run:
         scripts: [code/main.m]            # scripts the run starts, whose
                                           # opening comments are read first
+      pickles:                            # pickles the user agreed the tool
+        - path: code/results/fits.pkl     # and scripts may open, each with
+          sha256: 0123abc...              # its checksum (decision 0021)
       derive:
         run: auto                         # auto: run a script that passes
                                           # the script checks without asking;
@@ -148,6 +151,10 @@ class Settings:
     """The model the guide sends tasks to, in API mode (:mod:`miragold.api`)."""
     gaps: tuple[Gap, ...] = ()
     """What the audit could not run or check from the materials given."""
+    pickles: Mapping[str, str] = field(default_factory=dict)
+    """Pickles the user agreed may be opened: SHA-256 by path in
+    ``materials/`` (decision 0021). An agreement holds only while the
+    file's checksum matches (:func:`miragold.materials.approved_pickles`)."""
     audit_id: str | None = None
     """A short name for the audit, used in what it exports (decision 0018)."""
     audit_title: str | None = None
@@ -228,6 +235,73 @@ def set_programs(workspace: Path, programs: Sequence[str]) -> None:
             f"The tool could not add {entry} under settings › derive in "
             f"{path}. Add it there yourself, then run miragold audit again."
         )
+
+
+def set_pickles(workspace: Path, pickles: Mapping[str, str]) -> None:
+    """Write ``settings: pickles`` into the manifest (replacing any there),
+    keeping the rest of its text as it is."""
+    path = workspace / MANIFEST
+    lines = path.read_text(encoding="utf-8").splitlines()
+    block = ["  pickles:"] + [
+        line
+        for rel, sha in sorted(pickles.items())
+        for line in (f"    - path: {rel}", f"      sha256: {sha}")
+    ]
+    settings = next((i for i, x in enumerate(lines) if x == "settings:"), None)
+    if settings is None:
+        lines += ["settings:", *block]
+    else:
+        start = next(
+            (
+                i
+                for i in range(settings + 1, len(lines))
+                if lines[i].rstrip() == "  pickles:"
+                or (lines[i].strip() and not lines[i].startswith(" "))
+            ),
+            None,
+        )
+        if start is not None and lines[start].rstrip() == "  pickles:":
+            end = start + 1
+            while end < len(lines) and (
+                lines[end].startswith("   ")
+                or lines[end].startswith("  -")
+                or not lines[end].strip()
+            ):
+                end += 1
+            while not lines[end - 1].strip():
+                end -= 1
+            lines[start:end] = block
+        else:
+            lines[settings + 1 : settings + 1] = block
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    if dict(load(workspace).pickles) != dict(pickles):
+        raise ValueError(
+            f"The tool could not write settings › pickles in {path}. Add each "
+            "pickle there yourself, as path: and sha256:, then run miragold "
+            "audit again."
+        )
+
+
+def _pickles(entries: object, path: Path) -> dict[str, str]:
+    """The manifest's ``settings: pickles``: each entry needs both a path
+    and a checksum."""
+    if entries is None:
+        return {}
+    if not isinstance(entries, list):
+        entries = [entries]
+    out = {}
+    for i, e in enumerate(entries, start=1):
+        if not (
+            isinstance(e, dict)
+            and isinstance(e.get("path"), str)
+            and isinstance(e.get("sha256"), str)
+        ):
+            raise ValueError(  # noqa: TRY004 (a message for the user, not a bug)
+                f"{path}: settings › pickles, entry {i}: give path: (the file, "
+                "in materials/) and sha256: (its checksum)"
+            )
+        out[_in_materials(e["path"])] = e["sha256"].strip().lower()
+    return out
 
 
 def missing_paper(workspace: Path, s: Settings, command: str) -> str | None:
@@ -355,6 +429,7 @@ def load(workspace: Path) -> Settings:
         checksums=_checksums(materials, {}),
         model=str(model),
         gaps=_gaps(data.get("gaps"), path),
+        pickles=_pickles(options.get("pickles"), path),
         audit_id=None if audit_id is None else str(audit_id),
         audit_title=str(audit["title"]).strip() if audit.get("title") else None,
         doi=doi or None,

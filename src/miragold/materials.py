@@ -6,7 +6,9 @@
 (data saved inside the code repository included), with its kind, its size,
 and, for a data file, what it holds: the variables of a MATLAB file (and
 the fields of each structure), the columns of a table, the arrays of a
-NumPy archive; for an archive (``.zip``, ``.tar.gz``), the files inside it. :func:`code_reads` finds each call in the code that reads a
+NumPy archive; for a pickle the user agreed may be opened (decision 0021),
+its type and structure, such as a table's columns; for an archive
+(``.zip``, ``.tar.gz``), the files inside it. :func:`code_reads` finds each call in the code that reads a
 file named in the code itself (``load(fullfile(outDir, 'trial_lists'))``,
 ``pd.read_csv("trials.csv")``) and says whether the file is in the
 materials, made by the code, or neither. Calls that build the name while
@@ -23,8 +25,12 @@ running the code: a map, not a record.
 from __future__ import annotations
 
 import fnmatch
+import functools
+import hashlib
 import json
 import re
+import subprocess
+import sys
 import tarfile
 import zipfile
 from collections import defaultdict
@@ -60,6 +66,106 @@ MAX_STRUCT = 50_000_000
 """Bytes: in a larger MATLAB file, structures are listed without fields."""
 MAX_NAMES = 30
 """Names listed for one file."""
+PICKLE_SUFFIXES = (".pkl", ".pickle")
+PICKLE_TIMEOUT = 600
+"""Seconds the tool waits for the approved pickles to be opened."""
+NOT_OPENED = (
+    "a pickle, not opened: opening one can run code saved in it, so the guide "
+    "asks first (decision 0021)"
+)
+_OPEN_PICKLES = r"""
+import json, sys
+paths, roots = json.loads(sys.argv[1]), json.loads(sys.argv[2])
+sys.path[:0] = roots
+import numpy as np
+import pandas as pd
+
+MAX = int(sys.argv[3])
+
+
+def some(items):
+    items = [str(i) for i in items]
+    more = len(items) - MAX
+    return ", ".join(items[:MAX]) + (f", and {more} more" if more > 0 else "")
+
+
+def short(v):
+    if isinstance(v, pd.DataFrame):
+        return f"table, {v.shape[0]} rows × {v.shape[1]} columns"
+    if isinstance(v, pd.Series):
+        return f"series of {len(v)} {v.dtype}"
+    if isinstance(v, np.ndarray):
+        return f"array, {'×'.join(map(str, v.shape))} {v.dtype}"
+    if isinstance(v, (dict, list, tuple)):
+        return f"{type(v).__name__} of {len(v)}"
+    if v is None or isinstance(v, (bool, int, float, str, np.generic)):
+        return type(v).__name__
+    return f"{type(v).__module__}.{type(v).__qualname__}"
+
+
+def index(i):
+    if isinstance(i, pd.RangeIndex) and i.name is None:
+        return ""
+    names = [n for n in i.names if n is not None]
+    return f"; index: {some(names) or 'unnamed'} ({i.dtype})"
+
+
+def describe(v):
+    if isinstance(v, pd.DataFrame):
+        cols = [f"{c} ({d})" for c, d in v.dtypes.items()]
+        return (
+            f"a pandas table, {v.shape[0]} rows × {v.shape[1]} columns: "
+            f"{some(cols)}{index(v.index)}",
+            [str(c) for c in v.columns],
+        )
+    if isinstance(v, pd.Series):
+        return (
+            f"a pandas series of {len(v)} {v.dtype}"
+            + (f", named {v.name}" if v.name is not None else "")
+            + index(v.index),
+            [str(v.name)] if v.name is not None else [],
+        )
+    if isinstance(v, np.ndarray):
+        fields = list(v.dtype.names or ())
+        return (
+            f"an array, {'×'.join(map(str, v.shape))} {v.dtype}"
+            + (f": {some(fields)}" if fields else ""),
+            fields,
+        )
+    if isinstance(v, dict):
+        names = [str(k) for k in v]
+        for x in v.values():
+            if isinstance(x, pd.DataFrame):
+                names += [str(c) for c in x.columns]
+        return (
+            f"a dictionary of {len(v)}: "
+            + some(f"{k} ({short(x)})" for k, x in v.items()),
+            names,
+        )
+    if isinstance(v, (list, tuple)):
+        first = f"; the first: {short(v[0])}" if v else ""
+        return f"a {type(v).__name__} of {len(v)}{first}", []
+    attrs = getattr(v, "__dict__", None) or {}
+    return (
+        f"a {short(v)}"
+        + (": " + some(f"{k} ({short(x)})" for k, x in attrs.items()) if attrs else ""),
+        [str(k) for k in attrs],
+    )
+
+
+out = {}
+for path in paths:
+    try:
+        holds, names = describe(pd.read_pickle(path))
+        out[path] = {"holds": holds, "names": list(dict.fromkeys(names))}
+    except ModuleNotFoundError as e:
+        out[path] = {"error": f"it needs the module {e.name}, which is neither in "
+                     "the code nor installed"}
+    except Exception as e:
+        out[path] = {"error": f"{type(e).__name__}: {str(e)[:200]}"}
+print(json.dumps(out))
+"""
+"""Run in a separate Python process: open each pickle and say what it holds."""
 
 
 @dataclass(frozen=True)
@@ -217,16 +323,127 @@ def archive_holds(path: Path) -> tuple[str, tuple[str, ...]]:
     return f"{plural(len(inside), 'file')}: " + _some(inside), names
 
 
+def is_pickle(path: str | PurePosixPath) -> bool:
+    return str(path).lower().endswith(PICKLE_SUFFIXES)
+
+
+@functools.cache
+def _sha256(path: Path, size: int, mtime: int) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as f:
+        while chunk := f.read(1 << 20):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def sha256(path: Path) -> str:
+    """A file's SHA-256, worked out once while it is unchanged."""
+    st = path.stat()
+    return _sha256(path.resolve(), st.st_size, st.st_mtime_ns)
+
+
+def pickles(workspace: Path) -> list[str]:
+    """Every pickle in the materials, by path in ``materials/``."""
+    root = workspace / "materials"
+    return [
+        p.relative_to(root).as_posix() for p in walk(workspace) if is_pickle(p.name)
+    ]
+
+
+def approved_pickles(workspace: Path, settings: Settings) -> list[str]:
+    """The pickles the user agreed may be opened (``settings: pickles``)
+    whose checksum still matches, by path in ``materials/``."""
+    root = workspace / "materials"
+    return [
+        rel
+        for rel, sha in settings.pickles.items()
+        if (root / rel).is_file() and sha256(root / rel) == sha
+    ]
+
+
+def _roots(workspace: Path, settings: Settings) -> list[Path]:
+    """Where an approved pickle's classes are looked for: the code folder,
+    and its ``src/`` if it has one."""
+    if settings.code is None:
+        return []
+    code = workspace / "materials" / settings.code.path
+    return [p for p in (code, code / "src") if p.is_dir()]
+
+
+@functools.cache
+def _open_pickles(
+    files: tuple[tuple[Path, int, int], ...], roots: tuple[Path, ...]
+) -> dict[str, tuple[str, tuple[str, ...]]]:
+    paths = [str(p) for p, _, _ in files]
+    try:
+        done = subprocess.run(
+            [sys.executable, "-c", _OPEN_PICKLES, json.dumps(paths),
+             json.dumps([str(r) for r in roots]), str(MAX_NAMES)],
+            cwd=roots[0] if roots else None,
+            capture_output=True,
+            text=True,
+            timeout=PICKLE_TIMEOUT,
+            check=False,
+        )  # fmt: skip
+        found = json.loads(done.stdout.strip().splitlines()[-1])
+    except subprocess.TimeoutExpired:
+        why = f"not opened: opening them took longer than {PICKLE_TIMEOUT} seconds"
+        return {p: (why, ()) for p in paths}
+    except (ValueError, IndexError):
+        why = "could not be opened: " + (
+            done.stderr.strip().splitlines()[-1] if done.stderr.strip() else "no reply"
+        )
+        return {p: (why, ()) for p in paths}
+    return {
+        p: (
+            (f"could not be opened: {r['error']}", ())
+            if "error" in r
+            else (r["holds"], tuple(r["names"]))
+        )
+        for p, r in found.items()
+    }
+
+
+def pickle_holds(
+    workspace: Path, settings: Settings, paths: Sequence[str]
+) -> dict[str, tuple[str, tuple[str, ...]]]:
+    """What each approved pickle holds, in words, and the names in it, by
+    path in ``materials/``. They are opened in a separate Python process,
+    with the code folder on its path, since a pickle of the authors' own
+    classes loads their code."""
+    root = workspace / "materials"
+    big = [p for p in paths if (root / p).stat().st_size > MAX_LOOK]
+    files = tuple(
+        (root / p, (root / p).stat().st_size, (root / p).stat().st_mtime_ns)
+        for p in paths
+        if p not in big
+    )
+    found = _open_pickles(files, tuple(_roots(workspace, settings))) if files else {}
+    out = {
+        p: (
+            f"too large to look inside here ({human_size((root / p).stat().st_size)})",
+            (),
+        )
+        for p in big
+    }
+    out.update({p: found[str(root / p)] for p in paths if p not in big})
+    return out
+
+
 def list_files(workspace: Path, settings: Settings) -> list[Material]:
     """Every file in the materials, with its kind, size, and what it holds."""
     root = workspace / "materials"
+    approved = approved_pickles(workspace, settings)
+    opened = pickle_holds(workspace, settings, approved)
     out = []
     for p in walk(workspace):
         rel = PurePosixPath(p.relative_to(root).as_posix())
         size = p.stat().st_size
         kind = _kind(rel, size, settings)
         what, names = (
-            holds(p)
+            opened.get(rel.as_posix(), (NOT_OPENED, ()))
+            if kind == "data" and is_pickle(rel)
+            else holds(p)
             if kind == "data"
             else archive_holds(p)
             if kind == "archive"

@@ -136,3 +136,30 @@ def test_the_papers_doi(tmp_path):
         assert s.doi == "10.5555/abc.123"
     with pytest.raises(ValueError, match="audit › doi should look like"):
         load(tmp_path, "audit:\n  doi: abc\n" + MANIFEST)
+
+
+def test_the_pickles_the_user_agreed_to(tmp_path):
+    assert load(tmp_path, MANIFEST).pickles == {}
+    entry = "settings:\n  pickles:\n    - path: materials/code/fits.pkl\n      sha256: AB12\n"
+    assert load(tmp_path, MANIFEST + entry).pickles == {"code/fits.pkl": "ab12"}
+    with pytest.raises(ValueError, match="pickles, entry 1: give path:"):
+        load(tmp_path, MANIFEST + "settings:\n  pickles:\n    - code/fits.pkl\n")
+
+
+@pytest.mark.parametrize(
+    "tail",
+    [
+        "",
+        "settings:\n  scope: [Results]\n",
+        "settings:\n  pickles:\n  - path: old.pkl\n    sha256: '1'\n\naudit:\n  id: x\n",
+    ],
+)
+def test_the_agreed_pickles_are_written_into_the_manifest(tmp_path, tail):
+    load(tmp_path, MANIFEST + tail)
+    settings.set_pickles(tmp_path, {"code/fits.pkl": "ab12", "data/a.pkl": "cd34"})
+    s = settings.load(tmp_path)
+    assert s.pickles == {"code/fits.pkl": "ab12", "data/a.pkl": "cd34"}
+    text = (tmp_path / settings.MANIFEST).read_text(encoding="utf-8")
+    assert MANIFEST in text and "old.pkl" not in text  # the rest kept
+    if "audit:" in tail:
+        assert s.audit_id == "x"

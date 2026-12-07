@@ -21,7 +21,8 @@ without asking if :func:`script_concerns` finds nothing for a person to
 look at, otherwise once the user has agreed (decision 0011, item 6, and its
 note of 2026-11-01). The manifest's ``derive: run: ask`` asks before every
 script; its ``derive: programs: [matlab]`` lets a script start MATLAB
-through :mod:`miragold.matlab` without asking. The script saves each
+through :mod:`miragold.matlab` without asking, and its ``pickles`` lists
+the pickles a script may open without asking (decision 0021). The script saves each
 claim's values with :func:`miragold.values.write_values` to
 ``derivations/output/values/<claim>.json``; a script that fails, leaves
 out a key it promised, or saves a printed number as true, false, or text,
@@ -732,13 +733,14 @@ SAFE_MODULES = frozenset({
     "__future__", "bisect", "collections", "copy", "csv", "dataclasses",
     "datetime", "decimal", "enum", "fractions", "functools", "glob", "gzip",
     "h5py", "heapq", "io", "itertools", "tarfile", "zipfile", "json", "math",
-    "numpy", "operator", "pandas", "pathlib", "random", "re",
+    "numpy", "operator", "pandas", "pathlib", "pickle", "random", "re",
     "miragold.values", "scipy", "statistics", "string", "textwrap", "typing",
     "warnings",
 })  # fmt: skip
 """Modules a script may import without the user being asked: they read
 files and compute, but do not start programs, delete files, or reach the
-network."""
+network. Opening a pickle can run code, so each call that opens one is
+checked on its own (:data:`RUNS_SAVED_CODE`)."""
 MODULE_RISKS = {
     "subprocess": "starts other programs",
     "os": "can start programs and change or delete files",
@@ -849,6 +851,41 @@ def _walk(parts: list[str], steps: Sequence[str]) -> list[str]:
     return out
 
 
+def _opened(
+    node: ast.expr, names: Mapping[str, ast.expr], depth: int = 0
+) -> list[str] | None:
+    """Where the file a pickle is read from points, following a file object
+    back to the ``open`` call that made it; None if the check cannot tell."""
+    if depth > 50:
+        return None
+    if isinstance(node, ast.Name) and node.id in names:
+        return _opened(names[node.id], names, depth + 1)
+    if isinstance(node, ast.Call):
+        func = node.func
+        if isinstance(func, ast.Name) and func.id == "open" and node.args:
+            return _opened(node.args[0], names, depth + 1)
+        if isinstance(func, ast.Attribute) and func.attr in ("open", "read_bytes"):
+            return _place(func.value, names)
+    return _place(node, names)
+
+
+def _pickle_read(
+    name: str, call: ast.Call, names: Mapping[str, ast.expr]
+) -> list[str] | None:
+    """Where the pickle a call reads is, as parts from the script's folder;
+    None if the check cannot tell."""
+    target = call.args[0] if call.args else None
+    if name == "read_pickle":
+        target = target or next(
+            (k.value for k in call.keywords if k.arg == "filepath_or_buffer"), None
+        )
+    elif name == "load":
+        target = target or next(
+            (k.value for k in call.keywords if k.arg in ("file", "fname")), None
+        )
+    return None if target is None else _opened(target, names)
+
+
 def _runs_saved_code(name: str, func: ast.expr, call: ast.Call) -> bool:
     if name not in RUNS_SAVED_CODE:
         return False
@@ -864,14 +901,17 @@ def _runs_saved_code(name: str, func: ast.expr, call: ast.Call) -> bool:
     )
 
 
-def script_concerns(script: str, programs: Sequence[str] = ()) -> list[str]:
+def script_concerns(
+    script: str, programs: Sequence[str] = (), pickles: Sequence[str] = ()
+) -> list[str]:
     """What a person should look at in a script before it runs, line by
     line: imports beyond :data:`SAFE_MODULES` (and the modules that start
     the ``programs`` the manifest allows, such as :mod:`miragold.matlab`),
     writing outside
     ``derivations/`` or to a place the check cannot tell, deleting or
     renaming files, running text as code, opening a pickle (which can run
-    code saved in it), and paths outside the workspace.
+    code saved in it) other than one of the approved ``pickles`` (paths in
+    ``materials/``, decision 0021), and paths outside the workspace.
 
     The check reads the script without running it. It catches mistakes, not
     a script written to get past it.
@@ -888,6 +928,11 @@ def script_concerns(script: str, programs: Sequence[str] = ()) -> list[str]:
             and isinstance(node.targets[0], ast.Name)
         ):
             names[node.targets[0].id] = node.value
+        elif isinstance(node, ast.With):
+            for item in node.items:
+                if isinstance(item.optional_vars, ast.Name):
+                    names[item.optional_vars.id] = item.context_expr
+    approved = {("..", "materials", *PurePosixPath(p).parts) for p in pickles}
     docstrings = {
         id(n.value)
         for n in ast.walk(tree)
@@ -935,6 +980,9 @@ def script_concerns(script: str, programs: Sequence[str] = ()) -> list[str]:
             if name in RUNS_TEXT and isinstance(func, ast.Name):
                 add(node, f"runs text as code ({name})")
             elif _runs_saved_code(name, func, node):
+                where = _pickle_read(name, node, names)
+                if where is not None and tuple(where) in approved:
+                    continue
                 add(
                     node,
                     f"opens a pickle ({name}), which can run code saved in the "
@@ -1177,7 +1225,11 @@ def import_answer(
         path = workspace / rel
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(script, encoding="utf-8")
-        concerns = script_concerns(script, settings.derive_programs or ())
+        concerns = script_concerns(
+            script,
+            settings.derive_programs or (),
+            materials.approved_pickles(workspace, settings),
+        )
         if settings.derive_run == "ask" or concerns:
             if not approve(path, concerns):
                 return None, []

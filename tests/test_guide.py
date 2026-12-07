@@ -737,3 +737,34 @@ def test_the_guide_asks_once_whether_scripts_may_start_matlab(tmp_path, monkeypa
     )
     s, text = ask()  # answered: not asked again
     assert text == ""
+
+
+def test_the_guide_asks_before_derive_whether_pickles_may_be_opened(tmp_path):
+    import pandas as pd
+
+    ws = tmp_path / "audit"
+    run(ws)
+    fill_in(ws, "https://github.com/someone/analysis", "0" * 40)
+    code = ws / "materials" / "code"
+    code.mkdir()
+    (code / "analysis.py").write_text(CODE, encoding="utf-8")
+    pd.DataFrame({"rate": [0.1]}).to_pickle(code / "fits.pkl")
+
+    def ask(*answers, interactive=True):
+        script = Script(*answers)
+        g = guide.Guide(ws, ask=script.ask, say=script.say, interactive=interactive)
+        return g.ask_pickles(settings.load(ws)), script.text
+
+    s, text = ask(interactive=False)  # no one to ask: say so, and go on
+    assert s.pickles == {} and "Ask the user to run miragold audit" in text
+    s, text = ask("n")
+    assert s.pickles == {} and "code/fits.pkl" in text
+    s, text = ask("y")
+    assert s.pickles == {"code/fits.pkl": materials.sha256(code / "fits.pkl")}
+    assert "rate (float64)" in (ws / materials.LIST).read_text(encoding="utf-8")
+    s, text = ask()  # agreed: not asked again
+    assert text == ""
+    pd.DataFrame({"rate": [0.3]}).to_pickle(code / "fits.pkl")  # changed
+    s, text = ask("y")
+    assert "changed since you agreed" in text
+    assert s.pickles == {"code/fits.pkl": materials.sha256(code / "fits.pkl")}

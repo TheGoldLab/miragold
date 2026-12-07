@@ -443,6 +443,54 @@ class Guide:
         settings.set_programs(self.workspace, allowed)
         return settings.load(self.workspace)
 
+    def ask_pickles(self, s: settings.Settings) -> settings.Settings:
+        """Before the derive step, ask whether the tool and scripts may open
+        the pickles in the materials not yet agreed to (decision 0021); the
+        answer goes in the manifest, with each file's checksum, and the list
+        of the materials is written again to say what each holds. Without
+        a terminal, say so and go on: scripts that open them wait."""
+        approved = set(materials.approved_pickles(self.workspace, s))
+        new = [p for p in materials.pickles(self.workspace) if p not in approved]
+        if not new:
+            return s
+        if not self.interactive:
+            self.say(
+                f"\nThe materials hold {plural(len(new), 'pickle')} the user has "
+                "not agreed the tool may open, so scripts that open them wait "
+                f"for the user. Ask the user to run miragold audit {self.workspace} "
+                "in a terminal to agree."
+            )
+            return s
+        root = self.workspace / "materials"
+        self.say(
+            f"\nThe materials hold {plural(len(new), 'pickle')} the tool has not "
+            "opened"
+            + (" (or that changed since you agreed)" if s.pickles else "")
+            + ":\n"
+            + "".join(
+                f"  {p} ({osf.human_size((root / p).stat().st_size)})\n" for p in new
+            )
+            + "Opening a pickle can run code saved in it, and one that stores "
+            "classes from the authors' code runs that code to load them. Agree "
+            "only if these files came from the authors. If you agree, the tool "
+            f"lists what each holds in {materials.LIST.as_posix()}, and "
+            "scripts that open them run without asking about it. The answer "
+            f"is saved in {settings.MANIFEST} (settings: pickles), with each "
+            "file's checksum; a file that changes is asked about again. If you "
+            "do not agree, scripts that open them wait for you to read them, "
+            "and the tool asks again at the next run."
+        )
+        if not self.yes("Let the tool and scripts open these pickles?"):
+            return s
+        kept = {p: sha for p, sha in s.pickles.items() if p in approved}
+        settings.set_pickles(
+            self.workspace,
+            kept | {p: materials.sha256(root / p) for p in new},
+        )
+        s = settings.load(self.workspace)
+        self.list_materials(s)
+        return s
+
     def api_agreed(self, s: settings.Settings) -> bool:
         """Warn what API mode costs, and let the user back out."""
         self.say(
@@ -1040,6 +1088,8 @@ class Guide:
                 if name not in done:
                     self.by = self.by or self.who(s)
                     s = self.ask_programs(s)  # the steps' lambdas read s when run
+                    if name == "derive":
+                        s = self.ask_pickles(s)
                     work()
         except (Waiting, Stop, KeyboardInterrupt, EOFError):
             say_standing()

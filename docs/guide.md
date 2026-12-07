@@ -217,7 +217,9 @@ The guide (or `miragold materials`) lists every file in `materials/` in
 repository too. For each data file it gives what the file holds: the
 variables of a MATLAB file and the fields of each structure, the first row
 of a table, the arrays of a NumPy archive, the keys of a JSON file; for an
-archive (`.zip`, `.tar`, `.tar.gz`), it lists the files inside. It also
+archive (`.zip`, `.tar`, `.tar.gz`), it lists the files inside. A pickle
+(`.pkl`) is opened only once you agree (step 4), since opening one can
+run code saved in it; until then it is listed as not opened. It also
 lists each file the code reads by a name written in the code, and says
 whether that file is in the materials, is made by the code itself, or is
 neither. Only the last kind is missing. Reads that build the file's name
@@ -541,7 +543,8 @@ can start programs, change files, or reach the network (such as `os`,
 outside `derivations/`, or where the check cannot tell; deleting or
 renaming a file; running text as code; opening a pickle (a `.pkl` file,
 such as a table of fitted results saved by pandas), which can run code saved
-in the file; and paths outside the workspace. A
+in the file, unless it is one you agreed to (below); and paths outside the
+workspace. A
 flagged script runs only once you have read it and agreed; open it in a
 text editor (or ask your assistant to explain it). The check catches
 mistakes, not a script written to get past it.
@@ -552,6 +555,18 @@ asks once whether scripts may start MATLAB without asking each time, and
 saves the answer in the manifest. The check still flags anything else in
 the script, but it does not read MATLAB code: whatever the authors' code
 does, MATLAB does.
+
+Before the derive step, if the materials hold pickles, the guide lists
+them and asks whether the tool and the scripts may open them
+([0021](decisions/0021-pickles-approved-once.md)). Agree only if they came
+from the authors: a pickle that stores classes from the authors' own code
+runs that code when it is opened. Once you agree, the tool opens each in a
+separate Python process and writes what it holds (a table's columns and
+their types, a dictionary's keys) to `work/materials/files.md`, and a
+script that opens one by a path the check can work out is not flagged for
+it. The manifest keeps each file with its checksum; a file that changes is
+asked about again. Without a terminal (an assistant running the guide), the
+guide only says that pickles wait for you.
 
 Everything a script uses must be inside the workspace. Output from a run of
 the authors' code made elsewhere goes in `derivations/output/`, or is
@@ -565,6 +580,9 @@ settings:
     run: ask            # ask before every script; the default, auto, runs
                         # a script the checks do not flag
     programs: [matlab]  # start MATLAB without asking; [] to ask each time
+  pickles:              # pickles you agreed may be opened (the guide
+    - path: code/results/fits.pkl   # writes these)
+      sha256: 0123abc...
 ```
 
 A derivation saves its results with `miragold.values.write_values`. It

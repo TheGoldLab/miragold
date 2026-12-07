@@ -127,3 +127,75 @@ def test_an_archive_is_listed_with_the_files_inside_it(tmp_path):
     assert (
         by_path["data/notes.7z"].holds == "its files are not listed here (a .7z file)"
     )
+
+
+TOOLBOX = """\
+class Fit:
+    def __init__(self):
+        self.rate = 0.5
+"""
+
+
+def test_a_pickle_is_opened_only_once_the_user_agrees(tmp_path):
+    import pickle
+    import sys
+
+    import pandas as pd
+
+    from miragold.settings import Code
+
+    ws = workspace(
+        tmp_path, {"paper/paper.pdf": "", "code/toolbox/__init__.py": TOOLBOX}
+    )
+    data = tmp_path / "materials/data"
+    data.mkdir()
+    pd.DataFrame({"session": [3, 4], "rate": [0.1, 0.2]}).set_index(
+        "session"
+    ).to_pickle(data / "fits.pkl")
+    sys.path.insert(0, str(tmp_path / "materials/code"))
+    try:
+        import toolbox
+
+        with (data / "fit.pkl").open("wb") as f:
+            pickle.dump({"fit": toolbox.Fit()}, f)
+    finally:
+        sys.path.pop(0)
+        sys.modules.pop("toolbox", None)
+    s = Settings(manuscript="paper/paper.pdf", code=Code(path="code"))
+    assert materials.pickles(ws) == ["data/fit.pkl", "data/fits.pkl"]
+    by_path = {f.path: f for f in materials.list_files(ws, s)}
+    assert by_path["data/fits.pkl"].holds == materials.NOT_OPENED
+
+    sha = {p: materials.sha256(data / p) for p in ("fits.pkl", "fit.pkl")}
+    agreed = Settings(
+        manuscript="paper/paper.pdf",
+        code=Code(path="code"),
+        pickles={"data/fits.pkl": sha["fits.pkl"], "data/fit.pkl": sha["fit.pkl"]},
+    )
+    by_path = {f.path: f for f in materials.list_files(ws, agreed)}
+    fits = by_path["data/fits.pkl"]
+    assert fits.holds == (
+        "a pandas table, 2 rows × 1 columns: rate (float64); index: session (int64)"
+    )
+    assert fits.names == ("rate",)
+    assert by_path["data/fit.pkl"].holds == "a dictionary of 1: fit (toolbox.Fit)"
+
+    (data / "fits.pkl").write_bytes(b"changed")  # an agreement lapses
+    assert materials.approved_pickles(ws, agreed) == ["data/fit.pkl"]
+
+
+def test_a_pickle_that_needs_a_missing_module_says_so(tmp_path):
+    ws = workspace(tmp_path, {"paper/paper.pdf": ""})
+    data = tmp_path / "materials/data"
+    data.mkdir()
+    # a pickle of a class from a module that is not there (protocol 0)
+    (data / "x.pkl").write_bytes(b"cnowhere_module\nThing\np0\n.")
+    s = Settings(
+        manuscript="paper/paper.pdf",
+        pickles={"data/x.pkl": materials.sha256(data / "x.pkl")},
+    )
+    [x] = [f for f in materials.list_files(ws, s) if f.path == "data/x.pkl"]
+    assert x.holds == (
+        "could not be opened: it needs the module nowhere_module, which is neither "
+        "in the code nor installed"
+    )
