@@ -63,7 +63,7 @@ def ws(tmp_path):
 
 
 def reply(values, cannot=(), script=SCRIPT):
-    answer = {"instructions": "derive v5", "claims": [{"claim": "R1.1.a",
+    answer = {"instructions": "derive v6", "claims": [{"claim": "R1.1.a",
               "values": values, "cannot": list(cannot)}]}  # fmt: skip
     text = f"```json\n{json.dumps(answer)}\n```\n"
     return text + (f"\n```python\n{script}```\n" if script else "")
@@ -202,7 +202,7 @@ def test_a_number_the_code_sets_is_quoted_from_the_code(ws):
     def answer(**setting):
         entry = {"for": "V1", "file": "fit.py", "lines": [2, 2], "value": 75}
         claims = [{"claim": "R1.1.a", "in_code": [{**entry, **setting}]}]
-        return json.dumps({"instructions": "derive v5", "claims": claims})
+        return json.dumps({"instructions": "derive v6", "claims": claims})
 
     def kinds(**setting):
         _, problems = derive.import_answer(ws, s, answer(**setting), "T",
@@ -301,6 +301,19 @@ def concerns(body):
 
 
 def test_the_script_checks_flag_what_a_person_should_look_at():
+    pd = "import pandas as pd\n"
+    assert concerns(pd + "pd.read_csv(HERE.parent / 't.csv')") == []
+    assert concerns(pd + "pd.DataFrame().to_csv(HERE / 'out.csv')") == []
+    assert concerns(pd + "pd.DataFrame().to_csv(HERE.parent / 'x.csv')") == [
+        "writes outside derivations/"
+    ]
+    [pickled] = concerns(pd + "pd.read_pickle(HERE.parent / 'fits.pkl')")
+    assert pickled.startswith("opens a pickle (read_pickle)")
+    np = "import numpy as np\n"
+    assert concerns(np + "np.load(HERE.parent / 'a.npy')") == []
+    assert concerns(np + "np.load(HERE.parent / 'a.npy', allow_pickle=False)") == []
+    [pickled] = concerns(np + "np.load(HERE.parent / 'a.npy', allow_pickle=True)")
+    assert pickled.startswith("opens a pickle (load)")
     assert concerns(SCRIPT) == []
     assert concerns("(HERE / 'output' / 'x.txt').write_text('1')") == []
     assert concerns("import numpy as np\nnp.save(HERE / 'out.npy', [1])") == []
@@ -428,7 +441,7 @@ def ws_two(tmp_path):
 
 
 def both(*claims):
-    answer = {"instructions": "derive v5", "claims": list(claims)}
+    answer = {"instructions": "derive v6", "claims": list(claims)}
     return f"```json\n{json.dumps(answer)}\n```\n\n```python\n{BOTH}```\n"
 
 
@@ -521,7 +534,7 @@ def ws_test(tmp_path):
 def reply_for_test(**test):
     entry = {"test": 1, "n": "test_1/n", "unit": "test_1/unit",
              "source": "data/trials.json", "groups": "test_1/groups"} | test  # fmt: skip
-    answer = {"instructions": "derive v5", "claims": [{"claim": "R1.1.a",
+    answer = {"instructions": "derive v6", "claims": [{"claim": "R1.1.a",
               "cannot": [{"for": f"V{i}", "reason": "r"} for i in (1, 2, 3)],
               "tests": [entry]}]}  # fmt: skip
     return f"```json\n{json.dumps(answer)}\n```\n\n```python\n{TEST_SCRIPT}```\n"

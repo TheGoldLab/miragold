@@ -1,6 +1,6 @@
 ---
 step: derive
-version: 5
+version: 6
 ---
 
 # Recompute the claims' numbers
@@ -34,8 +34,11 @@ waits until the auditor has read it. If the script fails, you get back what it p
 - Read files only; never change or delete anything in `materials/`. Write
   only to `derivations/`. Read an archive (`.tar.gz`, `.zip`) in place with
   `tarfile` or `zipfile` (`extractfile`, `open`); do not unpack it.
-- Use Python's standard library, numpy, scipy, and h5py (for HDF5 files:
-  netCDF4 files such as MCMC traces, and MATLAB v7.3 files). To run the
+- Use Python's standard library, numpy, scipy, pandas (for tables, and for
+  the authors' saved results: `pandas.read_pickle` reads a `.pkl` file),
+  and h5py (for HDF5 files: netCDF4 files such as MCMC traces, and MATLAB
+  v7.3 files). The authors' own Python code can be imported from
+  `materials/` if it needs nothing more. To run the
   authors' MATLAB code, use `matlab.run(code, folder=...)` after
   `from miragold import matlab`: it finds MATLAB, and the auditor can
   let it run without being asked each time. For another language (R),
@@ -154,7 +157,7 @@ script in a `python` block, and nothing else:
 
 ```json
 {
-  "instructions": "derive v5",
+  "instructions": "derive v6",
   "claims": [
     {"claim": "R1.2.a",
      "values": [

@@ -731,7 +731,8 @@ def _setting_value(s: InCode, stated: Stated | None) -> Value:
 SAFE_MODULES = frozenset({
     "__future__", "bisect", "collections", "copy", "csv", "dataclasses",
     "datetime", "decimal", "enum", "fractions", "functools", "glob", "gzip",
-    "h5py", "heapq", "io", "itertools", "tarfile", "zipfile", "json", "math", "numpy", "operator", "pathlib", "random", "re",
+    "h5py", "heapq", "io", "itertools", "tarfile", "zipfile", "json", "math",
+    "numpy", "operator", "pandas", "pathlib", "random", "re",
     "miragold.values", "scipy", "statistics", "string", "textwrap", "typing",
     "warnings",
 })  # fmt: skip
@@ -752,8 +753,14 @@ MODULE_RISKS = {
 WRITES_TO_ITSELF = {"write_text", "write_bytes", "touch", "mkdir"}
 """Path methods that write where the path points."""
 WRITES_TO_FIRST = {"write_values", "save", "savez", "savez_compressed", "savetxt",
-                   "savemat", "tofile"}  # fmt: skip
-"""Functions that write to the path given first."""
+                   "savemat", "tofile", "to_csv", "to_excel", "to_feather",
+                   "to_hdf", "to_json", "to_parquet", "to_pickle"}  # fmt: skip
+"""Functions that write to the path given first (pandas' ``to_*`` included)."""
+RUNS_SAVED_CODE = {"read_pickle", "load", "loads"}
+"""Calls that can run code saved in the file they read: pandas'
+``read_pickle``, and ``pickle.load`` (``load`` and ``loads`` count only
+when called on ``pickle``; numpy's ``load`` does not run code unless asked
+to with ``allow_pickle``)."""
 OPENS = {"open", "File", "ZipFile"}
 """Calls that open a file, for writing if their mode says so (h5py.File and
 zipfile.ZipFile take the path first, then the mode, as open does)."""
@@ -839,13 +846,29 @@ def _walk(parts: list[str], steps: Sequence[str]) -> list[str]:
     return out
 
 
+def _runs_saved_code(name: str, func: ast.expr, call: ast.Call) -> bool:
+    if name not in RUNS_SAVED_CODE:
+        return False
+    if name == "read_pickle":
+        return True
+    owner = func.value if isinstance(func, ast.Attribute) else None
+    if isinstance(owner, ast.Name) and owner.id == "pickle":
+        return True
+    return any(
+        k.arg == "allow_pickle"
+        and not (isinstance(k.value, ast.Constant) and k.value.value is False)
+        for k in call.keywords
+    )
+
+
 def script_concerns(script: str, programs: Sequence[str] = ()) -> list[str]:
     """What a person should look at in a script before it runs, line by
     line: imports beyond :data:`SAFE_MODULES` (and the modules that start
     the ``programs`` the manifest allows, such as :mod:`miragold.matlab`),
     writing outside
     ``derivations/`` or to a place the check cannot tell, deleting or
-    renaming files, running text as code, and paths outside the workspace.
+    renaming files, running text as code, opening a pickle (which can run
+    code saved in it), and paths outside the workspace.
 
     The check reads the script without running it. It catches mistakes, not
     a script written to get past it.
@@ -908,6 +931,12 @@ def script_concerns(script: str, programs: Sequence[str] = ()) -> list[str]:
             )
             if name in RUNS_TEXT and isinstance(func, ast.Name):
                 add(node, f"runs text as code ({name})")
+            elif _runs_saved_code(name, func, node):
+                add(
+                    node,
+                    f"opens a pickle ({name}), which can run code saved in the "
+                    "file: check that the file is one of the authors'",
+                )
             elif name in DELETES and isinstance(func, ast.Attribute):
                 add(node, f"deletes, renames, or changes a file ({name})")
             elif name in WRITES_TO_ITSELF and isinstance(func, ast.Attribute):

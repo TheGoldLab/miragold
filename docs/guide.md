@@ -539,7 +539,9 @@ by line, anything a derivation should not need: importing a module that
 can start programs, change files, or reach the network (such as `os`,
 `shutil`, or `subprocess`, which running MATLAB or R needs); writing
 outside `derivations/`, or where the check cannot tell; deleting or
-renaming a file; running text as code; and paths outside the workspace. A
+renaming a file; running text as code; opening a pickle (a `.pkl` file,
+such as a table of fitted results saved by pandas), which can run code saved
+in the file; and paths outside the workspace. A
 flagged script runs only once you have read it and agreed; open it in a
 text editor (or ask your assistant to explain it). The check catches
 mistakes, not a script written to get past it.
