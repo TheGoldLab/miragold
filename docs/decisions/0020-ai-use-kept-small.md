@@ -1,6 +1,6 @@
 # 0020 — AI use kept small: instructions sent once, read only what is needed
 
-**Status:** proposed (2026-12-07)
+**Status:** accepted (2026-12-07)
 
 ## Problem
 
