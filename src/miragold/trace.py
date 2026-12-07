@@ -5,9 +5,17 @@
 After decomposing, each new-result claim's facets are handed to an
 assistant with the Methods paragraphs and a link to the authors' code
 repository at the commit the manifest records (``miragold/instructions/
-trace.md``); a coding assistant, which reads the workspace itself, gets the
-Methods once in :data:`METHODS` instead. For each facet the answer cites the Methods passages that
-describe it and the code lines that compute it, each quoted exactly.
+trace.md``). A coding assistant, which reads the workspace itself, gets the
+code's folder instead, and what every task shares once: the Methods in
+:data:`METHODS`, a map of the code in :data:`CODE_MAP`, and each notebook's
+code cells, numbered as citations count them, in :data:`NOTEBOOKS`. For
+each facet the answer cites the Methods passages that describe it and the
+code lines that compute it, each quoted exactly.
+
+Claims are batched by what they are about (:func:`about`): the figure or
+table their legend, citations, or words name, so the claims on one figure,
+results and procedures alike, share a task and its code is read once. Each
+task names the code files that name its figure (:func:`naming`).
 
 Procedure claims are not split into facets; each is traced whole (decision
 0017). The answer copies the numbers the claim states, as printed, and
@@ -40,6 +48,7 @@ at the right round.
 from __future__ import annotations
 
 import datetime
+import re
 from collections.abc import Sequence
 from enum import StrEnum
 from fractions import Fraction
@@ -70,9 +79,8 @@ from miragold.words import plural
 
 STEP = "trace"
 MAX_CLAIMS = 8
-"""New-result claims per handoff; each handoff also carries all of the Methods."""
-MAX_PROCEDURES = 15
-"""Procedure claims per handoff; each is traced whole, so more fit."""
+"""New-result claims per handoff; each handoff also carries all of the Methods.
+A procedure, traced whole, counts as half of one."""
 SCALES = {
     "ms": ("time", Fraction(1, 1000)), "s": ("time", Fraction(1)),
     "min": ("time", Fraction(60)), "h": ("time", Fraction(3600)),
@@ -83,6 +91,12 @@ SCALES = {
 another unit than the claim: each unit's kind and its size in that kind."""
 METHODS = PurePosixPath("work") / STEP / "methods.md"
 """The Methods, written once for a coding assistant instead of in every task."""
+CODE_MAP = PurePosixPath("work") / STEP / "code.md"
+"""For a coding assistant: the index of the code and the files that name each
+figure, written once for every task."""
+NOTEBOOKS = PurePosixPath("work") / STEP / "notebooks"
+"""For a coding assistant: each notebook's code cells, line for line as the
+citations count them (``codeindex.notebook_lines``), as ``<its path>.txt``."""
 MAX_LINES = 60
 """Longest code passage one citation may cover."""
 MAX_REQUEST_LINES = 2000
@@ -307,7 +321,10 @@ class Handoff(Frozen):
     round: int = 1
     link: str | None
     """The repository at the commit, for the assistant to browse; ``None`` when
-    the handoff carries the index instead."""
+    the handoff carries the index, or names the folder, instead."""
+    folder: str | None = None
+    """For an assistant that reads the workspace itself: the code's folder,
+    relative to the workspace, for it to read directly."""
     index: str | None = None
     shown: tuple[ShownCode, ...] = ()
     """Code sent because the assistant asked for it."""
@@ -321,6 +338,10 @@ class Handoff(Frozen):
     methods: dict[str, str]
     """Methods paragraph label to text."""
     places: dict[str, str]
+    about: str | None = None
+    """The figure or table the claims are about, if they name one."""
+    naming: tuple[str, ...] = ()
+    """Code files whose name or text names ``about``, a place to start."""
 
 
 def check_answer(
@@ -481,7 +502,11 @@ def _check_code(
             f"In {where}: lines {first}–{last} of {k.file} are too many to "
             f"cite at once; cite at most {MAX_LINES} lines per place.",
         )
-    elif handoff.link is None and not _was_shown(handoff, k.file, first, last):
+    elif (
+        handoff.link is None
+        and handoff.folder is None
+        and not _was_shown(handoff, k.file, first, last)
+    ):
         problems.add(
             "lines-not-shown",
             f"In {where}: lines {first}–{last} of {k.file} were not sent to "
@@ -608,6 +633,13 @@ def check_requests(
 ) -> Problems:
     """Everything wrong with a request for code, as sentences."""
     problems = handoffs.version_problem(STEP, answer.instructions)
+    if handoff.folder is not None:
+        problems.add(
+            "requests-with-folder",
+            f"This task gives the code as a folder, {handoff.folder}, so there is "
+            "no code to ask for; read the files there.",
+        )
+        return problems
     if handoff.link is not None:
         problems.add(
             "requests-with-link",
@@ -737,22 +769,90 @@ def _round_name(base: str, n: int) -> str:
     return base if n == 1 else f"{base}-round{n}"
 
 
+FIGURE = re.compile(r"(?<![A-Za-z])(Fig(?:ure|\.)?|Table)\s*(\d+)", re.IGNORECASE)
+"""A figure or table named in a paper's text: "Figure 3D", "Fig. 3", "Table 1"."""
+CODE_FILES = frozenset(codeindex.LANGUAGES) | {codeindex.NOTEBOOK}
+
+
+def _named(text: str) -> str | None:
+    """The first figure or table ``text`` names, as "Figure 3" or "Table 1"."""
+    m = FIGURE.search(text)
+    if m is None:
+        return None
+    kind = "Table" if m.group(1).lower() == "table" else "Figure"
+    return f"{kind} {int(m.group(2))}"
+
+
+def about(section: str, citations: Sequence[str], quote: str) -> str:
+    """What a claim is about, to batch claims that need the same code: the
+    figure or table whose legend it is in, or that its citations, its own
+    words, or its section's heading name first ("Figure 3"); else its section.
+    A figure's supplements count as the figure."""
+    if FIGURE.match(section) and (named := _named(section)):
+        return named
+    for text in (*citations, quote, section):
+        if named := _named(text):
+            return named
+    return section
+
+
+def naming(code_root: Path, commit: str | None, named: str) -> tuple[str, ...]:
+    """The code files whose path, then those whose text, names ``named``
+    ("Figure 3": "Figure03_x.ipynb", "fig_3", or "Fig. 3" in the text)."""
+    kind, number = named.split(" ")
+    word = r"fig(?:ure|\.)?" if kind == "Figure" else "table"
+    pattern = re.compile(rf"(?<![A-Za-z]){word}[\s_-]*0*{number}(?!\d)", re.IGNORECASE)
+    files = [
+        f
+        for f in codeindex.list_files(code_root, commit)
+        if PurePosixPath(f).suffix.lower() in CODE_FILES
+    ]
+    by_path = [f for f in files if pattern.search(PurePosixPath(f).name)]
+    by_text = [
+        f
+        for f in files
+        if f not in by_path
+        and pattern.search(codeindex.code_text(code_root, f, commit) or "")
+    ]
+    return tuple(by_path + by_text)
+
+
+def _batches(
+    groups: dict[str, list[str]], weight: dict[str, int], budget: int
+) -> list[list[str]]:
+    """Each group's claims, in order, split so no batch weighs more than
+    ``budget``; a group never shares a batch with another."""
+    out = []
+    for ids in groups.values():
+        batch: list[str] = []
+        for i in ids:
+            if batch and sum(weight[j] for j in batch) + weight[i] > budget:
+                out.append(batch)
+                batch = []
+            batch.append(i)
+        out.append(batch)
+    return out
+
+
 def plan_handoffs(
     workspace: Path,
     settings: Settings,
     max_claims: int = MAX_CLAIMS,
-    max_procedures: int = MAX_PROCEDURES,
+    *,
+    reads_files: bool = False,
 ) -> list[Handoff]:
     """Handoffs for the decomposed claims and the procedure claims no
-    accepted trace covers yet, each kind batched on its own.
+    accepted trace covers yet, batched by what they are about (:func:`about`):
+    the claims on one figure together, so the code is read once for them.
 
     Claims whose earlier handoff asked for code get the next round of that
-    chain; the rest are batched afresh, with the repository link or the index
-    as the settings and manifest allow.
+    chain; the rest are batched afresh. An assistant that ``reads_files``
+    gets the code's folder; any other the repository link or the index, as
+    the settings and manifest allow.
     """
     code, code_root = _code(workspace, settings)
     link = code.link()
-    if settings.code_access == "repository" and link is None:
+    if settings.code_access == "repository" and link is None and not reads_files:
         raise ValueError(
             "the manifest gives no code repository and commit "
             "(materials › code › repository and commit)"
@@ -767,11 +867,11 @@ def plan_handoffs(
             )
         )
     )
+    folder = (
+        (PurePosixPath("materials") / code.path).as_posix() if reads_files else None
+    )
     done = {i for a in read_accepted(workspace) for i in a.claims}
     answered = _answered(workspace)
-    quotes = {c.id: c.quote for c in decompose.to_decompose(workspace)}
-    procedures = {c.id: c for c in segment.claims_of(workspace, ClaimType.PROCEDURE)}
-    quotes |= {i: c.quote for i, c in procedures.items()}
     facets = {
         c.id: {f.facet.value: f.states for f in c.facets}
         for a in decompose.read_accepted(workspace)
@@ -783,9 +883,21 @@ def plan_handoffs(
         for c in a.answer.claims
         if c.tests
     }
+    sections = {p.label: p.section for p in read_paragraphs(workspace / PARAGRAPHS)}
+    claims = [
+        c
+        for c in segment.claims_of(workspace, ClaimType.NEW_RESULT, ClaimType.PROCEDURE)
+        if c.type is ClaimType.PROCEDURE or c.id in facets
+    ]
+    quotes = {c.id: c.quote for c in claims}
+    procedures = {c.id: c for c in claims if c.type is ClaimType.PROCEDURE}
+    topic = {
+        c.id: about(sections.get(c.paragraph, ""), c.citations, c.quote) for c in claims
+    }
     methods = _methods(workspace)
     version = instructions.load(STEP).label
     index_text: list[str] = []
+    named_files: dict[str, tuple[str, ...]] = {}
 
     def index() -> str:
         if not index_text:
@@ -793,21 +905,27 @@ def plan_handoffs(
             index_text.append("\n".join(codeindex.render_index(built)).strip())
         return index_text[0]
 
-    def handoff(name, base, n, claims, link=None, shown=()) -> Handoff:
+    def handoff(name, base, n, ids, link=None, shown=()) -> Handoff:
+        on = topic[ids[0]] if FIGURE.match(topic[ids[0]]) else None
+        if on is not None and on not in named_files:
+            named_files[on] = naming(code_root, code.commit, on)
         return Handoff(
             name=name,
             instructions=version,
             base=base,
             round=n,
-            link=link,
-            index=None if link else index(),
+            link=None if folder else link,
+            folder=folder,
+            index=None if link or folder else index(),
             shown=shown,
-            claims={i: quotes[i] for i in claims},
-            facets={i: facets[i] for i in claims if i in facets},
-            procedures={i: procedures[i].paragraph for i in claims if i in procedures},
-            tests={i: tests[i] for i in claims if i in tests},
+            claims={i: quotes[i] for i in ids},
+            facets={i: facets[i] for i in ids if i in facets},
+            procedures={i: procedures[i].paragraph for i in ids if i in procedures},
+            tests={i: tests[i] for i in ids if i in tests},
             methods={p.label: p.text for p in methods},
             places={p.label: p.place for p in methods},
+            about=on,
+            naming=named_files.get(on, ()) if on else (),
         )
 
     planned = []
@@ -820,10 +938,8 @@ def plan_handoffs(
         last = rounds[-1]
         in_chain |= set(last.claims)
         n = last.round + 1
-        claims = [
-            i for i in last.claims if i not in done and (i in facets or i in procedures)
-        ]
-        if not claims or _round_name(base, n) in answered:
+        ids = [i for i in last.claims if i not in done and i in quotes]
+        if not ids or _round_name(base, n) in answered:
             continue
         requests = [r for a in rounds for r in a.requests]
         shown = tuple(
@@ -832,15 +948,15 @@ def plan_handoffs(
             if (lines := code_lines(code_root, file, code.commit)) is not None
             for first, last_ in spans
         )
-        planned.append(handoff(_round_name(base, n), base, n, claims, shown=shown))
-    for todo, size in (
-        ([i for i in quotes if i in facets], max_claims),
-        (list(procedures), max_procedures),
-    ):
-        todo = [i for i in todo if i not in done | in_chain]
-        for batch in (todo[k : k + size] for k in range(0, len(todo), size)):
-            name = f"trace-{batch[0]}"
-            planned.append(handoff(name, name, 1, batch, link if use_link else None))
+        planned.append(handoff(_round_name(base, n), base, n, ids, shown=shown))
+    groups: dict[str, list[str]] = {}
+    for i in quotes:
+        if i not in done | in_chain:
+            groups.setdefault(topic[i], []).append(i)
+    weight = {i: 1 if i in procedures else 2 for i in quotes}
+    for batch in _batches(groups, weight, 2 * max_claims):
+        name = f"trace-{batch[0]}"
+        planned.append(handoff(name, name, 1, batch, link if use_link else None))
     return planned
 
 
@@ -854,7 +970,21 @@ def render_methods(h: Handoff) -> list[str]:
 def render_handoff(h: Handoff, methods_file: Path | None = None) -> str:
     """The task to paste; with ``methods_file``, it names that file instead of
     repeating the Methods."""
-    if h.link is not None:
+    if h.folder is not None:
+        body = [
+            "",
+            (
+                f"The authors' code is in the folder `{h.folder}`, at the version "
+                "the paper used. Read the files there, and cite each by its path in "
+                "that folder. A Jupyter notebook is cited by its own path, but its "
+                "lines are counted in its code cells only: read them, with those "
+                f"line numbers, in `{NOTEBOOKS.as_posix()}/<the notebook's path>.txt`. "
+                f"`{CODE_MAP.as_posix()}` maps the code: every file, the functions "
+                "each defines, and the files that name each figure."
+            ),
+            "",
+        ]
+    elif h.link is not None:
         body = ["", f"The authors' code, at the version the paper used: {h.link}", ""]
     else:
         body = [
@@ -866,6 +996,17 @@ def render_handoff(h: Handoff, methods_file: Path | None = None) -> str:
                 f"{MAX_ROUNDS}."
                 if h.round < MAX_ROUNDS
                 else " This is the last round: answer with what you have been shown."
+            ),
+            "",
+        ]
+    if h.about is not None:
+        body += [
+            f"These claims are about {h.about}. "
+            + (
+                "Code files whose name or text names it (a place to start, not a "
+                "list to keep to): " + ", ".join(f"`{f}`" for f in h.naming) + "."
+                if h.naming
+                else "No code file's name or text names it."
             ),
             "",
         ]
@@ -916,24 +1057,78 @@ def write_handoffs(
     workspace: Path,
     settings: Settings,
     max_claims: int = MAX_CLAIMS,
-    max_procedures: int = MAX_PROCEDURES,
     *,
-    shared_methods: bool = False,
+    reads_files: bool = False,
 ) -> list[Path]:
-    """Write the handoffs still needed; return the files to paste. With
-    ``shared_methods``, for an assistant that reads the workspace itself, the
-    Methods go once into :data:`METHODS` rather than into every task."""
-    planned = plan_handoffs(workspace, settings, max_claims, max_procedures)
-    shared = METHODS if shared_methods and planned else None
+    """Write the handoffs still needed; return the files to paste.
+
+    For an assistant that ``reads_files`` (a coding assistant), the tasks name
+    the code's folder, and what every task shares is written once: the
+    Methods in :data:`METHODS`, the map of the code in :data:`CODE_MAP`, and
+    each notebook's code cells in :data:`NOTEBOOKS`.
+    """
+    planned = plan_handoffs(workspace, settings, max_claims, reads_files=reads_files)
+    shared = METHODS if reads_files and planned else None
     if shared is not None:
         (workspace / shared).parent.mkdir(parents=True, exist_ok=True)
         text = "\n".join(["# The paper's Methods", "", *render_methods(planned[0])])
         (workspace / shared).write_text(text + "\n", encoding="utf-8")
+        _write_code_map(workspace, settings, planned)
     return handoffs.write_handoffs(
         workspace,
         STEP,
         ((h.name, h, render_handoff(h, shared)) for h in planned),
         _answered(workspace),
+    )
+
+
+def _write_code_map(
+    workspace: Path, settings: Settings, planned: list[Handoff]
+) -> None:
+    """Write :data:`CODE_MAP` and the notebooks' code cells in :data:`NOTEBOOKS`."""
+    code, code_root = _code(workspace, settings)
+    files = codeindex.list_files(code_root, code.commit)
+    notebooks = workspace / NOTEBOOKS
+    if notebooks.is_dir():
+        for old in notebooks.rglob("*.txt"):
+            old.unlink()
+    for f in files:
+        if PurePosixPath(f).suffix.lower() == codeindex.NOTEBOOK:
+            lines = code_lines(code_root, f, code.commit)
+            if lines is not None:
+                out = notebooks / f"{f}.txt"
+                out.parent.mkdir(parents=True, exist_ok=True)
+                out.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    named = {h.about: h.naming for h in planned if h.about is not None}
+    lines = [
+        "# The authors' code",
+        "",
+        (
+            "Written by miragold for the trace tasks; do not edit. A notebook's "
+            "line numbers here are those of its code cells only, as in "
+            f"`{NOTEBOOKS.as_posix()}/`."
+        ),
+        "",
+        "## Files that name each figure",
+        "",
+        (
+            "By file name first, then by text. A place to start: the code may "
+            "number figures differently from the paper."
+        ),
+        "",
+        *(
+            f"- {on}: " + (", ".join(f"`{f}`" for f in found) or "none")
+            for on, found in sorted(
+                named.items(), key=lambda kv: (kv[0].split()[0], int(kv[0].split()[1]))
+            )
+        ),
+        "",
+        "## Index",
+        "",
+        *codeindex.render_index(codeindex.build_index(code_root, code.commit)),
+    ]
+    (workspace / CODE_MAP).write_text(
+        "\n".join(lines).rstrip() + "\n", encoding="utf-8"
     )
 
 
@@ -986,6 +1181,15 @@ def import_answer(
 
     if answer.no_access is not None or answer.requests:
         if answer.no_access is not None:
+            if chosen.folder is not None:
+                return None, [
+                    Problem(
+                        "no-access-with-folder",
+                        f"This task gives the code as a folder, {chosen.folder}; "
+                        "read the files there. If they cannot be read, tell the "
+                        "user.",
+                    )
+                ]
             if chosen.link is None:
                 return None, [
                     Problem(

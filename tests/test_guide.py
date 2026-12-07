@@ -120,7 +120,7 @@ def replies(ws):
     save("decompose", {"instructions": "decompose v4", "claims": [{"id": "R1.1.a",
         "facets": [{"facet": "quantity", "quote": "80%", "states": "s",
                     "values": [{"name": "accuracy", "printed": "80%"}]}]}]})  # fmt: skip
-    save("trace", {"instructions": "trace v4", "claims": [{"id": "R1.1.a", "facets": [
+    save("trace", {"instructions": "trace v5", "claims": [{"id": "R1.1.a", "facets": [
         {"facet": "quantity", "methods": [], "code": [{"file": "analysis.py",
          "lines": [2, 2], "states": "s",
          "quote": '    kept = [t for t in trials if t["rt"] <= 2.0]'}]}]}]})  # fmt: skip

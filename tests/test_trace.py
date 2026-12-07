@@ -86,7 +86,7 @@ def reply(analysis_code, analysis_methods=None, extra=()):
         *extra,
     ]
     return json.dumps(
-        {"instructions": "trace v4", "claims": [{"id": "R1.1.a", "facets": facets}]}
+        {"instructions": "trace v5", "claims": [{"id": "R1.1.a", "facets": facets}]}
     )
 
 
@@ -110,11 +110,67 @@ def test_handoff_gives_the_link_methods_and_facets(ws):
     assert RESULTS not in text
 
 
-def test_a_coding_assistant_gets_the_methods_once(ws):
-    [md] = trace.write_handoffs(ws, settings.load(ws), shared_methods=True)
+def commit_notebook(ws):
+    """Add a made-up notebook that makes Figure 1, and point the manifest at
+    the new commit."""
+    code = ws / "materials" / "code"
+    (code / "figures").mkdir()
+    (code / "figures" / "Figure01_accuracy.ipynb").write_text(json.dumps({"cells": [
+        {"cell_type": "markdown", "source": "# Accuracy by block"},
+        {"cell_type": "code", "source": "from analysis import accuracy\nacc = accuracy(trials)"},
+    ]}), encoding="utf-8")  # fmt: skip
+    git(code, "add", "figures")
+    git(code, "commit", "-q", "-m", "nb")
+    manifest = ws / "audit.yaml"
+    old = settings.load(ws).code.commit
+    manifest.write_text(
+        manifest.read_text(encoding="utf-8").replace(
+            old, git(code, "rev-parse", "HEAD")
+        ),
+        encoding="utf-8",
+    )
+
+
+def test_a_coding_assistant_reads_the_folder(ws):
+    commit_notebook(ws)
+    s = settings.load(ws)
+    [md] = trace.write_handoffs(ws, s, reads_files=True)
     text = md.read_text(encoding="utf-8")
+    # the Methods and the map of the code are written once, not in every task
     assert METHODS not in text and "`work/trace/methods.md`" in text
     assert METHODS in (ws / trace.METHODS).read_text(encoding="utf-8")
+    assert "The authors' code is in the folder `materials/code`" in text
+    assert "## Index of the code" not in text and "/tree/" not in text
+    assert (
+        "These claims are about Figure 1. Code files whose name or text names it "
+        "(a place to start, not a list to keep to): `figures/Figure01_accuracy.ipynb`."
+    ) in text
+    code_map = (ws / trace.CODE_MAP).read_text(encoding="utf-8")
+    assert "- Figure 1: `figures/Figure01_accuracy.ipynb`" in code_map
+    assert "accuracy" in code_map  # the index: the functions each file defines
+    # a notebook's code cells, numbered as citations count them
+    view = ws / trace.NOTEBOOKS / "figures" / "Figure01_accuracy.ipynb.txt"
+    lines = view.read_text(encoding="utf-8").splitlines()
+    assert lines[3] == "acc = accuracy(trials)"
+
+    # any line in the folder may be cited, checked at the commit; a notebook
+    # by its own path and the lines of its code cells
+    nb = {"file": "figures/Figure01_accuracy.ipynb", "lines": [4, 4],
+          "quote": "acc = accuracy(trials)", "states": "Computes accuracy."}  # fmt: skip
+    saved, problems = trace.import_answer(ws, s, reply([*GOOD_CODE, nb]), "t")
+    assert problems == [] and saved is not None
+
+
+def test_a_coding_assistant_does_not_ask_for_code(ws):
+    s = settings.load(ws)
+    trace.write_handoffs(ws, s, reads_files=True)
+    [problem] = ask(ws, s, task="trace-R1.1.a", requests=[{"file": "analysis.py"}])[1]
+    assert problem.startswith(
+        "This task gives the code as a folder, materials/code, so there is no code "
+        "to ask for"
+    )
+    [problem] = ask(ws, s, task="trace-R1.1.a", no_access="could not read")[1]
+    assert "read the files there" in problem
 
 
 def test_good_reply_is_saved_with_the_lines_at_the_commit(ws, capsys):
@@ -179,7 +235,7 @@ def test_facets_and_methods_are_checked(ws):
 
 
 def ask(ws, s, **answer):
-    text = json.dumps({"instructions": "trace v4", **answer})
+    text = json.dumps({"instructions": "trace v5", **answer})
     return trace.import_answer(ws, s, text, "t")
 
 
@@ -446,12 +502,12 @@ def procedure_reply(claim_values=None, code_values=None, **extra):
     claim = {"id": "M1.1.a", "code": [code],
              "values": claim_values if claim_values is not None
              else [{"name": "RT limit", "printed": "2 s"}], **extra}  # fmt: skip
-    return json.dumps({"instructions": "trace v4", "claims": [claim]})
+    return json.dumps({"instructions": "trace v5", "claims": [claim]})
 
 
-def test_a_procedure_is_traced_whole_in_a_task_of_its_own(pws):
+def test_a_procedure_about_other_things_is_traced_whole_in_a_task_of_its_own(pws):
     s = settings.load(pws)
-    new_result, procedures = trace.plan_handoffs(pws, s)
+    procedures, new_result = trace.plan_handoffs(pws, s)
     assert list(new_result.claims) == ["R1.1.a"] and not new_result.procedures
     assert procedures.procedures == {"M1.1.a": "M1.1"} and not procedures.facets
     text = trace.render_handoff(procedures)
@@ -574,3 +630,31 @@ def test_a_procedure_finding_names_no_facet(pws):
     assert "facet-given" in [p.kind for p in problems]
     _, problems = compare.import_answer(pws, whole_answer(), "t", handoff=name)
     assert "finding-missing" in [p.kind for p in problems]
+
+
+def test_claims_about_one_figure_share_a_task(pws):
+    # a procedure in a Methods section that names Figure 1 joins the result
+    # about Figure 1, so the code for that figure is read once
+    ws = pws
+    commit_notebook(ws)
+    paragraphs = ws / "work" / "extract" / "paragraphs.json"
+    entries = json.loads(paragraphs.read_text(encoding="utf-8"))
+    entries[0]["section"] = "Methods › Accuracy (Figure 1)"
+    paragraphs.write_text(json.dumps(entries), encoding="utf-8")
+    [h] = trace.plan_handoffs(ws, settings.load(ws))
+    assert (list(h.claims), h.about) == (["M1.1.a", "R1.1.a"], "Figure 1")
+    assert h.naming == ("figures/Figure01_accuracy.ipynb",)
+
+
+@pytest.mark.parametrize(
+    ("section", "citations", "quote", "expected"),
+    [
+        ("Figure 3—figure supplement 2 legend", (), "Rates (Figure 4).", "Figure 3"),
+        ("Results › Rates", ("Fig. 2B", "Figure 5"), "Rates rose.", "Figure 2"),
+        ("Results › Rates", (), "As in Table 1, rates rose.", "Table 1"),
+        ("Methods › Fitting (Figure 4C)", (), "Fits used 10 starts.", "Figure 4"),
+        ("Methods › Fitting", (), "Fits used 10 starts.", "Methods › Fitting"),
+    ],
+)
+def test_what_a_claim_is_about(section, citations, quote, expected):
+    assert trace.about(section, citations, quote) == expected

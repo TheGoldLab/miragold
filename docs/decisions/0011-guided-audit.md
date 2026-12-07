@@ -133,3 +133,11 @@ everyone.
   manifest (`settings: derive: programs`). If yes, a script that starts it
   through `miragold.matlab` runs without asking; anything else the check
   finds still waits for the user.
+- 2026-12-07: For a coding assistant, trace no longer sends a link or an
+  index. The assistant reads the code's folder in `materials/` directly, so
+  there are no rounds of asking for lines. A notebook's code cells are
+  written out as text files, numbered as citations count them, and a map
+  of the code (the index, and the files that name each figure) is written
+  once for every task. Citations are checked against the commit as
+  before. Claims are now batched by the figure or table they are about,
+  so one task reads that figure's code once.

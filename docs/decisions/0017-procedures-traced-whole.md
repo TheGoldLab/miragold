@@ -48,3 +48,11 @@ recomputed from the data.
 - Findings for whole claims have IDs ending in `/whole`.
 - The values a procedure states join the cross-claim checks
   ([0016](0016-cross-claim-checks.md)), as other stated values do.
+
+## Notes
+
+- 2026-12-07: Item 1 changed. Trace now batches claims by the figure or
+  table they are about, so a procedure that names a figure shares a task
+  with the result claims about it; the code is then read once for both.
+  A procedure counts as half a result claim toward a task's size. Compare
+  still takes procedures in tasks of their own (item 3).

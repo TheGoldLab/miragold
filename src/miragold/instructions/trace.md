@@ -1,23 +1,24 @@
 ---
 step: trace
-version: 4
+version: 5
 ---
 
 # Find where the Methods and the code do what each claim says
 
 You are helping audit a scientific paper: checking that what it says
-matches what its authors' code and data actually did. Each claim below has
-already been split into facets (what it states about the result, the
+matches what its authors' code and data actually did. Each result claim below
+has already been split into facets (what it states about the result, the
 subjects, the analysis, the conditions, and the figure). For each facet,
 find:
 
 - **in the Methods:** the sentences that describe it, if any; and
 - **in the authors' code:** the lines that compute or produce it, if any.
 
-Some tasks list **procedures** instead: statements of what was done
+A task can also list **procedures**: statements of what was done
 ("Trials were 500 ms long", "Each network was trained for 100 epochs").
 These are not split into facets; trace each one whole (see *For each
-procedure*).
+procedure*). The claims in a task are about the same figure or part of
+the paper where they can be, so the same code serves most of them.
 
 Do not judge whether the paper is right, and do not run any code. Later
 steps compare what you find. Report only what is there; saying that you
@@ -25,13 +26,19 @@ found nothing is a useful answer.
 
 ## Where the code is
 
-The task below gives the code in one of two ways.
+The task below gives the code in one of three ways.
 
 - **A link** to the authors' code repository, at the exact version the
   paper used. Browse it there. Use that version only, not the latest one,
   so that line numbers match. If you cannot open the repository or read
   its files, do not guess: answer with `no_access` (see below), and the
   tool will send an index of the code instead.
+- **A folder** on this computer, for an assistant that reads files itself.
+  Read the code there, at the version given; no code is sent or asked
+  for. A Jupyter notebook's lines are counted in its code cells only, laid
+  end to end: the task names a text file holding them, with the line
+  numbers to cite. A map of the code (the files, the functions each
+  defines, and the files that name each figure) is a good place to start.
 - **An index** of the code, at the end of the task: each file, how many
   lines it has, the functions it defines, and the line where each name is
   first set. Use it to choose the code you need, then ask for it (see
@@ -50,7 +57,7 @@ the data and choose the subjects. Give the task's name (from the line
 
 ```json
 {
-  "instructions": "trace v4",
+  "instructions": "trace v5",
   "task": "trace-R1.2.a",
   "requests": [{"file": "analysis/fit.py", "lines": [30, 80]},
                {"file": "analysis/load.py"}]
@@ -147,7 +154,7 @@ block and nothing else, in this form:
 
 ```json
 {
-  "instructions": "trace v4",
+  "instructions": "trace v5",
   "claims": [
     {"id": "R1.2.a", "facets": [
       {"facet": "analysis",
@@ -181,7 +188,7 @@ block and nothing else, in this form:
 If you could not open the repository, answer instead:
 
 ```json
-{"instructions": "trace v4", "task": "trace-R1.2.a",
+{"instructions": "trace v5", "task": "trace-R1.2.a",
  "no_access": "what happened, e.g. the link did not open"}
 ```
 

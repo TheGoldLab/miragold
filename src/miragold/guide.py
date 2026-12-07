@@ -904,16 +904,16 @@ class Guide:
             steps.append(
                 (
                     "trace",
-                    lambda: not trace.plan_handoffs(ws, s),
+                    lambda: not trace.plan_handoffs(ws, s, reads_files=files),
                     lambda: self.work_through(
                         "trace",
-                        lambda: trace.write_handoffs(ws, s, shared_methods=files),
+                        lambda: trace.write_handoffs(ws, s, reads_files=files),
                         lambda: trace.pending_handoffs(ws),
                         lambda text, name: trace.import_answer(
                             ws, s, text, self.by, name
                         ),
                         then=lambda saved: (
-                            trace.write_handoffs(ws, s, shared_methods=files)
+                            trace.write_handoffs(ws, s, reads_files=files)
                             if saved.parent.name == trace.ASKED.name
                             else None
                         ),

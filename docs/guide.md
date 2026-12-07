@@ -410,18 +410,23 @@ its file in `work/<step>/answers/` and run `miragold audit` again.
   *not verifiable*, with the reason
   ([0015](decisions/0015-statistical-tests.md)).
 - **trace.** For each facet, the assistant finds the Methods passages that
-  describe it and the code lines that compute it. It browses the authors'
+  describe it and the code lines that compute it. A coding assistant reads
+  the code in `materials/` itself. Any other browses the authors'
   public repository at the manifest's commit; when it cannot (or when the
   manifest says `settings: trace: code_access: index`), the handoff carries
   an index of the code instead, and the assistant asks for the lines it
-  wants, for up to four rounds. Every quoted line is checked against the
+  wants, for up to four rounds. The claims in a task are about one figure
+  or table where they can be (its legend, its citations, or its own words
+  name it), and the task lists the code files that name that figure, so
+  its code is read once. Every quoted line is checked against the
   local copy in `materials/`. A Jupyter notebook counts as its code cells
   only, laid end to end, each headed by a comment line; line numbers in a
   notebook are those of this view. The index lists the headings of a
   notebook's text cells, each with the line where the code after it
   starts. A browser shows a notebook differently,
   so when the code holds one, trace sends the index (unless the manifest
-  says `code_access: repository`).
+  says `code_access: repository`); a coding assistant reads the view in
+  `work/trace/notebooks/`.
   For each test that decompose copied, the assistant also cites where the
   Methods and the code state its settings (paired or not, tails, Welch's
   version, a correction for multiple tests, and, for a bootstrap or
@@ -434,8 +439,9 @@ its file in `work/<step>/answers/` and run `miragold audit` again.
   assumption that only the text names is *not verifiable* (it may have been
   run outside the shared code); an assumption neither addresses is *not
   described* ([0015](decisions/0015-statistical-tests.md)).
-  Procedure claims are not decomposed; trace takes them whole, up to 15 in
-  a task of their own. The assistant copies the numbers each claim states,
+  Procedure claims are not decomposed; trace takes them whole, beside the
+  result claims about the same figure (a procedure counts as half a claim
+  toward a task's size of 8). The assistant copies the numbers each claim states,
   and cites the Methods and the code lines that carry the step out, with
   the values those lines set. Where the code works in another unit (s for
   ms, a fraction for %), it names that unit, and the tool works out the
@@ -917,7 +923,7 @@ everything in it by these fixed paths:
 | `materials/` | The paper, code, and data, as received; never edited. Claim graphs of the paper, if any, in `materials/mira/` |
 | `work/materials/files.md` | Every file in `materials/`, what each data file holds, and what the code reads (step 1; written at every run of the guide) |
 | `work/extract/` | The paper's text, outline, paragraphs, and equations (step 2) |
-| `work/<step>/` | Handoffs to an assistant, its accepted answers, every reply it gave (`replies/`, unless you saved them as files yourself), and a coding assistant's replies still to check (`inbox/`) (steps 3 to 6, and the report's header in step 7). For a coding assistant, `work/trace/methods.md` holds the Methods once, and each trace task points to it |
+| `work/<step>/` | Handoffs to an assistant, its accepted answers, every reply it gave (`replies/`, unless you saved them as files yourself), and a coding assistant's replies still to check (`inbox/`) (steps 3 to 6, and the report's header in step 7). For a coding assistant, `work/trace/` also holds what every trace task shares: the Methods (`methods.md`), a map of the code (`code.md`), and each notebook's code cells (`notebooks/`) |
 | `work/checks.json` | The results of the latest `miragold check` |
 | `work/crosscheck/findings.json` | Values printed in more than one claim, compared (step 6); the handoff and answer that grouped them are beside it, as for every step |
 | `work/mira/links.json` | Each claim graph's nodes and edges, and the claims the nodes are linked to (from `miragold check`, when `materials/mira/` has a graph) |
