@@ -171,6 +171,21 @@ def extract(ws):
     write_text_layer(path.parent, pages, outline, "paper.pdf")
 
 
+def test_no_workspace_is_made_inside_another(tmp_path):
+    ws = tmp_path / "audit"
+    assert run(ws)[0] == "made workspace"
+    inner = ws / "work" / "derive"
+    inner.mkdir(parents=True)
+    before = sorted(p.name for p in inner.iterdir())
+
+    for folder in (inner, ws / "work"):
+        outcome, script = run(folder)
+        assert outcome == "inside a workspace"
+        assert f"miragold audit {ws.resolve()}" in script.text
+    assert not (ws / "work" / settings.MANIFEST).exists()
+    assert sorted(p.name for p in inner.iterdir()) == before
+
+
 def test_a_whole_audit_from_an_empty_folder(tmp_path, upstream):
     repo, commit = upstream
     ws = tmp_path / "audit"

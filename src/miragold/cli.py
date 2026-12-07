@@ -239,7 +239,8 @@ def main(argv: list[str] | None = None) -> None:
     # a missing or malformed file is the user's to fix: say which, in a line
     try:
         if args.command == "audit":
-            guide.Guide(workspace).run()
+            if guide.Guide(workspace).run() == "inside a workspace":
+                raise SystemExit(1)
         elif args.command == "extract":
             _recorded(
                 workspace,

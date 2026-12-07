@@ -45,7 +45,8 @@ miragold audit my-audit
 takes you through the audit in order, and picks up where you left off each
 time you run it. On a folder with no manifest, it makes the
 [workspace's folders](#the-workspace) and a manifest, `audit.yaml`, to fill
-in. Then it:
+in. (A folder inside another audit's workspace, such as its `work/`, gets
+neither: it names that workspace and stops.) Then it:
 
 1. checks that the paper is in `materials/`, and downloads the authors'
    code from the repository the manifest names, at the version the paper

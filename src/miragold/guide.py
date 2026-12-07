@@ -174,6 +174,20 @@ class Guide:
 
     # --- Workspace and materials ------------------------------------------
 
+    def outer_workspace(self) -> Path | None:
+        """The workspace this folder is inside, if it has no manifest of its
+        own but a folder above it has one."""
+        if (self.workspace / settings.MANIFEST).is_file():
+            return None
+        return next(
+            (
+                folder
+                for folder in self.workspace.resolve().parents
+                if (folder / settings.MANIFEST).is_file()
+            ),
+            None,
+        )
+
     def make_workspace(self) -> bool:
         """Create the workspace if it has no manifest; ``True`` if it did."""
         manifest = self.workspace / settings.MANIFEST
@@ -1164,6 +1178,13 @@ class Guide:
 
     def run(self) -> str:
         """Take the user as far as they want to go; return how the run ended."""
+        if (outer := self.outer_workspace()) is not None:
+            self.say(
+                f"{self.workspace} is inside the audit workspace {outer}, so no "
+                f"new workspace was made. To go on with that audit, run:\n"
+                f"  miragold audit {outer}"
+            )
+            return "inside a workspace"
         if self.make_workspace():
             return "made workspace"
         outcome = "stopped"
