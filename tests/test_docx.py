@@ -111,6 +111,25 @@ def test_word_paragraphs_sections_legends_and_tables(tmp_path):
     ]
 
 
+def test_symbols_are_read_as_the_letters_they_show(tmp_path):
+    # Word stores a symbol inserted in the Symbol font as the font's code
+    sym = '<w:r><w:sym w:font="{}" w:char="{}"/></w:r>'
+    body = [
+        para(run("Results", bold=True)),
+        para(
+            run("A time constant "),
+            sym.format("Symbol", "F074"),
+            run(" "),
+            sym.format("Symbol", "F0B3"),
+            run(" 4 and "),
+            sym.format("Cambria Math", "03B1"),
+            run("."),
+        ),
+    ]
+    paras, _ = docx.read(write_docx(tmp_path / "paper.docx", body))
+    assert paras[-1]["text"] == "A time constant τ ≥ 4 and α."
+
+
 def test_not_a_word_file(tmp_path):
     path = tmp_path / "paper.docx"
     path.write_text("not a zip file")

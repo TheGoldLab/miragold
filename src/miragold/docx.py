@@ -22,6 +22,8 @@ none of the spaces a PDF made from it can put inside words and numbers
   a text box anchored to another paragraph; its first sentence, the title,
   is its first paragraph. ``"Table 1:"`` starts a table's caption, and a
   table's rows follow as ``"Table 1 rows"``, each row's cells joined.
+- **Symbols.** A symbol inserted in the Symbol font is stored as the
+  font's code ("t" for τ); it is read as the letter it shows.
 - **Left out:** the reference list, deleted text (tracked changes),
   comments, field codes, and the fallback copy Word keeps of each text box.
 - **Display equations.** A paragraph holding only an equation is not a
@@ -63,6 +65,39 @@ RUN_IN_WORDS = 12
 """Words in the longest run-in heading."""
 SKIPPED = {"delText", "instrText", "delInstrText", "commentReference",
            "footnoteReference", "endnoteReference", "annotationRef"}  # fmt: skip
+SYMBOL_FONT = dict(
+    zip(
+        "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz",
+        "ΑΒΧΔΕΦΓΗΙϑΚΛΜΝΟΠΘΡΣΤΥςΩΞΨΖαβχδεφγηιϕκλμνοπθρστυϖωξψζ",
+        strict=True,
+    )
+) | {
+    "\x22": "∀", "\x24": "∃", "\x27": "∋", "\x2a": "∗", "\x2d": "−", "\x40": "≅",
+    "\x5c": "∴", "\x5e": "⊥", "\x7e": "∼", "\xa2": "′", "\xa3": "≤", "\xa5": "∞",
+    "\xab": "↔", "\xac": "←", "\xad": "↑", "\xae": "→", "\xaf": "↓", "\xb0": "°",
+    "\xb1": "±", "\xb2": "″", "\xb3": "≥", "\xb4": "×", "\xb5": "∝", "\xb6": "∂",
+    "\xb7": "•", "\xb8": "÷", "\xb9": "≠", "\xba": "≡", "\xbb": "≈", "\xbc": "…",
+    "\xc5": "⊕", "\xc6": "∅", "\xc7": "∩", "\xc8": "∪", "\xce": "∈", "\xcf": "∉",
+    "\xd5": "∏", "\xd6": "√", "\xd7": "⋅", "\xd8": "¬", "\xd9": "∧", "\xda": "∨",
+    "\xe5": "∑", "\xf2": "∫",
+}  # fmt: skip
+"""The Symbol font's characters that differ from their codes: a symbol Word
+inserts in that font (``<w:sym w:font="Symbol" w:char="F074"/>``) is stored
+as the font's code, here ``t``, not as the letter it shows, τ."""
+
+
+def _symbol(e: ET.Element) -> str:
+    """The character a ``<w:sym>`` shows: in the Symbol font, the letter its
+    code stands for; in any other font, the code itself (Word adds F000 to
+    a symbol font's codes)."""
+    try:
+        code = int(e.get(W + "char", ""), 16)
+    except ValueError:
+        return ""
+    char = chr(code - 0xF000 if code >= 0xF000 else code)
+    if e.get(W + "font", "").lower() == "symbol":
+        return SYMBOL_FONT.get(char, char if " " <= char <= "~" else "")
+    return char
 
 
 class _Run:
@@ -101,6 +136,8 @@ def _walk(e: ET.Element, runs: list[_Run], boxes: list[ET.Element]) -> None:
                 runs.append(_Run(" ", bold, italic, False))
             elif ctag == "noBreakHyphen":
                 runs.append(_Run("-", bold, italic, False))
+            elif ctag == "sym":
+                runs.append(_Run(_symbol(c), bold, italic, False))
             elif ctag in ("drawing", "pict", "AlternateContent"):
                 _walk(c, runs, boxes)
         return
