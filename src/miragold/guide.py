@@ -558,6 +558,17 @@ class Guide:
         the problems with the rest beside them, and run the scripts waiting
         if the user agrees."""
         inbox = self.workspace / "work" / step / INBOX
+        answers = handoffs.answer_dir(self.workspace, step)
+        replies = inbox.parent / "replies"
+        for reply in sorted(inbox.glob("*.*")):
+            # accepted already, by miragold import: kept with the others
+            if (
+                reply.suffix in (".txt", ".md", ".json")
+                and (answers / f"{reply.stem}.json").is_file()
+            ):
+                reply.with_name(reply.stem + PROBLEMS).unlink(missing_ok=True)
+                replies.mkdir(parents=True, exist_ok=True)
+                reply.replace(replies / f"{reply.stem}.txt")
         held = []
         for h in pending():
             reply = next(
@@ -695,9 +706,27 @@ class Guide:
                 )
                 for h in waiting
             )
+            + (
+                f"\nRead the instructions in {handoffs.instructions_file(step)} "
+                "once, not again for each task."
+                if (self.workspace / handoffs.instructions_file(step)).is_file()
+                else ""
+            )
             + f"\nThen run miragold audit {self.workspace} again: it checks the "
             f"replies, and writes the problems with any to {work / INBOX}/"
             f"<task>{PROBLEMS}. Correct those replies and run it again."
+            + (
+                "\nTo share the tasks among helpers working at once, give each "
+                "a few tasks about the same figure, and run only two or three at "
+                "a time: each one's reading counts against the same usage limit. "
+                "Each helper checks each reply as soon as it is written, with\n"
+                f"  miragold import {step} {self.workspace / work / INBOX}/<task>.txt "
+                f'{self.workspace} --handoff <task> --by "{self.by or "<who>"}"\n'
+                f"and does not run miragold audit, which rewrites the task files. "
+                "Run it once when all are done."
+                if len(waiting) > 1
+                else ""
+            )
         )
 
     def ask_user(self, step, name, path, waiting, import_answer) -> Path | None:

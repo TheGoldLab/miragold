@@ -109,6 +109,14 @@ instructions tell it to read only the parts of the Methods and the code
 that each claim needs. This keeps an audit within a subscription's usage
 limits; see [Keeping AI use small](#keeping-ai-use-small).
 
+A coding assistant that can start helpers (Claude Code's subagents, for
+one) can share a step's tasks among them. The guide tells it how: each
+helper takes a few tasks about the same figure, checks each reply as soon
+as it is written with `miragold import <step> <reply> --handoff <task>`,
+and does not run `miragold audit`, which rewrites the task files while
+the others read them. When all are done, one run of `miragold audit`
+keeps the accepted replies with the others and goes on.
+
 A script the assistant writes runs as soon as its reply passes the checks,
 unless the script checks flag it ([step 4](#4-re-derive-claims)); starting
 MATLAB is not flagged if you allowed it when the guide asked. A
@@ -154,6 +162,9 @@ help:
 
 - Start a new conversation for each step (in Claude Code, `/clear`), so
   the assistant does not carry the last step's reading into the next.
+- With helpers working at once, run only two or three at a time: each
+  one's reading counts against the same usage limit, and many at once can
+  use it all up before a step is done.
 - With a chat, paste only the task the guide gives you, and nothing else
   from earlier tasks.
 

@@ -6,6 +6,7 @@ import json
 import re
 import shutil
 import subprocess
+import types
 from pathlib import Path
 
 import pytest
@@ -577,6 +578,37 @@ def test_a_coding_assistant_works_through_the_inbox(tmp_path, upstream):
     outcome, text = go()
     assert outcome == "finished", text
     assert (ws / "record" / "record.json").is_file()
+
+
+def test_helpers_working_at_once_are_told_how_to_check_each_reply(tmp_path):
+    ws = tmp_path / "audit"
+    (ws / "work" / "trace").mkdir(parents=True)
+    (ws / "work" / "trace" / "instructions.md").write_text("Do this.\n")
+    g = guide.Guide(ws, by="Test assistant", interactive=False)
+    one, two = (types.SimpleNamespace(name=f"trace-R1.{i}.a") for i in (1, 2))
+    text = g.tell_assistant("trace", [one, two])
+    assert "Read the instructions in work/trace/instructions.md once" in text
+    assert "run only two or three at a time" in text
+    assert (
+        f"  miragold import trace {ws}/work/trace/inbox/<task>.txt {ws} "
+        '--handoff <task> --by "Test assistant"'
+    ) in text
+    assert "working at once" not in g.tell_assistant("trace", [one])  # one task
+
+
+def test_a_reply_accepted_by_import_is_kept_with_the_others(tmp_path):
+    ws = tmp_path / "audit"
+    work = ws / "work" / "segment"
+    for folder in ("answers", "inbox"):
+        (work / folder).mkdir(parents=True)
+    (work / "answers" / "segment-R1.1.json").write_text("{}")
+    (work / "inbox" / "segment-R1.1.txt").write_text("the reply")
+    (work / "inbox" / f"segment-R1.1{guide.PROBLEMS}").write_text("old problems")
+    (work / "inbox" / "segment-R2.1.txt").write_text("not checked yet")
+    g = guide.Guide(ws, interactive=False)
+    g.read_inbox("segment", list, None, None)
+    assert sorted(p.name for p in (work / "inbox").iterdir()) == ["segment-R2.1.txt"]
+    assert (work / "replies" / "segment-R1.1.txt").read_text() == "the reply"
 
 
 def test_tasks_still_waiting_are_listed_beside_a_script_that_waits(tmp_path):

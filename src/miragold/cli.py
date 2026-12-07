@@ -341,10 +341,14 @@ def _recorded(workspace: Path, command: str, step: str, run) -> None:
 
 
 def _approve_run(script: Path, concerns: Sequence[str]) -> bool:
-    answer = input(
-        f"The reply passed its checks. Its script is saved as {script}. "
-        f"{derive.concerns_text(concerns)}{derive.RUN_WARNING} Run it now? [y/N] "
-    )
+    try:
+        answer = input(
+            f"The reply passed its checks. Its script is saved as {script}. "
+            f"{derive.concerns_text(concerns)}{derive.RUN_WARNING} Run it now? [y/N] "
+        )
+    except EOFError:  # no one at a terminal to agree, so it is not run
+        print()
+        return False
     return answer.strip().lower() in ("y", "yes")
 
 
