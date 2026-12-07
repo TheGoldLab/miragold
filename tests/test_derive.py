@@ -355,6 +355,11 @@ def test_the_script_checks_flag_what_a_person_should_look_at():
     assert concerns("(HERE / 'x').unlink()") == [
         "deletes, renames, or changes a file (unlink)"
     ]
+    assert concerns("(HERE / 'x').rename(HERE / 'y')") == [
+        "deletes, renames, or changes a file (rename)"
+    ]
+    assert concerns("t = t.rename(columns={'a': 'b'})") == []
+    assert concerns("t = t.rename({'a': 'b'}, axis=1)") == []
     assert concerns("eval('1')") == ["runs text as code (eval)"]
     assert concerns("def f(p):\n    p.write_text('1')") == [
         "writes to a file whose place the check cannot work out"

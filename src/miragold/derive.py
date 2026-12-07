@@ -769,6 +769,9 @@ OPENER_MODULES = {"gzip", "bz2", "lzma", "io", "tarfile", "codecs"}
 EXTRACTS = {"extract", "extractall"}
 """Archive methods that unpack files (reading one goes by extractfile)."""
 DELETES = {"unlink", "rmdir", "rename", "symlink_to", "hardlink_to", "chmod"}
+TABLE_RENAME = {"columns", "index", "mapper", "axis"}
+"""Keywords that mark ``rename`` as pandas renaming a table's labels, which
+changes no file; a file rename takes only the new name."""
 RUNS_TEXT = {"eval", "exec", "compile", "__import__"}
 FULL_PATH = re.compile(r"^(/[\w.~-]|~[/\\]|[A-Za-z]:[\\/])")
 UNKNOWN = "?"
@@ -937,7 +940,17 @@ def script_concerns(script: str, programs: Sequence[str] = ()) -> list[str]:
                     f"opens a pickle ({name}), which can run code saved in the "
                     "file: check that the file is one of the authors'",
                 )
-            elif name in DELETES and isinstance(func, ast.Attribute):
+            elif (
+                name in DELETES
+                and isinstance(func, ast.Attribute)
+                and not (
+                    name == "rename"
+                    and (
+                        any(k.arg in TABLE_RENAME for k in node.keywords)
+                        or (node.args and isinstance(node.args[0], ast.Dict))
+                    )
+                )
+            ):
                 add(node, f"deletes, renames, or changes a file ({name})")
             elif name in WRITES_TO_ITSELF and isinstance(func, ast.Attribute):
                 writes(node, func.value)
