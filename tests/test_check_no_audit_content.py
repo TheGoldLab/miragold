@@ -61,6 +61,25 @@ def test_short_overlaps_are_allowed(root):
     )
 
 
+def test_lines_that_only_import_modules_are_not_compared(root):
+    code = root / "2025_Example" / "materials" / "code"
+    code.mkdir(parents=True)
+    imports = "import numpy as np\nimport pandas as pd\nfrom scipy import stats\n"
+    (code / "fit.py").write_text(
+        imports + "x = np.mean(pd.Series(spikes).rolling(window).std())\n",
+        encoding="utf-8",
+    )
+    terms, seen = private(root)
+    assert (
+        check.text_problems(
+            "f.py", "    " + imports.replace("\n", "\n    "), terms, seen
+        )
+        == []
+    )
+    copied = imports + "x = np.mean(pd.Series(spikes).rolling(window).std())\n"
+    assert check.text_problems("f.py", copied, terms, seen)
+
+
 def test_runs_of_single_digits_and_letters_are_not_compared(root):
     space = root / "2025_Example" / "work" / "extract"
     (space / "values.txt").write_text(

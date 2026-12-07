@@ -12,7 +12,9 @@ can see, which stay outside the repository:
 - copied text: any run of ``RUN`` words that also occurs in a workspace's
   extracted manuscript text, record, or code, if at least half its words are
   longer than one character (runs of single digits and letters, such as
-  ``1 1 2 2`` or ``x = a + b``, are common to any two documents);
+  ``1 1 2 2`` or ``x = a + b``, are common to any two documents); lines that
+  only import Python modules (``import numpy as np``) are left out on both
+  sides, since any two scripts may share them;
 - material files: PDFs, data and archive formats, and files over ``MAX_BYTES``.
 
 Workspaces roots are read from ``MIRAGOLD_PRIVATE_ROOTS`` (separated by
@@ -57,11 +59,20 @@ TOOL_FIELDS = {"equations.json": {"note"}}
 SOURCE_CODE_SUFFIXES = {".m", ".py", ".r", ".R", ".jl", ".ipynb", ".md", ".txt"}
 SOURCE_MAX_BYTES = 5_000_000
 
+IMPORT_LINE = re.compile(
+    r"^[ \t]*(?:import [\w.]+(?: as \w+)?(?:, [\w.]+(?: as \w+)?)*"
+    r"|from [\w.]+ import \(?[\w, ]+\)?)[ \t]*(?:#.*)?$",
+    re.MULTILINE,
+)
+"""A line that only imports Python modules."""
+
 _DASHES = str.maketrans({"−": "-", "–": "-", "—": "-", "‐": "-"})
 
 
 def words(text: str) -> list[str]:
-    """Lowercased words and numbers, with dashes and minus signs unified."""
+    """Lowercased words and numbers, with dashes and minus signs unified,
+    leaving out lines that only import Python modules."""
+    text = IMPORT_LINE.sub("", text)
     return re.findall(r"[a-z0-9]+(?:[.,][0-9]+)*", text.translate(_DASHES).lower())
 
 
