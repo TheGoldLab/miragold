@@ -1,6 +1,6 @@
 # 0021 — Pickles: each file approved once, and what it holds listed
 
-**Status:** proposed
+**Status:** accepted (2026-12-07)
 
 ## Problem
 
