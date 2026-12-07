@@ -494,7 +494,9 @@ miragold import derive reply.txt --by "<assistant>"
 
 Each handoff covers up to ten claims. It gives the numbers each claim
 prints, the Methods passages and code lines the trace found, the notes on
-the authors' documentation, and a list of the materials. The reply says,
+the authors' documentation, and a list of the materials (for a coding
+assistant, written once: the notes in `work/derive/docs.md`, the list in
+`work/materials/files.md`). The reply says,
 for each number, where the script saves its value, which lines of code set
 it (a setting such as a time window, which nothing computes), or why it
 cannot be recomputed, and gives one script for all the claims, which saves each
@@ -957,7 +959,7 @@ everything in it by these fixed paths:
 | `materials/` | The paper, code, and data, as received; never edited. Claim graphs of the paper, if any, in `materials/mira/` |
 | `work/materials/files.md` | Every file in `materials/`, what each data file holds, and what the code reads (step 1; written at every run of the guide) |
 | `work/extract/` | The paper's text, outline, paragraphs, and equations (step 2) |
-| `work/<step>/` | Handoffs to an assistant, its accepted answers, every reply it gave (`replies/`, unless you saved them as files yourself), and a coding assistant's replies still to check (`inbox/`) (steps 3 to 6, and the report's header in step 7). For a coding assistant, each step's instructions (`instructions.md`), and in `work/trace/` what every trace task shares: the Methods (`methods.md`), a map of the code (`code.md`), and each notebook's code cells (`notebooks/`) |
+| `work/<step>/` | Handoffs to an assistant, its accepted answers, every reply it gave (`replies/`, unless you saved them as files yourself), and a coding assistant's replies still to check (`inbox/`) (steps 3 to 6, and the report's header in step 7). For a coding assistant, each step's instructions (`instructions.md`), in `work/trace/` what every trace task shares: the Methods (`methods.md`), a map of the code (`code.md`), and each notebook's code cells (`notebooks/`), and in `work/derive/` the notes on the authors' documentation (`docs.md`) |
 | `work/checks.json` | The results of the latest `miragold check` |
 | `work/crosscheck/findings.json` | Values printed in more than one claim, compared (step 6); the handoff and answer that grouped them are beside it, as for every step |
 | `work/mira/links.json` | Each claim graph's nodes and edges, and the claims the nodes are linked to (from `miragold check`, when `materials/mira/` has a graph) |

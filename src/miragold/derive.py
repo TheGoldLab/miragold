@@ -6,7 +6,9 @@
 After tracing, the decomposed claims are handed to an assistant, up to
 :data:`MAX_CLAIMS` at a time, each with the numbers its paragraph prints, the Methods passages and code lines the trace
 found, the notes from the authors' documentation, and a list of the
-materials (``miragold/instructions/derive.md``). The answer says, for
+materials (``miragold/instructions/derive.md``); for a coding assistant
+the notes are written once, in :data:`DOCS`, and the tasks name them and
+the list of the materials. The answer says, for
 each printed number, the key under which a script will save its value, the
 lines of code that set it (a setting, which nothing computes), or why it
 cannot be recomputed; it may add values the paragraph does not print (a
@@ -102,6 +104,9 @@ TIMEOUT = 60 * 60
 """Seconds a script may run before it is stopped."""
 MAX_FILES = 300
 """Files of the materials listed in a handoff."""
+DOCS = PurePosixPath("work") / STEP / "docs.md"
+"""For a coding assistant, the notes on the authors' documentation, written
+once for every derive task."""
 PYTHON = re.compile(r"```python[^\n]*\n(.*?)```", re.DOTALL)
 KEY = re.compile(r"^[^/\s]+(?:/[^/\s]+)*$")
 
@@ -397,24 +402,52 @@ def plan_handoffs(
     return out
 
 
-def render_handoff(h: Handoff) -> str:
+def render_docs(h: Handoff) -> list[str]:
+    body = ["## What the authors' documentation says", ""]
+    return body + ([f"- {n}" for n in h.notes] or ["(no notes)"])
+
+
+def render_handoff(h: Handoff, docs_file: Path | None = None) -> str:
+    """The task to paste; with ``docs_file``, it names that file and the list
+    of the materials instead of repeating them. Otherwise the notes and the
+    list come before the task, as material every derive task shares
+    (:func:`handoffs.render`)."""
     body = []
     for label, text in h.paragraphs.items():
         body += ["", f"## Paragraph {label} ({h.places[label]})", "", text]
         for c in h.claims:
             if c.paragraph == label:
                 body += _render_claim(c)
-    body += ["", "## What the authors' documentation says", ""]
-    body += [f"- {n}" for n in h.notes] or ["(no notes)"]
-    body += ["", "## The materials (paths relative to `materials/`)", ""]
-    body += [f"- {f}" for f in h.materials] or ["(none)"]
-    body += [
-        "",
-        (
-            f"What the code reads, and whether each file is there, is in "
-            f"`{materials.LIST.as_posix()}`."
-        ),
-    ]
+    shared = []
+    if docs_file is None:
+        shared = [
+            "# What every derive task shares",
+            "",
+            *render_docs(h),
+            "",
+            "## The materials (paths relative to `materials/`)",
+            "",
+            *([f"- {f}" for f in h.materials] or ["(none)"]),
+            "",
+            (
+                f"What the code reads, and whether each file is there, is in "
+                f"`{materials.LIST.as_posix()}`."
+            ),
+        ]
+    else:
+        body += [
+            "",
+            "## The authors' documentation and the materials",
+            "",
+            (
+                f"The notes on the authors' documentation are in "
+                f"`{docs_file.as_posix()}`, and every file in `materials/` (what "
+                f"each data file holds, and what the code reads) is in "
+                f"`{materials.LIST.as_posix()}`; both are the same for every derive "
+                "task. Search them for the files and names these claims need, and "
+                "read only those parts."
+            ),
+        ]
     claims = [c.claim for c in h.claims]
     body += [
         "",
@@ -429,7 +462,7 @@ def render_handoff(h: Handoff) -> str:
         if len(claims) == 1
         else f"the {len(claims)} claims below, in one script"
     )
-    return handoffs.render(STEP, h.name, h.instructions, what, body)
+    return handoffs.render(STEP, h.name, h.instructions, what, body, shared)
 
 
 def _render_claim(c: ClaimTask) -> list[str]:
@@ -462,12 +495,24 @@ def _render_claim(c: ClaimTask) -> list[str]:
 
 
 def write_handoffs(workspace: Path, settings: Settings) -> list[Path]:
-    """Write the handoffs still needed; return the files to paste."""
+    """Write the handoffs still needed; return the files to paste.
+
+    For a coding assistant (:func:`handoffs.reads_files`), what every task
+    shares is written once: the instructions (:func:`handoffs.write_handoffs`)
+    and the notes on the authors' documentation in :data:`DOCS`; the tasks
+    name those and the list of the materials (:data:`materials.LIST`).
+    """
     answered = {a.handoff for a in read_accepted(workspace)}
+    planned = plan_handoffs(workspace, settings)
+    shared = DOCS if handoffs.reads_files(workspace) and planned else None
+    if shared is not None:
+        (workspace / shared).parent.mkdir(parents=True, exist_ok=True)
+        text = "\n".join(render_docs(planned[0]))
+        (workspace / shared).write_text(text + "\n", encoding="utf-8")
     return handoffs.write_handoffs(
         workspace,
         STEP,
-        ((h.name, h, render_handoff(h)) for h in plan_handoffs(workspace, settings)),
+        ((h.name, h, render_handoff(h, shared)) for h in planned),
         answered,
     )
 

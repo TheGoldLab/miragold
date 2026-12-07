@@ -6,7 +6,7 @@ import json
 
 import pytest
 
-from miragold import cli, decompose, derive, instructions, segment, settings
+from miragold import cli, decompose, derive, handoffs, instructions, segment, settings
 from miragold.schema import Facet, Source
 from miragold.verify import shown_in
 
@@ -81,6 +81,17 @@ def test_the_handoff_lists_each_printed_number_and_the_materials(ws):
         "data/trials.json" in text and "derivations/output/values/R1.1.a.json" in text
     )
     assert text.startswith(instructions.load("derive").text.rstrip())
+    shared, task = handoffs.split_shared(text)
+    assert "data/trials.json" in shared and "data/trials.json" not in task
+
+
+def test_a_coding_assistant_reads_the_shared_material_once(ws):
+    (ws / handoffs.CHOICES).write_text('{"mode": "files"}\n', encoding="utf-8")
+    [path] = derive.write_handoffs(ws, settings.load(ws))
+    text = path.read_text(encoding="utf-8")
+    assert "data/trials.json" not in text
+    assert f"`{derive.DOCS.as_posix()}`" in text and "`work/materials/files.md`" in text
+    assert "documentation says" in (ws / derive.DOCS).read_text(encoding="utf-8")
 
 
 def test_linked_folders_are_listed_and_the_code_documentation_left_out(ws, tmp_path):

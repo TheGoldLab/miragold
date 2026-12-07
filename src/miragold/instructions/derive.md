@@ -22,7 +22,7 @@ waits until the auditor has read it. If the script fails, you get back what it p
 
 ## The script
 
-- Work from the materials listed in the task. Paths are relative to
+- Work from the list of the materials that comes with the task. Paths are relative to
   `materials/`, which is `WORKSPACE / "materials"` in the script below.
   The list says what each data file holds (its variables, columns, or
   arrays), wherever it is: authors often save results, such as lists of
