@@ -13,7 +13,7 @@ each facet the answer cites the Methods passages that describe it and the
 code lines that compute it, each quoted exactly.
 
 Claims are batched by what they are about (:func:`about`): the figure or
-table their legend, citations, or words name, so the claims on one figure,
+table their legend, citations, words, or paragraph name, so the claims on one figure,
 results and procedures alike, share a task and its code is read once. Each
 task names the code files that name its figure (:func:`naming`).
 
@@ -783,17 +783,27 @@ def _named(text: str) -> str | None:
     return f"{kind} {int(m.group(2))}"
 
 
-def about(section: str, citations: Sequence[str], quote: str) -> str:
+def about(
+    section: str, citations: Sequence[str], quote: str, paragraph: str = ""
+) -> str:
     """What a claim is about, to batch claims that need the same code: the
-    figure or table whose legend it is in, or that its citations, its own
-    words, or its section's heading name first ("Figure 3"); else its section.
-    A figure's supplements count as the figure."""
+    figure or table whose legend it is in, or that its citations or its own
+    words name first ("Figure 3"); else the first its paragraph names after
+    the quote (a sentence's "(Figure 3B)" often follows the words a claim
+    quotes), or the last before it; else the one its section's heading
+    names; else its section. A figure's supplements count as the figure."""
     if FIGURE.match(section) and (named := _named(section)):
         return named
-    for text in (*citations, quote, section):
+    for text in (*citations, quote):
         if named := _named(text):
             return named
-    return section
+    at = paragraph.find(quote)
+    if at >= 0:
+        if named := _named(paragraph[at + len(quote) :]):
+            return named
+        if before := list(FIGURE.finditer(paragraph[:at])):
+            return _named(before[-1].group(0)) or section
+    return _named(section) or section
 
 
 def naming(code_root: Path, commit: str | None, named: str) -> tuple[str, ...]:
@@ -883,7 +893,7 @@ def plan_handoffs(
         for c in a.answer.claims
         if c.tests
     }
-    sections = {p.label: p.section for p in read_paragraphs(workspace / PARAGRAPHS)}
+    paragraphs = {p.label: p for p in read_paragraphs(workspace / PARAGRAPHS)}
     claims = [
         c
         for c in segment.claims_of(workspace, ClaimType.NEW_RESULT, ClaimType.PROCEDURE)
@@ -892,7 +902,13 @@ def plan_handoffs(
     quotes = {c.id: c.quote for c in claims}
     procedures = {c.id: c for c in claims if c.type is ClaimType.PROCEDURE}
     topic = {
-        c.id: about(sections.get(c.paragraph, ""), c.citations, c.quote) for c in claims
+        c.id: about(
+            paragraphs[c.paragraph].section if c.paragraph in paragraphs else "",
+            c.citations,
+            c.quote,
+            paragraphs[c.paragraph].text if c.paragraph in paragraphs else "",
+        )
+        for c in claims
     }
     methods = _methods(workspace)
     version = instructions.load(STEP).label

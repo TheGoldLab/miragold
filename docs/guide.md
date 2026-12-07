@@ -416,8 +416,8 @@ its file in `work/<step>/answers/` and run `miragold audit` again.
   manifest says `settings: trace: code_access: index`), the handoff carries
   an index of the code instead, and the assistant asks for the lines it
   wants, for up to four rounds. The claims in a task are about one figure
-  or table where they can be (its legend, its citations, or its own words
-  name it), and the task lists the code files that name that figure, so
+  or table where they can be (its legend, its citations, its own words,
+  or its paragraph name it), and the task lists the code files that name that figure, so
   its code is read once. Every quoted line is checked against the
   local copy in `materials/`. A Jupyter notebook counts as its code cells
   only, laid end to end, each headed by a comment line; line numbers in a

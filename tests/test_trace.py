@@ -658,3 +658,15 @@ def test_claims_about_one_figure_share_a_task(pws):
 )
 def test_what_a_claim_is_about(section, citations, quote, expected):
     assert trace.about(section, citations, quote) == expected
+
+
+def test_a_claim_naming_no_figure_takes_the_one_its_paragraph_cites():
+    text = (
+        "Rates rose (Figure 2A). Accuracy was high, near 90% (Figure 3B), "
+        "and stayed high. Reaction times were short."
+    )
+    # the figure cited after the quote, in its sentence
+    assert trace.about("Results › R", (), "Accuracy was high", text) == "Figure 3"
+    # none after: the last cited before it
+    assert trace.about("Results › R", (), "Reaction times", text) == "Figure 3"
+    assert trace.about("Results › R", (), "Rates rose", text) == "Figure 2"
