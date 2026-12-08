@@ -471,7 +471,8 @@ its file in `work/<step>/answers/` and run `miragold audit` again.
   for the confidence interval, and the seed), and any check of normality or
   equal variances. It names what each place says in fixed words. The tool
   compares them itself: the same in text and code is *consistent*; different
-  is *differs*; a setting only the code shows is *not described*; one the
+  is *differs*, except that paired and one-sample count as the same (a paired
+  test is a one-sample test of the per-pair differences); a setting only the code shows is *not described*; one the
   text states with no code found is *not verifiable*. A check of an
   assumption that only the text names is *not verifiable* (it may have been
   run outside the shared code); an assumption neither addresses is *not

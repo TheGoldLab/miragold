@@ -476,6 +476,9 @@ SETTING_WORDS = {
     Setting.CI_METHOD: "the method for the confidence interval",
     Setting.SEED: "the random seed",
 }
+SAME_TEST = {"paired", "one-sample"}
+"""Design words that name one test: a paired test is computed as a
+one-sample test of the per-pair differences (e.g. ``wilcoxon(a - b)``)."""
 ASSUMPTION_WORDS = {
     Assumption.NORMALITY: "normality",
     Assumption.EQUAL_VARIANCES: "equal variances",
@@ -603,6 +606,21 @@ def _setting_findings(
                     status=Status.NOT_VERIFIABLE,
                     reason="One of them is not among the settings the tool compares; "
                     "compare the quotes.",
+                )
+            )
+        elif (
+            setting is Setting.DESIGN and {code[0], *(w for w, _ in text)} == SAME_TEST
+        ):
+            out.append(
+                finding(
+                    scope,
+                    f"The text states {words} as {', '.join(w for w, _ in text)}; the "
+                    f"code as {code[0]}. A paired test is a one-sample test of the "
+                    "per-pair differences; check that those are the values tested.",
+                    [*(o for _, o in text), code[1]],
+                    status=Status.CONSISTENT,
+                    basis=Basis.EXACT,
+                    tolerance="paired = one-sample test of the differences",
                 )
             )
         else:

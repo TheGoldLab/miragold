@@ -688,3 +688,16 @@ def test_a_claim_naming_no_figure_takes_the_one_its_paragraph_cites():
     # none after: the last cited before it
     assert trace.about("Results › R", (), "Reaction times", text) == "Figure 3"
     assert trace.about("Results › R", (), "Rates rose", text) == "Figure 2"
+
+
+def test_a_paired_test_run_on_the_differences_is_not_a_difference(tested):
+    s = settings.load(tested)
+    trace.write_handoffs(tested, s)
+    good = [{"test": 1, "settings": [
+        {"setting": "design", "methods": {**TAILS_TEXT, "says": "paired"},
+         "code": {**TAILS_CODE, "says": "one-sample"}},
+    ]}]  # fmt: skip
+    assert trace.import_answer(tested, s, with_tests(good), "t")[1] == []
+    found = {f.scope: f for f in stats.traced_test_findings(tested, s)}
+    assert found["design"].status is Status.CONSISTENT
+    assert "per-pair differences" in found["design"].summary
