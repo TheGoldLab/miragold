@@ -117,10 +117,14 @@ plain prose, or paragraphs that were never extracted.
 ## Review
 
 `miragold review` serves the report locally (`miragold.server`) with two
-buttons per claim ([0023](decisions/0023-two-buttons-per-claim.md)):
+buttons per claim ([0023](decisions/0023-two-buttons-per-claim.md)), Edit
+claim beside Show in text and Review claim heading the card's Review
+section ([0024](decisions/0024-review-section-and-whole-paper.md)):
 Review claim gives the findings ticked one Confirm, Override, Remove, or
 (one finding) Edit trace, with one reason and one entry each, or adds a
-finding, and saves an optional Respond with it; Edit claim gives Confirm,
+finding, and saves an optional Respond with it (only if changed: the box
+holds the response in force); each note in the Review section has an Edit
+button that opens Review claim filled in with it; Edit claim gives Confirm,
 Edit, Split, Merge, or Remove on the claim. Cross-claim findings have
 Confirm and Override, and Add claim works from a text selection in a
 manuscript paragraph. Each form is built when its button is first clicked,
@@ -191,8 +195,8 @@ The report (`miragold report`, `miragold.report`) is three columns
 named and ordered as in the PDF outline (`miragold.sections`); the whole
 paper as one text, subsections as headings, with paragraphs outside the
 audited sections greyed; and a pane of tabs: Claims (the cards, in reading
-order under their section's name), Issues (gaps, cross-claim checks,
-exclusions), Claim graph (a tree from the graph's own edges), and About
+order under their section's name), Whole paper (gaps, values that differ
+between claims with those that agree folded, exclusions), Claim graph (a tree from the graph's own edges), and About
 (header, counts, status, coverage, footer). Figure legends and panel text
 go with the subsection that cites the figure most often; the front matter
 (title, authors) comes first, before every section. Python writes all
@@ -310,12 +314,14 @@ and [0004](decisions/0004-neutral-language.md).
 
 - The manuscript itself is the backbone: every claim is marked in place with a
   stable ID; selecting it opens its claim card.
-- Claim cards use a fixed template: the quoted claim, its type, its
-  latest response, the tests it reports when there are several (numbered,
-  as its findings name them), and a facet × source table (Methods /
-  Results / Code / Data) with a review mark on each row; each row opens to
-  its findings, each with quoted evidence and its location
-  ([0022](decisions/0022-card-rows-and-responses.md)).
+- Claim cards use a fixed template: the quoted claim, its type, the
+  tests it reports when there are several (numbered, as its findings name
+  them), a facet × source table (Methods / Results / Code / Data) with a
+  review mark on each row, each row opening to its findings, each with
+  quoted evidence and its location
+  ([0022](decisions/0022-card-rows-and-responses.md)); and a Review
+  section with the response and the reviews in the order made
+  ([0024](decisions/0024-review-section-and-whole-paper.md)).
 - Layered: summary → claim cards → raw evidence. Consistent claims are shown
   but collapsed.
 - Every claim gets a card, not only those with differences; the complete

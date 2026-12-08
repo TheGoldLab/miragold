@@ -765,9 +765,11 @@ prints the file's full path to open in your browser
     menu picks claim types, and *Go to* finds a claim by its ID (press
     `/` to get there). With *follow the text* on, the cards move to the
     section you are reading;
-  - **Issues**: the gaps in the materials, the values printed in more than
-    one claim (step 6), and the text excluded from claims. Each gap and
-    value is also noted on the cards of the claims it involves;
+  - **Whole paper**: *What could not be checked* (the gaps in the
+    materials), *Values that differ between claims* (step 6; those that
+    agree are folded away under them), and *Passages not counted as
+    claims*, to check that none should be one. Each gap and value is also
+    noted on the cards of the claims it involves;
   - **Claim graph**, if the audit has one ([below](#for-mira-claim-graphs));
   - **About**: the audit's header and footer, the counts, the status
     paragraph, and coverage.
@@ -804,7 +806,10 @@ miragold review
 
 shows the report at http://127.0.0.1:8765/ (on this computer only). Each
 claim card has two buttons
-([0023](decisions/0023-two-buttons-per-claim.md)):
+([0023](decisions/0023-two-buttons-per-claim.md)): *Edit claim* beside
+*Show in text*, and *Review claim* at the top of the Review section that
+ends the card
+([0024](decisions/0024-review-section-and-whole-paper.md)).
 
 - *Review claim*: is the audit of this claim right? Tick the findings (those
   that differ or are not described, and not yet reviewed, are ticked for
@@ -812,13 +817,19 @@ claim card has two buttons
   Confirm, a new status, Edit the evidence (one finding ticked), Remove, or
   Add a finding the audit missed. The optional *Response* box is a note on
   the whole claim, such as what was changed in a later version of the paper;
-  it is shown at the top of the card and does not count as reviewing it.
-  It can be saved with the decision or on its own.
+  it does not count as reviewing it. It can be saved with the decision or
+  on its own, and the box holds the response already given.
 - *Edit claim*: is the claim the right text and type? Confirm it as
   drafted, or change its type or quote, split it, merge other claims into
   it, or remove it.
 
-Each value in the Cross-claim checks list has Confirm and Override.
+The Review section lists the response and each review, in the order made.
+To change one, click its *Edit*: the form opens with its findings ticked and
+its decision and reason filled in. The new note replaces the old one on the
+card; the log keeps both.
+
+Each value under *Values that differ between claims* has Confirm and
+Override.
 
 A card's table has a row for each facet of the claim, with what each source
 says; click a row to see its findings and their evidence. The mark at the

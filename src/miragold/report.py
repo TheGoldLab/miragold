@@ -8,14 +8,14 @@ three columns (decision 0019): the manuscript's major sections, named and
 ordered as in the PDF's outline (:mod:`miragold.sections`); the whole
 paper, every claim marked and the text outside the audited sections
 greyed; and a pane of tabs. Its Claims tab holds a card for each claim:
-its latest response, then a table with a row per facet (decision 0022)
-setting what Results, Methods, the code, and the data say side by side,
-with a mark for how far review has covered it. Each row opens to its
-findings, with the exact text, line, or value behind each statement, and
-any reviewer's confirmation or override beside the computed status; a
-reason given to several findings at once is shown once, under the table.
-Buttons pick findings by outcome and a menu picks claims by type. Issues, Claim graph, and About
-hold the rest.
+a table with a row per facet (decision 0022) setting what Results,
+Methods, the code, and the data say side by side, with a mark for how far
+review has covered it. Each row opens to its findings, with the exact text,
+line, or value behind each statement. Under the table, the card's Review
+section holds the claim's response and each reviewer's confirmation or
+override, in the order made, a reason given to several findings at once
+shown once (decision 0024). Buttons pick findings by outcome and a menu
+picks claims by type. Whole paper, Claim graph, and About hold the rest.
 
 It reads, from the workspace:
 
@@ -26,10 +26,10 @@ It reads, from the workspace:
   in a paragraph or quote is followed by its picture as printed, small,
   shown full size when clicked;
 - ``audit.yaml``, for the audited sections and the gaps in the materials,
-  listed under Issues and noted on each claim they affect;
+  listed under Whole paper and noted on each claim they affect;
 - the cross-claim findings, worked out from the reviewed record and the
   crosscheck step's answer (:func:`miragold.crosscheck.current`): listed
-  under the gaps, and noted on the card of each claim they involve;
+  under the gaps, those that differ first, and noted on the card of each claim they involve;
 - the claim graphs in ``materials/mira/``, linked to the claims
   (:func:`miragold.graph.links`): each drawn in the Claim graph tab as a
   tree from its own edges, with the claims under each node in their status
@@ -233,6 +233,8 @@ class _Page:
         self.text = text
         self.reviews, self.orphans = review.current(self.rec, entries)
         self.responses, self.response_orphans = review.responses(self.rec, entries)
+        self.made = {id(e): i for i, e in enumerate(entries)}
+        """Each entry's place in the log, to list notes in the order made."""
         self.cross_reviews: dict[str, review.Review] = {}
         self.sections = sections
         self.claims = {c.id: c for c in self.rec.claims}
@@ -373,11 +375,10 @@ class _Page:
 
     # --- Cards --------------------------------------------------------------
 
-    def reviewer_line(self, f: Finding | CrossFinding) -> str:
-        """The reviewer's confirmation or override, beside (never instead of)
-        the computed status."""
-        cross = isinstance(f, CrossFinding)
-        r = (self.cross_reviews if cross else self.reviews).get(f.id)
+    def reviewer_line(self, x: CrossFinding) -> str:
+        """The reviewer's confirmation or override of a cross-claim finding,
+        beside (never instead of) the computed status."""
+        r = self.cross_reviews.get(x.id)
         if r is None:
             return ""
         o = r.entry
@@ -408,42 +409,69 @@ class _Page:
             return "stale"
         return "ok" if r.entry.operation is review.Operation.CONFIRM else "over"
 
-    def response_line(self, cid: str) -> str:
-        """The claim's latest response, such as what the authors changed."""
-        r = self.responses.get(cid)
-        if r is None:
-            return ""
-        e = r.entry
-        who = f'<span class="who">({escape(e.reviewer)}, {e.date.isoformat()})</span>'
-        if r.stale:
-            return (
-                '<p class="rv resp stale">Response written before the claim last '
-                f"changed; it needs re-review: {escape(e.reason)} {who}</p>"
+    def review_notes(self, cid: str, fs: list[Finding]) -> str:
+        """The claim's response and its reviewers' notes, in the order made
+        (decision 0024). A reason given to several findings at once is one
+        note naming their rows. Each note carries what the review form
+        needs to edit it: ``data-findings`` and ``data-decision`` on a
+        review, ``data-response`` on the response, and its text in
+        ``.rv-text``."""
+        label = row_labels(fs) if fs else {}
+        groups: dict[tuple, list[Finding]] = {}
+        for f in fs:
+            if r := self.reviews.get(f.id):
+                e = r.entry
+                key = (e.operation, e.status, e.reason, e.reviewer, e.date, r.stale)
+                groups.setdefault(key, []).append(f)
+        notes: list[tuple[int, str]] = []
+        for (op, st, reason, reviewer, date, stale), g in groups.items():
+            names = escape(", ".join(dict.fromkeys(label[row_key(f)][0] for f in g)))
+            confirm = op is review.Operation.CONFIRM
+            data = (
+                f'data-findings="{escape(" ".join(f.id for f in g))}" '
+                f'data-decision="{"confirm" if confirm else f"status:{st.value}"}"'
             )
-        return f'<p class="rv resp"><b>Response:</b> {escape(e.reason)} {who}</p>'
+            text = f'<span class="rv-text">{escape(reason)}</span>'
+            who = f'<span class="who">({escape(reviewer)}, {date.isoformat()})</span>'
+            if stale:
+                did = "confirmed it" if confirm else f"gave it {STATUS_LABEL[st]}"
+                html = (
+                    f'<p class="rv stale" {data}>Needs re-review: {names} changed '
+                    f"since {escape(reviewer)} {did} on {date.isoformat()}. "
+                    f"Earlier reason: {text}</p>"
+                )
+            else:
+                done = "confirmed" if confirm else chip(st)
+                html = f'<p class="rv" {data}>Reviewer on {names}: {done}. {text} {who}</p>'
+            made = max(self.made.get(id(self.reviews[f.id].entry), 0) for f in g)
+            notes.append((made, html))
+        if r := self.responses.get(cid):
+            e = r.entry
+            text = f'<span class="rv-text">{escape(e.reason)}</span>'
+            who = (
+                f'<span class="who">({escape(e.reviewer)}, {e.date.isoformat()})</span>'
+            )
+            html = (
+                '<p class="rv resp stale" data-response>Response written before the '
+                f"claim last changed; it needs re-review: {text} {who}</p>"
+                if r.stale
+                else f'<p class="rv resp" data-response><b>Response:</b> {text} {who}</p>'
+            )
+            notes.append((self.made.get(id(e), 0), html))
+        return "".join(h for _, h in sorted(notes, key=lambda n: n[0]))
 
     def finding_rows(self, fs: list[Finding]) -> str:
         """The claim's findings as one table, a row per facet.
 
         Each row gives what each source says, at a glance, with a mark for
         how far review has covered it, and opens to its findings and their
-        evidence. A reason a reviewer gave several findings at once is shown
-        once, under the table, naming the rows it covers.
+        evidence. Reviewers' notes are in the card's Review section
+        (:meth:`review_notes`).
         """
         if not fs:
             return ""
         keys = list(dict.fromkeys(row_key(f) for f in fs))
         label = row_labels(fs)
-        # Reviews shared by several findings, keyed by what the reviewer did
-        groups: dict[tuple, list[Finding]] = {}
-        for f in fs:
-            r = self.reviews.get(f.id)
-            if r and not r.stale:
-                e = r.entry
-                groups.setdefault(
-                    (e.operation, e.status, e.reason, e.reviewer, e.date), []
-                ).append(f)
-        shared = {f.id for g in groups.values() if len(g) > 1 for f in g}
         head = "".join(
             f"<span>{SOURCE_LABEL[s].split(' /')[0]}</span>" for s in TABLE_SOURCES
         )
@@ -455,7 +483,7 @@ class _Page:
             sym, what = REVIEW_MARK[mark]
             tip = f' title="{escape(scope)}"' if scope else ""
             state = STATUS_CLASS[min((f.status for f in mine), key=RANK.get)]
-            items = "".join(self.finding_item(f, f.id not in shared) for f in mine)
+            items = "".join(self.finding_item(f) for f in mine)
             scope_line = (
                 f'<p class="scope-line">{escape(name)}: {escape(scope)}</p>'
                 if scope
@@ -469,25 +497,14 @@ class _Page:
                 f'<div class="frow-body">{scope_line}<ol class="findings">{items}</ol>'
                 "</div></details>"
             )
-        notes = []
-        for (op, st, reason, reviewer, date), g in groups.items():
-            if len(g) < 2:
-                continue
-            names = ", ".join(dict.fromkeys(label[row_key(f)][0] for f in g))
-            done = "confirmed" if op is review.Operation.CONFIRM else chip(st)
-            notes.append(
-                f'<p class="rv">Reviewer on {escape(names)}: {done}. {escape(reason)} '
-                f'<span class="who">({escape(reviewer)}, {date.isoformat()})</span></p>'
-            )
         return (
             f'<div class="frows"><div class="frows-h"><span></span><span>Facet</span>'
-            f"{head}</div>{''.join(rows)}</div>{''.join(notes)}"
+            f"{head}</div>{''.join(rows)}</div>"
         )
 
-    def finding_item(self, f: Finding, own_review: bool) -> str:
+    def finding_item(self, f: Finding) -> str:
         """One finding: its status and possible effect, summary, the values
-        that disagree, how it was compared, and its evidence. Its reviewer's
-        line is left out when the reason is shown once for several findings."""
+        that disagree, how it was compared, and its evidence."""
         effect = (
             EFFECT_LABEL[f.effect.value] if f.status is not Status.CONSISTENT else ""
         )
@@ -505,7 +522,6 @@ class _Page:
             f'<div class="f-head">{chip(f.status)}'
             f"{f'<span class=effect>{effect}</span>' if effect else ''}</div>"
             f'<p class="f-sum">{escape(f.summary)}</p>{off_line(f)}{basis_line(f)}{silent}'
-            f"{self.reviewer_line(f) if own_review else ''}"
             f'<details class="ev-box"><summary>Evidence ({len(f.observations)})</summary>'
             f'<ul class="evs">{"".join(evidence(o, self) for o in f.observations)}</ul>'
             "</details></li>"
@@ -585,7 +601,7 @@ class _Page:
         if cross:
             extra += (
                 '<p class="note">Values printed here and in other claims '
-                '(<a href="#cross">cross-claim checks</a>):</p><ul class="cross">'
+                '(<a href="#cross">Whole paper</a>):</p><ul class="cross">'
                 + "".join(self.cross_item(x, cid) for x in cross)
                 + "</ul>"
             )
@@ -605,10 +621,10 @@ class _Page:
   </summary>
   <div class="card-body">
     <p class="where-line">{escape(loc(a, self.text))} · <button type="button" class="to-text" data-cid="{cid}">Show in text</button></p>
-    {self.response_line(cid)}
     {tests}
     {self.finding_rows(fs)}
     {extra}
+    <div class="reviews">{self.review_notes(cid, fs)}</div>
   </div>
 </details>"""
 
@@ -1006,8 +1022,8 @@ def _exclusions(page: _Page, exclusions: Sequence[Exclusion] | None) -> str:
         + "</li>"
         for e in exclusions
     )
-    return f"""  <details class="issues" id="exclusions">
-    <summary><h2>Text excluded from claims</h2><span class="sec-n">{plural(len(exclusions), "passage")} with numbers or comparisons that the audit judged hold no separate claim</span></summary>
+    return f"""  <details class="whole" id="exclusions">
+    <summary><h2>Passages not counted as claims</h2><span class="sec-n">{plural(len(exclusions), "passage")} with numbers or comparisons that the audit judged hold no separate claim; check that none should be one</span></summary>
     <ol class="excl">{rows}</ol>
   </details>"""
 
@@ -1031,7 +1047,7 @@ def _gaps(page: _Page, absent: Sequence[str] = ()) -> str:
     the files the code reads that are not there."""
     if not page.gaps:
         return (
-            '<p class="uncovered">Gaps in the materials: none listed in the '
+            '<p class="uncovered">What could not be checked: no gaps in the materials listed in the '
             f"manifest ({settings.MANIFEST}).</p>" + _absent(absent)
         )
     rows = []
@@ -1051,25 +1067,38 @@ def _gaps(page: _Page, absent: Sequence[str] = ()) -> str:
             + (f" {links}" if links else "")
             + "</li>"
         )
-    return f"""<details class="issues" id="gaps" open>
-    <summary><h2>Gaps in the materials</h2><span class="sec-n">{plural(len(page.gaps), "gap")}: what the audit could not run or check from what the authors shared</span></summary>
+    return f"""<details class="whole" id="gaps" open>
+    <summary><h2>What could not be checked</h2><span class="sec-n">{plural(len(page.gaps), "gap")} in the materials: what the audit could not run or check from what the authors shared</span></summary>
     <ol class="excl">{"".join(rows)}</ol>{_absent(absent)}
   </details>"""
 
 
 def _cross(page: _Page) -> str:
-    """The cross-claim findings, differences first."""
+    """The values printed in more than one claim: those that differ listed,
+    those that agree folded away under them."""
     if page.cross is None:
-        return """<details class="issues" id="cross">
-    <summary><h2>Cross-claim checks</h2><span class="sec-n">not done: the crosscheck step waits for an answer for this record</span></summary>
+        return """<details class="whole" id="cross">
+    <summary><h2>Values that differ between claims</h2><span class="sec-n">not compared yet: the crosscheck step waits for an answer for this record</span></summary>
   </details>"""
     if not page.cross:
         return ""
-    xs = sorted(page.cross, key=lambda x: x.status is not Status.DIFFERS)
-    differ = sum(1 for x in xs if x.status is Status.DIFFERS)
-    return f"""<details class="issues" id="cross"{" open" if differ else ""}>
-    <summary><h2>Cross-claim checks</h2><span class="sec-n">{plural(len(xs), "value")} printed in more than one claim; {differ} {"differs" if differ == 1 else "differ"}</span></summary>
-    <ul class="cross">{"".join(page.cross_item(x) for x in xs)}</ul>
+    differ = [x for x in page.cross if x.status is Status.DIFFERS]
+    agree = [x for x in page.cross if x.status is not Status.DIFFERS]
+    listed = (
+        f'<ul class="cross">{"".join(page.cross_item(x) for x in differ)}</ul>'
+        if differ
+        else ""
+    )
+    folded = (
+        f'<details class="agree"><summary>{plural(len(agree), "value")} that '
+        f"{'agrees' if len(agree) == 1 else 'agree'}</summary>"
+        f'<ul class="cross">{"".join(page.cross_item(x) for x in agree)}</ul></details>'
+        if agree
+        else ""
+    )
+    return f"""<details class="whole" id="cross"{" open" if differ else ""}>
+    <summary><h2>Values that differ between claims</h2><span class="sec-n">{len(differ)} of {plural(len(page.cross), "value")} printed in more than one claim</span></summary>
+    {listed}{folded}
   </details>"""
 
 

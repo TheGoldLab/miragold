@@ -7,7 +7,9 @@ materials) and adds a small script with the review operations of decision
 0010. The page marks up four things for it:
 
 - ``data-claim-id`` (and optionally ``data-claim-type``) on each claim,
-  which gets two buttons (decision 0023). *Review claim* lists the
+  which gets two buttons (decision 0023): *Edit claim* on the line that
+  says where the claim is (``.where-line``), and *Review claim* at the top
+  of the card's Review section (``.reviews``; decision 0024). *Review claim* lists the
   findings in the claim's table (``.frows``; each finding
   ``data-finding-id``, its row's name in ``.fname``, ``data-review`` for
   whether it has been reviewed, ``data-status`` its outcome) to tick, and
@@ -15,8 +17,12 @@ materials) and adds a small script with the review operations of decision
   (Override), Remove, or, for one finding, Edit trace (its evidence read
   from the elements marked ``.ev``, with ``.stmt`` and ``.where``, in the
   record's order); or adds a finding. An optional response to the claim
-  is saved with it. *Edit claim* confirms the claim, or edits, splits,
-  merges, or removes it.
+  is saved with it; the box holds the response in force (the note marked
+  ``data-response``, its text in ``.rv-text``) and a new one is saved only
+  if it was changed. Each review note (``data-findings``, the finding IDs,
+  and ``data-decision``) has an Edit button that opens *Review claim* with
+  its findings ticked and its decision and reason filled in. *Edit claim*
+  confirms the claim, or edits, splits, merges, or removes it.
 - ``data-cross-id`` on each cross-claim finding in the list of them
   (``#cross``): Confirm, Override.
 - ``data-section`` and ``data-paragraph`` on the element holding each
@@ -79,10 +85,11 @@ MAX_BODY = 64 * 1024
 
 SCRIPT = """
 <style>
-.rv-bar { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+.rv-bar { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
+.rv-edit { padding: 2px 7px; font-size: 11.5px; margin-left: 4px; }
 .rv-btn { justify-self: start; font: 500 12px/1 var(--sans, sans-serif); padding: 5px 9px; border-radius: 5px;
   border: 1px solid var(--rule, #ccc); background: var(--panel, #fff); color: var(--ink, #111); cursor: pointer; }
-.rv-btn[hidden], .rv-form[hidden], .rv-bar[hidden], .rv-add[hidden] { display: none; }
+.rv-btn[hidden], .rv-form[hidden], .rv-bar[hidden], .rv-inline[hidden], .rv-add[hidden] { display: none; }
 .rv-form { display: grid; gap: 8px; margin: 10px 0 4px; padding: 12px; border: 1px solid var(--rule, #ccc);
   border-radius: 6px; background: var(--soft, #f4f4f4); }
 .rv-form label { display: grid; gap: 4px; font: 500 12px/1.2 var(--sans, sans-serif); color: var(--muted, #555); }
@@ -216,25 +223,32 @@ SCRIPT = """
     return form;
   }
 
-  // A button in the item's bar that opens its form in place of the bar. The form is built on the
-  // first click: built for every item up front, the forms of a long paper freeze the page.
+  // A button in the item's bar that opens its form in place of the bar. The form is built when
+  // opened: built for every item up front, the forms of a long paper freeze the page. Cancel
+  // discards it, so the next open starts afresh. Returns a function that opens the form and
+  // then hands it to preset, which fills it in (to edit an earlier note).
   function action(bar, host, label, op, kind, target,
-                  {fields = "", reason = "", collect = () => ({}), open, reasonLabel, after} = {}) {
+                  {fields = "", reason = "", collect = () => ({}), open, reasonLabel, after = ""} = {}) {
     const btn = document.createElement("button");
     btn.type = "button"; btn.className = "rv-btn"; btn.textContent = label;
     let form = null;
-    btn.addEventListener("click", () => {
+    const show = (preset) => {
       if (!form) {
         form = makeForm(typeof fields === "function" ? fields() : fields, reason, collect,
-          () => ({operation: op, target_kind: kind, target}), () => { bar.hidden = false; btn.focus(); },
-          reasonLabel, after);
+          () => ({operation: op, target_kind: kind, target}),
+          () => { form.remove(); form = null; bar.hidden = false; btn.focus(); },
+          reasonLabel, typeof after === "function" ? after() : after);
         host.append(form);
       }
       bar.hidden = true; form.hidden = false;
       if (open) open(form);
-      (form.querySelector("input:not([name=reviewer]), select, textarea") || form.reason).focus();
-    });
+      if (preset) preset(form);
+      else (form.querySelector("input:not([name=reviewer]), select, textarea") || form.reason).focus();
+      form.scrollIntoView({block: "nearest"});
+    };
+    btn.addEventListener("click", () => show());
     bar.append(btn);
+    return show;
   }
   const bar = (host) => { const b = document.createElement("div"); b.className = "rv-bar"; host.append(b); return b; };
 
@@ -330,15 +344,29 @@ SCRIPT = """
   // right text and type? Confirm it, or change, split, merge, or remove it.
   const REVIEWED = {none: "", part: "", ok: " (confirmed)", over: " (status changed)", stale: " (needs re-review)"};
   const CLAIM_DEFAULT = "Boundaries and type are right.";
+  // Edit claim sits beside Show in text, its form under that line; Review claim heads the card's
+  // Review section, its form between the button and the notes (decision 0024). Each note there
+  // has an Edit button that opens Review claim filled in with it; the response box holds the
+  // response in force.
   for (const el of document.querySelectorAll("[data-claim-id]")) {
-    const id = el.dataset.claimId, type = el.dataset.claimType || TYPES[0], b = bar(el);
+    const id = el.dataset.claimId, type = el.dataset.claimType || TYPES[0];
     const findings = () => [...el.querySelectorAll(".frows [data-finding-id]")];
+    const where = el.querySelector(".where-line"), reviews = el.querySelector(".reviews");
+    if (!where || !reviews) continue;
+    const editBar = document.createElement("span"), editHost = document.createElement("div");
+    editBar.className = "rv-inline"; editBar.append(" · ");
+    where.append(editBar); where.after(editHost);
+    const reviewBar = document.createElement("div"), reviewHost = document.createElement("div");
+    reviewBar.className = "rv-bar";
+    reviews.prepend(reviewBar, reviewHost);
+    const respEl = reviews.querySelector("[data-response]");
+    const current = respEl ? respEl.querySelector(".rv-text").textContent : "";
 
-    action(b, el, "Review claim…", "", "finding", id, {
+    const openReview = action(reviewBar, reviewHost, "Review claim…", "", "finding", id, {
       reasonLabel: "Reason for the decision",
-      after: `<label>Response (optional): what was done about this claim, for example what was changed in a
-        later version. Shown at the top of the card, in place of any earlier response.
-        <textarea name="response"></textarea></label>`,
+      after: () => `<label>Response (optional): what was done about this claim, for example what was changed
+        in a later version. It replaces the response shown below.
+        <textarea name="response">${esc(current)}</textarea></label>`,
       fields: () => {
         const fs = findings();
         const picks = fs.map((f) => {
@@ -388,6 +416,7 @@ SCRIPT = """
           f.reason.closest("label").hidden = choice === "";
           if (choice === "edit_trace") keep();
         };
+        f.refresh = show;
         const showIf = () => f.querySelectorAll("[data-if]").forEach((x) => {
           x.hidden = !x.dataset.if.split(" ").includes(f.status.value); });
         f.decision.addEventListener("change", show);
@@ -417,12 +446,28 @@ SCRIPT = """
             why: f.why.value, effect: f.effect.value, summary: f.summary.value, evidence: f.evidence}));
         }
         const response = f.response.value.trim();
-        if (response) out.push({operation: "respond", target_kind: "claim", target: id, reason: response});
-        if (!out.length) throw new Error("Not saved: choose a decision or write a response.");
+        if (response && response !== current.trim()) out.push({operation: "respond", target_kind: "claim", target: id, reason: response});
+        if (!out.length) throw new Error("Not saved: choose a decision or change the response.");
         return {entries: out};
       }});
 
-    action(b, el, "Edit claim…", "", "claim", id, {
+    // Edit a note: tick its findings, choose its decision, and give its reason; or the response.
+    for (const note of reviews.querySelectorAll("[data-findings], [data-response]")) {
+      const btn = document.createElement("button");
+      btn.type = "button"; btn.className = "rv-btn rv-edit"; btn.textContent = "Edit";
+      btn.addEventListener("click", () => openReview((f) => {
+        if (note.dataset.response !== undefined) {
+          f.decision.value = ""; f.refresh(); f.response.focus(); return;
+        }
+        const ids = note.dataset.findings.split(" ");
+        f.querySelectorAll("[name=pick]").forEach((x) => { x.checked = ids.includes(x.value); });
+        f.decision.value = note.dataset.decision; f.refresh();
+        f.reason.value = note.querySelector(".rv-text").textContent; f.reason.focus();
+      }));
+      note.append(" ", btn);
+    }
+
+    action(editBar, editHost, "Edit claim…", "", "claim", id, {
       reason: CLAIM_DEFAULT,
       fields: `<label>What to change <select name="change">${options([
           ["confirm", "Nothing: the claim is right as drafted (Confirm)"],

@@ -34,6 +34,7 @@ explain how it got there.
 | [0021](0021-pickles-approved-once.md) | Pickles: each file approved once, and what it holds listed |
 | [0022](0022-card-rows-and-responses.md) | Claim cards: a row per facet, review marks, and responses |
 | [0023](0023-two-buttons-per-claim.md) | Two review buttons per claim: Review claim and Edit claim |
+| [0024](0024-review-section-and-whole-paper.md) | A Review section on each card, notes edited in place, and the Whole paper tab |
 
 2026-11-04: The tool was renamed from rigoraudit to miragold. The name
 was replaced in the records above, and nothing else in them was changed.

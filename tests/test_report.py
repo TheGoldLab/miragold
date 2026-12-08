@@ -168,13 +168,14 @@ def gaps(ws, text):
     )
 
 
-def test_the_gaps_in_the_materials_head_the_issues(ws):
+def test_the_gaps_in_the_materials_head_the_whole_paper_tab(ws):
     gaps(
         ws, "  - missing: No trial list.\n    instead: Rebuilt.\n    claims: [R1.2.b]\n"
     )
     html, _ = report.render(ws)
-    issues = html[html.index('<main class="view" id="issues">') :]
-    assert issues.index('id="gaps"') < issues.index("</main>")
+    paper = html[html.index('<main class="view" id="paper">') :]
+    assert paper.index('id="gaps"') < paper.index("</main>")
+    assert "What could not be checked" in paper
     assert 'id="gap-1"' in html and "Instead: Rebuilt." in html
     assert 'href="#card-R1.2.b"' in html
     card = html[html.index('id="card-R1.2.b"') :]
@@ -185,7 +186,7 @@ def test_the_gaps_in_the_materials_head_the_issues(ws):
     )
     gaps(ws, "  []\n")
     html, _ = report.render(ws)
-    assert "Gaps in the materials: none listed" in html
+    assert "no gaps in the materials listed" in html
 
 
 def test_without_a_record_says_where_it_should_be(tmp_path):
@@ -210,8 +211,9 @@ def test_a_value_printed_in_two_claims_is_listed_and_on_both_cards(ws, monkeypat
     )
     monkeypatch.setattr(report.crosscheck, "current", lambda ws, rec: (x,))
     html, _ = report.render(ws)
-    assert '<details class="issues" id="cross" open>' in html
-    assert "1 value printed in more than one claim; 1 differs" in html
+    assert '<details class="whole" id="cross" open>' in html
+    assert "1 of 1 value printed in more than one claim" in html
+    assert 'class="agree"' not in html
     cards = re.findall(r'<details class="card.*?</div>\n</details>', html, re.DOTALL)
     assert sum(x.summary in card for card in cards) == 2
     assert "confirmed: Trials of all mice, over all sessions." in html
@@ -225,7 +227,12 @@ def test_a_value_printed_in_two_claims_is_listed_and_on_both_cards(ws, monkeypat
     assert "Reviewer confirmed: The same trials." in html
     monkeypatch.setattr(report.crosscheck, "current", lambda ws, rec: None)
     html, _ = report.render(ws)
-    assert "not done: the crosscheck step waits for an answer" in html
+    assert "not compared yet: the crosscheck step waits for an answer" in html
+    agree = x.model_copy(update={"status": Status.CONSISTENT})
+    monkeypatch.setattr(report.crosscheck, "current", lambda ws, rec: (agree,))
+    html, _ = report.render(ws)
+    assert '<details class="whole" id="cross">' in html
+    assert "0 of 1 value printed" in html and "1 value that agrees</summary>" in html
 
 
 def test_a_finding_that_differs_names_the_values_that_do_not_agree():
@@ -350,7 +357,17 @@ def test_a_reason_given_to_several_findings_is_shown_once(ws):
     assert card.count("Checked against the code.") == 1
     assert "Reviewer on " in card and "Reviewer confirmed" not in card
     assert 'aria-label="Confirmed by a reviewer"' in card
-    assert "<b>Response:</b> Changed in the next version." in card
+    reviews = card[card.index('<div class="reviews">') :]
+    assert "Checked against the code." in reviews
+    assert reviews.index("Checked against the code.") < reviews.index(
+        "Changed in the next"
+    )
+    [ids] = re.findall(r'data-findings="([^"]*)" data-decision="confirm"', reviews)
+    assert sorted(ids.split()) == sorted(f.id for f in fs)
+    assert (
+        '<b>Response:</b> <span class="rv-text">Changed in the next version.</span>'
+        in reviews
+    )
     assert f"{len(fs)} findings confirmed" in html and "1 claim with a response" in html
     assert "1 claim with a response" in standing
 

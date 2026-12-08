@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap">
 <style>
 /* Layout (decision 0019): the sections list (left), the whole paper as one text (middle), and one pane of tabs
-   (right): Claims, Issues, Claim graph, About. The columns and tabs need the script (class "js" on <html>);
+   (right): Claims, Whole paper, Claim graph, About. The columns and tabs need the script (class "js" on <html>);
    without it the page is one long column showing everything. */
 :root {
   --bg: #f6f7f9; --panel: #ffffff; --ink: #1b2230; --muted: #5b6474; --rule: #dde1e8; --soft: #eef1f5;
@@ -198,6 +198,10 @@ li.finding.dif { background: color-mix(in srgb, var(--dif-bg) 45%, var(--panel))
 li.finding.nd { background: color-mix(in srgb, var(--nd-bg) 40%, var(--panel)); }
 li.finding.folded { display: none; }
 .rv.resp { border-left-color: var(--ink); }
+.reviews { display: grid; gap: 6px; border-top: 1px solid var(--rule); padding-top: 8px; }
+.reviews:empty { display: none; }
+.reviews .rv { margin: 0; }
+details.agree > summary { cursor: pointer; font-size: 13px; color: var(--link); margin-top: 10px; width: max-content; }
 .f-head { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
 .f-sum { margin: 0; font-size: 14px; max-width: 80ch; }
 .basis { margin: 0; font-size: 12.5px; color: var(--muted); }
@@ -220,13 +224,13 @@ dl.dq { margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: 2
 dl.dq dt { color: var(--muted); }
 dl.dq dd { margin: 0; font-family: var(--mono); font-size: 12.5px; overflow-wrap: anywhere; }
 
-/* --- Issues ------------------------------------------------------------------------------------------- */
-details.issues { border-top: 1px solid var(--rule); padding-top: 10px; }
-details.issues > summary { cursor: pointer; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; list-style: none; }
-details.issues > summary::-webkit-details-marker { display: none; }
-details.issues > summary::before { content: "▸"; color: var(--muted); font-size: 18px; width: 14px; transition: transform .15s; }
-details.issues[open] > summary::before { transform: rotate(90deg); }
-details.issues > summary h2 { display: inline; font: 600 18px/1.25 var(--serif); }
+/* --- Whole paper -------------------------------------------------------------------------------------- */
+details.whole { border-top: 1px solid var(--rule); padding-top: 10px; }
+details.whole > summary { cursor: pointer; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; list-style: none; }
+details.whole > summary::-webkit-details-marker { display: none; }
+details.whole > summary::before { content: "▸"; color: var(--muted); font-size: 18px; width: 14px; transition: transform .15s; }
+details.whole[open] > summary::before { transform: rotate(90deg); }
+details.whole > summary h2 { display: inline; font: 600 18px/1.25 var(--serif); }
 .sec-n { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; margin: 0; }
 ol.excl { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 8px; font-size: 14px; max-width: 100ch; }
 ol.excl q { font: italic 14.5px/1.5 var(--serif); }
@@ -288,7 +292,7 @@ footer p { margin: 0; }
     <div class="bar" id="bar">
       <div class="tabs" role="tablist">
         <button role="tab" type="button" data-tab="claims" aria-selected="true">Claims</button>
-        <button role="tab" type="button" data-tab="issues" aria-selected="false" title="Gaps in the materials and values that disagree between claims">Issues <span class="n">1</span></button>
+        <button role="tab" type="button" data-tab="paper" aria-selected="false" title="What could not be checked, values that differ between claims, and passages not counted as claims">Whole paper <span class="n">1</span></button>
         <button role="tab" type="button" data-tab="graph" aria-selected="false">Claim graph</button>
         <button role="tab" type="button" data-tab="about" aria-selected="false">About</button>
         <label class="follow" title="As you read, the cards move to the section in view"><input type="checkbox" id="follow" checked> follow the text</label>
@@ -314,9 +318,9 @@ footer p { margin: 0; }
   <div class="card-body">
     <p class="where-line">Results › Learning ¶2 · p. 2 · <button type="button" class="to-text" data-cid="R1.2.a">Show in text</button></p>
     
-    
     <div class="frows"><div class="frows-h"><span></span><span>Facet</span><span>Methods</span><span>Results</span><span>Code</span><span>Data</span></div><details class="frow st-dif"><summary><span class="rvm rv-none" title="Not reviewed" role="img" aria-label="Not reviewed">○</span><span class="fname">quantity</span><span class="cell none">·</span><span class="cell dif">differs</span><span class="cell none">·</span><span class="cell dif">differs</span></summary><div class="frow-body"><ol class="findings"><li class="finding dif" data-finding-id="R1.2.a/quantity" data-status="differs" data-key="10" data-review="none"><div class="f-head"><span class="chip dif">Differs</span><span class=effect>bears on the sample or analysis</span></div><p class="f-sum">The Results state 3,600 trials; the data contain 3,540, which is 60 fewer than 12 mice × 10 sessions × 30 trials.</p><p class="off">Do not agree: <b>trials 3600 vs 3540</b></p><p class="basis">Compared by exact match</p><details class="ev-box"><summary>Evidence (2)</summary><ul class="evs"><li class="ev"><div class="ev-head"><span class="src src-results">Results / legend</span><span class="where">Results › Learning ¶2 · p. 2 · quoted</span></div><p class="stmt">Twelve mice completed 3,600 trials over 10 sessions.</p><blockquote class="msq">Twelve mice completed 3,600 trials over 10 sessions</blockquote></li><li class="ev"><div class="ev-head"><span class="src src-data">Data</span><span class="where">trials.json · recomputed by the audit</span></div><p class="stmt">The data contain 3,540 trials.</p><dl class="dq"><dt>Value</dt><dd>3,540 trials</dd><dt>How obtained</dt><dd>count of all trials, none excluded</dd><dt>Derivation</dt><dd>derivations/values_trials.py</dd></dl></li></ul></details></li></ol></div></details><details class="frow st-ok"><summary><span class="rvm rv-none" title="Not reviewed" role="img" aria-label="Not reviewed">○</span><span class="fname">population</span><span class="cell none">·</span><span class="cell ok">consistent</span><span class="cell none">·</span><span class="cell ok">consistent</span></summary><div class="frow-body"><ol class="findings"><li class="finding ok" data-finding-id="R1.2.a/population" data-status="consistent" data-key="143" data-review="none"><div class="f-head"><span class="chip ok">Consistent</span></div><p class="f-sum">The Results state 12 mice and 10 sessions; the data contain 12 mice and 10 sessions.</p><p class="basis">Compared by exact match</p><details class="ev-box"><summary>Evidence (2)</summary><ul class="evs"><li class="ev"><div class="ev-head"><span class="src src-results">Results / legend</span><span class="where">Results › Learning ¶2 · p. 2 · quoted</span></div><p class="stmt">Twelve mice completed 3,600 trials over 10 sessions.</p><blockquote class="msq">Twelve mice completed 3,600 trials over 10 sessions</blockquote></li><li class="ev"><div class="ev-head"><span class="src src-data">Data</span><span class="where">trials.json · recomputed by the audit</span></div><p class="stmt">The data contain 12 mice and 10 sessions.</p><dl class="dq"><dt>Value</dt><dd>12 mice; 10 sessions</dd><dt>How obtained</dt><dd>count of distinct mouse and session IDs</dd><dt>Derivation</dt><dd>derivations/values_trials.py</dd></dl></li></ul></details></li></ol></div></details></div>
     
+    <div class="reviews"></div>
   </div>
 </details>
 <details class="card st-dif" id="card-R1.2.b" open data-type="new_result"
@@ -331,17 +335,17 @@ footer p { margin: 0; }
   <div class="card-body">
     <p class="where-line">Results › Learning ¶2 · p. 2 · <button type="button" class="to-text" data-cid="R1.2.b">Show in text</button></p>
     
-    
     <div class="frows"><div class="frows-h"><span></span><span>Facet</span><span>Methods</span><span>Results</span><span>Code</span><span>Data</span></div><details class="frow st-dif"><summary><span class="rvm rv-none" title="Not reviewed" role="img" aria-label="Not reviewed">○</span><span class="fname">analysis</span><span class="cell dif">differs</span><span class="cell none">·</span><span class="cell dif">differs</span><span class="cell none">·</span></summary><div class="frow-body"><ol class="findings"><li class="finding dif" data-finding-id="R1.2.b/analysis" data-status="differs" data-key="40" data-review="none"><div class="f-head"><span class="chip dif">Differs</span><span class=effect>no effect on reported values</span></div><p class="f-sum">The Methods exclude trials with response times longer than 2 s; the code excludes those longer than 2.5 s. With the code&#x27;s cutoff, accuracy is 60.2% and 87.3%, which also round to the stated 60% and 87%.</p><p class="off">Do not agree: <b>response-time cutoff 2 s vs 2.5</b></p><p class="basis">Compared by exact match</p><details class="ev-box"><summary>Evidence (2)</summary><ul class="evs"><li class="ev"><div class="ev-head"><span class="src src-methods">Methods</span><span class="where">Methods › Subjects and task ¶2 · p. 1 · quoted</span></div><p class="stmt">Trials with response times longer than 2 s are excluded.</p><blockquote class="msq">Trials with response times longer than 2 s were excluded from analysis.</blockquote></li><li class="ev"><div class="ev-head"><span class="src src-code">Code</span><span class="where">analysis.py:8–9 · code read, not run</span></div><p class="stmt">The code keeps trials with response times up to 2.5 s.</p><pre class="code"><code># Exclude slow responses
 trials = [t for t in trials if t[&quot;rt&quot;] &lt;= 2.5]</code></pre></li></ul></details></li></ol></div></details><details class="frow st-ok"><summary><span class="rvm rv-none" title="Not reviewed" role="img" aria-label="Not reviewed">○</span><span class="fname">quantity</span><span class="cell none">·</span><span class="cell ok">consistent</span><span class="cell none">·</span><span class="cell ok">consistent</span></summary><div class="frow-body"><ol class="findings"><li class="finding ok" data-finding-id="R1.2.b/quantity" data-status="consistent" data-key="143" data-review="none"><div class="f-head"><span class="chip ok">Consistent</span></div><p class="f-sum">The Results state 60% and 87% correct in sessions 1 and 10; recomputed from the data as the Methods describe, they are 60.1% and 87.3%.</p><p class="basis">Compared by reported precision · tolerance: to the 0 decimals shown</p><details class="ev-box"><summary>Evidence (2)</summary><ul class="evs"><li class="ev"><div class="ev-head"><span class="src src-results">Results / legend</span><span class="where">Results › Learning ¶2 · p. 2 · quoted</span></div><p class="stmt">Accuracy was 60% in session 1 and 87% in session 10.</p><blockquote class="msq">Accuracy rose from 60% in session 1 to 87% in session 10</blockquote></li><li class="ev"><div class="ev-head"><span class="src src-data">Data</span><span class="where">trials.json · recomputed by the audit</span></div><p class="stmt">Recomputed accuracy is 60.1% in session 1 and 87.3% in session 10.</p><dl class="dq"><dt>Value</dt><dd>session 1: 60.1%; session 10: 87.3%</dd><dt>How obtained</dt><dd>percentage correct per session, excluding response times &gt; 2 s</dd><dt>Derivation</dt><dd>derivations/values_trials.py</dd></dl></li></ul></details></li></ol></div></details></div>
     
+    <div class="reviews"></div>
   </div>
 </details><p class="fempty" id="fempty" hidden>No claims match these choices.</p></main>
-    <main class="view" id="issues"><h2 class="view-h">Issues</h2><details class="issues" id="gaps" open>
-    <summary><h2>Gaps in the materials</h2><span class="sec-n">1 gap: what the audit could not run or check from what the authors shared</span></summary>
+    <main class="view" id="paper"><h2 class="view-h">Whole paper</h2><details class="whole" id="gaps" open>
+    <summary><h2>What could not be checked</h2><span class="sec-n">1 gap in the materials: what the audit could not run or check from what the authors shared</span></summary>
     <ol class="excl"><li id="gap-1"><span class="pnum">1</span>No code for Figure 1 is included. <span class="why">Instead: Figure 1 is not checked against code.</span></li></ol>
-  </details>  <details class="issues" id="exclusions">
-    <summary><h2>Text excluded from claims</h2><span class="sec-n">1 passage with numbers or comparisons that the audit judged hold no separate claim</span></summary>
+  </details>  <details class="whole" id="exclusions">
+    <summary><h2>Passages not counted as claims</h2><span class="sec-n">1 passage with numbers or comparisons that the audit judged hold no separate claim; check that none should be one</span></summary>
     <ol class="excl"><li><span class="pnum">R1.1</span><q>(4 and 8 kHz)</q> <span class="why">Describes the task, as the Methods do; it reports no result.</span></li></ol>
   </details></main>
     <main class="view" id="graph"><h2 class="view-h">Claim graph</h2><section class="gsec" id="graph-1">
@@ -581,7 +585,7 @@ trials = [t for t in trials if t[&quot;rt&quot;] &lt;= 2.5]</code></pre></li></u
     if (id.startsWith('card-')) return openCard(id.slice(5), false);
     const el = byId(id);
     if (!el) return false;
-    if (['claims', 'issues', 'graph', 'about'].includes(id)) { show(id); return true; }
+    if (['claims', 'paper', 'graph', 'about'].includes(id)) { show(id); return true; }
     const view = el.closest('main.view');
     if (view) show(view.id);
     for (let d = el.closest('details'); d; d = d.parentElement.closest('details')) d.open = true;

@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap">
 <style>
 /* Layout (decision 0019): the sections list (left), the whole paper as one text (middle), and one pane of tabs
-   (right): Claims, Issues, Claim graph, About. The columns and tabs need the script (class "js" on <html>);
+   (right): Claims, Whole paper, Claim graph, About. The columns and tabs need the script (class "js" on <html>);
    without it the page is one long column showing everything. */
 :root {
   --bg: #f6f7f9; --panel: #ffffff; --ink: #1b2230; --muted: #5b6474; --rule: #dde1e8; --soft: #eef1f5;
@@ -198,6 +198,10 @@ li.finding.dif { background: color-mix(in srgb, var(--dif-bg) 45%, var(--panel))
 li.finding.nd { background: color-mix(in srgb, var(--nd-bg) 40%, var(--panel)); }
 li.finding.folded { display: none; }
 .rv.resp { border-left-color: var(--ink); }
+.reviews { display: grid; gap: 6px; border-top: 1px solid var(--rule); padding-top: 8px; }
+.reviews:empty { display: none; }
+.reviews .rv { margin: 0; }
+details.agree > summary { cursor: pointer; font-size: 13px; color: var(--link); margin-top: 10px; width: max-content; }
 .f-head { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
 .f-sum { margin: 0; font-size: 14px; max-width: 80ch; }
 .basis { margin: 0; font-size: 12.5px; color: var(--muted); }
@@ -220,13 +224,13 @@ dl.dq { margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: 2
 dl.dq dt { color: var(--muted); }
 dl.dq dd { margin: 0; font-family: var(--mono); font-size: 12.5px; overflow-wrap: anywhere; }
 
-/* --- Issues ------------------------------------------------------------------------------------------- */
-details.issues { border-top: 1px solid var(--rule); padding-top: 10px; }
-details.issues > summary { cursor: pointer; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; list-style: none; }
-details.issues > summary::-webkit-details-marker { display: none; }
-details.issues > summary::before { content: "▸"; color: var(--muted); font-size: 18px; width: 14px; transition: transform .15s; }
-details.issues[open] > summary::before { transform: rotate(90deg); }
-details.issues > summary h2 { display: inline; font: 600 18px/1.25 var(--serif); }
+/* --- Whole paper -------------------------------------------------------------------------------------- */
+details.whole { border-top: 1px solid var(--rule); padding-top: 10px; }
+details.whole > summary { cursor: pointer; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; list-style: none; }
+details.whole > summary::-webkit-details-marker { display: none; }
+details.whole > summary::before { content: "▸"; color: var(--muted); font-size: 18px; width: 14px; transition: transform .15s; }
+details.whole[open] > summary::before { transform: rotate(90deg); }
+details.whole > summary h2 { display: inline; font: 600 18px/1.25 var(--serif); }
 .sec-n { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; margin: 0; }
 ol.excl { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 8px; font-size: 14px; max-width: 100ch; }
 ol.excl q { font: italic 14.5px/1.5 var(--serif); }
@@ -288,7 +292,7 @@ footer p { margin: 0; }
     <div class="bar" id="bar">
       <div class="tabs" role="tablist">
         <button role="tab" type="button" data-tab="claims" aria-selected="true">Claims</button>
-        <button role="tab" type="button" data-tab="issues" aria-selected="false" title="Gaps in the materials and values that disagree between claims">Issues <span class="n">{{N_ISSUES}}</span></button>
+        <button role="tab" type="button" data-tab="paper" aria-selected="false" title="What could not be checked, values that differ between claims, and passages not counted as claims">Whole paper <span class="n">{{N_ISSUES}}</span></button>
         {{GRAPH_TAB}}
         <button role="tab" type="button" data-tab="about" aria-selected="false">About</button>
         <label class="follow" title="As you read, the cards move to the section in view"><input type="checkbox" id="follow" checked> follow the text</label>
@@ -302,7 +306,7 @@ footer p { margin: 0; }
       </div>
     </div>
     <main class="view on" id="claims"><h2 class="view-h">Claims</h2>{{CARDS}}<p class="fempty" id="fempty" hidden>No claims match these choices.</p></main>
-    <main class="view" id="issues"><h2 class="view-h">Issues</h2>{{GAPS}}{{CROSS}}{{EXCLUSIONS}}</main>
+    <main class="view" id="paper"><h2 class="view-h">Whole paper</h2>{{GAPS}}{{CROSS}}{{EXCLUSIONS}}</main>
     {{GRAPH}}
     <main class="view" id="about"><h2 class="view-h">About this audit</h2>
       {{HEADER}}
@@ -523,7 +527,7 @@ footer p { margin: 0; }
     if (id.startsWith('card-')) return openCard(id.slice(5), false);
     const el = byId(id);
     if (!el) return false;
-    if (['claims', 'issues', 'graph', 'about'].includes(id)) { show(id); return true; }
+    if (['claims', 'paper', 'graph', 'about'].includes(id)) { show(id); return true; }
     const view = el.closest('main.view');
     if (view) show(view.id);
     for (let d = el.closest('details'); d; d = d.parentElement.closest('details')) d.open = true;

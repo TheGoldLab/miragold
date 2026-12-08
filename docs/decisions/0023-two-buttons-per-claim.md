@@ -55,3 +55,10 @@ audit right, and is the claim drawn right. One button per question keeps
 the card short and puts every option for that question in one place.
 Writing the response beside the decision fits how it is used: the fix
 that makes a finding acceptable is usually the response.
+
+## Notes
+
+- 2026-12-08: The two buttons moved: *Edit claim* beside *Show in text*,
+  *Review claim* at the top of a Review section that ends the card and
+  holds the response and the reviews, each with an Edit button
+  ([0024](0024-review-section-and-whole-paper.md)).
