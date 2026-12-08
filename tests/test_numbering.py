@@ -5,7 +5,7 @@ import json
 import pytest
 
 from miragold import equations, numbering
-from miragold.extract import EQUATION_NUMBER, EQUATIONS_FILE
+from miragold.equations import EQUATION_NUMBER, EQUATIONS_FILE
 from miragold.numbering import Item, gaps, read_corrections, settle, unused
 from miragold.paragraphs import EQUATION_MARK
 

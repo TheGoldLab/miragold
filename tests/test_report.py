@@ -253,7 +253,8 @@ def test_a_finding_that_differs_names_the_values_that_do_not_agree():
 def test_an_equation_mark_is_followed_by_its_picture(ws):
     import json
 
-    from miragold.extract import EQUATIONS_FILE, FOLDER
+    from miragold.equations import EQUATIONS_FILE
+    from miragold.paragraphs import FOLDER
 
     path = ws / "work/extract/paragraphs.json"
     paragraphs = json.loads(path.read_text(encoding="utf-8"))

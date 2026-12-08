@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: BSD-2-Clause
 """Check the doubtful paragraph breaks of a paper read from its PDF.
 
-Without the publisher's XML, :mod:`miragold.extract` cuts paragraphs by
+Without the publisher's XML, :mod:`miragold.pdfparagraphs` cuts paragraphs by
 the page layout, and a few breaks are wrong: two paragraphs run together,
 or one split in two. This optional step hands an assistant only the places
 where a break is in doubt (*spots*), each with the text around it, and
@@ -37,10 +37,11 @@ from collections import Counter
 from pathlib import Path
 
 from miragold import handoffs, instructions, segment
-from miragold.extract import ENDS_SENTENCE, FRONT, STARTS_SENTENCE
 from miragold.handoffs import AnswerError, Problem, Problems
 from miragold.paragraphs import PARAGRAPHS, join_page_starts, split_page_starts
+from miragold.pdflines import ENDS_SENTENCE, STARTS_SENTENCE
 from miragold.schema import Frozen, NonEmptyStr
+from miragold.sections import FRONT
 from miragold.words import plural
 
 STEP = "breaks"

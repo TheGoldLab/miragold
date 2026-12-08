@@ -24,7 +24,7 @@ from miragold import (
     steps,
     trace,
 )
-from miragold.extract import write_text_layer
+from miragold.pdftext import write_text_layer
 from miragold.sections import Heading
 
 CODE = """def accuracy(trials):

@@ -5,7 +5,7 @@
 A Word file marks every paragraph, so its breaks are exact, and its text has
 none of the spaces a PDF made from it can put inside words and numbers
 ("collap sed", "3 7"). It is read much as the publisher's XML is
-(:func:`miragold.extract.jats_paragraphs`):
+(:func:`miragold.jats.jats_paragraphs`):
 
 - **Headings.** A paragraph in a heading style, or all in bold, short, and
   not ending a sentence, is a heading. One that names a standard section
@@ -306,8 +306,8 @@ def read(path: Path) -> tuple[list[dict], list[dict]]:
     """The Word file's paragraphs and display equations.
 
     Paragraphs are in the form :mod:`miragold.paragraphs` reads, without
-    pages (:func:`miragold.extract.locate` adds them from the PDF);
-    equations in the form of :func:`miragold.extract.jats_equations`.
+    pages (:func:`miragold.locate.locate` adds them from the PDF);
+    equations in the form of :func:`miragold.jats.jats_equations`.
     Raises ``ValueError`` if the file is not a Word document.
     """
     try:

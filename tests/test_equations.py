@@ -6,7 +6,7 @@ import pytest
 
 from miragold import equations, pictures
 from miragold.cli import main
-from miragold.extract import EQUATIONS_FILE, PICTURES
+from miragold.equations import EQUATIONS_FILE, PICTURES
 
 # a 1×1 PNG
 PNG = bytes.fromhex(

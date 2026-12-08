@@ -25,8 +25,8 @@ from html import escape
 from pathlib import Path
 
 from miragold import handoffs, instructions
-from miragold.extract import TEXT, read_pages
 from miragold.handoffs import AnswerError, Problem, Problems
+from miragold.pdftext import TEXT, read_pages
 from miragold.report import HEADER
 from miragold.schema import Frozen, NonEmptyStr
 from miragold.settings import MANIFEST, Settings

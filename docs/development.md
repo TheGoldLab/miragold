@@ -100,12 +100,16 @@ your own `.claude/settings.local.json`.
 | `settings` | Reads the manifest (`audit.yaml`): the paper, the code and its commit, the checksums, the audited sections, and other settings |
 | `osf` | Downloads an OSF project's files, checking each against OSF's checksum |
 | `materials` | Lists every file in the materials, what each data file holds, and what the code reads (`miragold materials`) |
-| `extract` | Writes the paper's text, outline, and paragraphs, from the publisher's XML, the authors' Word file (`docx`), or the PDF |
+| `extract` | The extract step, `miragold extract`: writes the paper's text, outline, paragraphs, and equations, choosing the route, and names what looks wrong |
+| `pdftext` | The PDF's text layer (`published.txt`), with symbols in maths fonts as printed; every check reads it |
+| `jats`, `docx` | Paragraphs and equations from the publisher's XML, or from the authors' Word file |
+| `locate` | Finds those paragraphs in the PDF: each one's pages, and characters the PDF prints that they leave out |
+| `pdflines`, `pdfparagraphs` | Without the XML or Word file: the PDF's printed lines and how the body is set, and the paragraphs cut from them |
 | `grobid` | Optional: reads the PDF with a GROBID server the user runs |
 | `breaks` | For paragraphs cut from a PDF: the breaks the tool is unsure of, handed to an assistant, and its decisions applied |
 | `paragraphs` | Reads the extracted paragraphs, gives each a label (`R1.2`), and says which are in the audited sections |
 | `sections` | Finds the paper's major sections, for laying out the report |
-| `equations`, `numbering`, `pictures` | Display equations: their numbers and keys, their pictures as printed, and the page showing each beside the auditor's typed-in LaTeX (drawn with KaTeX, bundled in `katex/`) |
+| `equations`, `numbering`, `pictures` | Display equations: found in the PDF or matched to the XML's, numbered (`numbering`: keys and the auditor's corrections), drawn as printed (`pictures`), and shown beside the auditor's typed-in LaTeX (drawn with KaTeX, bundled in `katex/`) |
 | `handoffs`, `instructions` | What every assistant step shares: the written instructions, reading replies, and the files handed off and accepted |
 | `steps` | The table of assistant steps, in the order done, each behind one interface (plan, write handoffs, import a reply, describe an answer) that the guided audit and the `handoff` and `import` commands share; a new step is added here |
 | `docs`, `segment`, `decompose`, `trace`, `derive`, `compare`, `crosscheck`, `header` | The assistant steps: what each hands off, how each reply is checked, and what is built from accepted replies (record items, derivation scripts run, the record itself, cross-claim findings, the report's header) |

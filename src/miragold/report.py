@@ -61,22 +61,17 @@ from pathlib import Path, PurePosixPath
 
 from miragold import check, crosscheck, graph, materials, review, settings, status
 from miragold.coverage import Exclusion
-from miragold.extract import (
-    EQUATIONS_FILE,
-    FOLDER,
-    OUTLINE,
-    TEXT,
-    read_pages,
-    read_text,
-)
+from miragold.equations import EQUATIONS_FILE
 from miragold.paragraphs import (
     EQUATION_MARK,
+    FOLDER,
     PARAGRAPHS,
     Paragraph,
     equation_mark,
     in_scope,
     read_paragraphs,
 )
+from miragold.pdftext import OUTLINE, TEXT, read_pages, read_text
 from miragold.schema import (
     RECORD,
     AuditRecord,

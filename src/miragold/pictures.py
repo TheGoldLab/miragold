@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: BSD-2-Clause
 """Pictures of parts of a PDF's pages, as PNG files.
 
-Used to show a display equation as printed (:mod:`miragold.extract`),
+Used to show a display equation as printed (:mod:`miragold.equations`),
 for checking by eye against a typed-in version. Pages are drawn by PDFium
 (the PDF engine in Chrome, through :mod:`pypdfium2`), in shades of grey,
 and the picture is trimmed to what is printed in the box.

@@ -60,8 +60,8 @@ from miragold.coverage import (
     Report,
     record_coverage,
 )
-from miragold.extract import TEXT, read_text
 from miragold.paragraphs import PARAGRAPHS, in_scope, read_paragraphs
+from miragold.pdftext import TEXT, read_text
 from miragold.schema import RECORD, AuditRecord, CrossFinding
 from miragold.verify import AnchorCheck, Outcome, check_record
 from miragold.words import plural

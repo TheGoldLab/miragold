@@ -39,7 +39,9 @@ from pathlib import Path, PurePosixPath
 
 from miragold.numbering import NUMBER
 
-PARAGRAPHS = PurePosixPath("work/extract/paragraphs.json")
+FOLDER = PurePosixPath("work/extract")
+"""Where the extract step writes."""
+PARAGRAPHS = FOLDER / "paragraphs.json"
 SEPARATOR = " › "
 LABEL = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
 EQUATION_MARK = re.compile(rf"\[Equation(?: ({NUMBER}))?\]")

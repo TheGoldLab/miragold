@@ -10,7 +10,17 @@ from conftest import make_pdf
 from pypdf import PdfWriter
 from pypdf.generic import ArrayObject, DecodedStreamObject, DictionaryObject, NameObject
 
-from miragold import cli, extract
+from miragold import (
+    cli,
+    equations,
+    extract,
+    jats,
+    locate,
+    paragraphs,
+    pdflines,
+    pdfparagraphs,
+    pdftext,
+)
 from miragold.paragraphs import PARAGRAPHS, read_paragraphs
 from miragold.verify import ManuscriptText
 
@@ -53,7 +63,7 @@ PAGES = [
 def pdf_pages(tmp_path):
     path = tmp_path / "paper.pdf"
     path.write_bytes(make_pdf(PAGES))
-    pages, outline = extract.read_pdf(path)
+    pages, outline = pdftext.read_pdf(path)
     assert outline == ()
     return pages
 
@@ -61,12 +71,12 @@ def pdf_pages(tmp_path):
 def read_lines(tmp_path, pages):
     path = tmp_path / "layout.pdf"
     path.write_bytes(make_pdf(pages))
-    return extract.read_lines(path)
+    return pdflines.read_lines(path)
 
 
 def test_running_lines_are_headers_footers_and_page_numbers(pdf_pages):
     lines = [p.splitlines() for p in pdf_pages]
-    found = {lines[p][i] for p, i in extract.running_lines(pdf_pages)}
+    found = {lines[p][i] for p, i in pdflines.running_lines(pdf_pages)}
     assert {HEADER.format(n) for n in (1, 2, 3)} <= found
     assert {"1", "2", "3"} <= found
     assert not any("paragraph" in line for line in found)
@@ -81,23 +91,25 @@ def test_running_lines_on_facing_pages():
         else f"Journal of Examples {n}\nOPEN ACCESSArticle\n{body[n - 1]}"
         for n in range(1, 5)
     ]
-    assert extract.running_lines(pages) == {(p, i) for p in range(4) for i in (0, 1)}
+    assert pdflines.running_lines(pages) == {(p, i) for p in range(4) for i in (0, 1)}
 
 
 def test_facing_pages_are_lined_up():
     def page(x):
-        return [extract.Line("Some text", x + dx, 700, 10) for dx in (0, 0, 12, 270)]
+        return [pdflines.Line("Some text", x + dx, 700, 10) for dx in (0, 0, 12, 270)]
 
-    even, odd, _ = extract.facing([page(50), page(57), page(50)])
+    even, odd, _ = pdflines.facing([page(50), page(57), page(50)])
     assert [ln.x for ln in odd] == [ln.x for ln in even]
-    assert extract.facing([page(50), page(50)])[1] == page(50)
+    assert pdflines.facing([page(50), page(50)])[1] == page(50)
 
 
 def test_run_in_heading_with_its_stop_in_the_body_font():
-    style = extract.Layout(10, [50.0], 12, {}, 80, font="Body")
+    style = pdflines.Layout(10, [50.0], 12, {}, 80, font="Body")
 
     def line(text, lead):
-        return extract.Line(text, 50, 700, 10, font="Bold", lead=lead, lead_font="Bold")
+        return pdflines.Line(
+            text, 50, 700, 10, font="Bold", lead=lead, lead_font="Bold"
+        )
 
     assert style.run_in(line("Main effects . We fit a model", "Main effects")) == (
         "Main effects ."
@@ -106,8 +118,8 @@ def test_run_in_heading_with_its_stop_in_the_body_font():
 
 
 def test_run_in_heading_ending_in_a_dash():
-    style = extract.Layout(10, [50.0], 12, {}, 80, font="Body")
-    line = extract.Line(
+    style = pdflines.Layout(10, [50.0], 12, {}, 80, font="Body")
+    line = pdflines.Line(
         "Main task—Subjects pressed a key", 50, 700, 10, font="Body",
         lead="Main task—", lead_font="Bold",
     )  # fmt: skip
@@ -115,7 +127,7 @@ def test_run_in_heading_ending_in_a_dash():
 
 
 def test_pdf_paragraphs_without_indents_or_spacing(tmp_path):
-    paras, left_out = extract.pdf_paragraphs(read_lines(tmp_path, PAGES), ())
+    paras, left_out = pdfparagraphs.pdf_paragraphs(read_lines(tmp_path, PAGES), ())
     [results] = [p for p in paras if p["section"] == "Results"]
     [(_, first), (at, then)] = results["page_starts"]
     assert (first, then) == (2, 3)
@@ -233,9 +245,9 @@ LAYOUT = [
 
 def test_pdf_paragraphs_from_the_layout(tmp_path):
     lines = read_lines(tmp_path, LAYOUT)
-    style = extract.layout(lines)
+    style = pdflines.layout(lines)
     assert (style.size, style.indent, style.spacing[10]) == (10, 12, 14)
-    paras, left_out = extract.pdf_paragraphs(lines, ())
+    paras, left_out = pdfparagraphs.pdf_paragraphs(lines, ())
     got = [(p["section"], p["text"][:24]) for p in paras]
     assert got == [
         ("Front matter", "A Made-Up Study of Examp"),
@@ -257,7 +269,7 @@ def test_pdf_paragraphs_from_the_layout(tmp_path):
         "cuts it off in the middle of a sentence, and it ends here."
     )
     assert text[7].endswith("for another made-up task.")
-    assert left_out == {extract.OTHER: 1, extract.NOTE: 1, "References": 1}
+    assert left_out == {pdfparagraphs.OTHER: 1, pdfparagraphs.NOTE: 1, "References": 1}
 
 
 def number(text, x=500):
@@ -296,7 +308,7 @@ EQUATIONS = [
 
 def test_display_equations(tmp_path):
     lines = read_lines(tmp_path, EQUATIONS)
-    found = extract.find_equations(lines, 612)
+    found = equations.find_equations(lines, 612)
     assert [(e.number, e.text) for e in found] == [
         ("1", "y = a + b x (1)"),
         ("2", "z = y + c (2)"),
@@ -313,13 +325,13 @@ def test_display_equations(tmp_path):
     assert second[1] == third[3]  # split halfway between the two
     assert picture[3] - picture[1] > 60  # the picture's space, not its number's
 
-    paras, left_out = extract.pdf_paragraphs(lines, (), found)
+    paras, left_out = pdfparagraphs.pdf_paragraphs(lines, (), found)
     assert len(paras) == 1
     text = paras[0]["text"]
     assert "rule: [Equation 1] where a is the start" in text
     assert "y = a" not in text and "and (2) another" in text
     assert "apart: [Equation] and a picture follows: [Equation 4] which" in text
-    assert left_out[extract.EQUATIONS] == 5
+    assert left_out[pdfparagraphs.EQUATIONS] == 5
     assert [(e.section, e.paragraph) for e in found] == [("Methods", 1)] * 5
     assert [text[e.at :][:12] for e in found] == [
         "[Equation 1]", "[Equation 2]", "[Equation 3]", "[Equation] a", "[Equation 4]",
@@ -332,7 +344,7 @@ def test_an_indent_is_found_in_two_columns(tmp_path):
     column[20] = indented(f"Another paragraph {FULL}")
     right = [(t, x + 270, size, drop) for t, x, size, drop in column]
     right[0] = (*right[0][:3], -14 * 40)  # back up to the top of the page
-    style = extract.layout(read_lines(tmp_path, [column + right]))
+    style = pdflines.layout(read_lines(tmp_path, [column + right]))
     assert (style.starts, style.indent) == ([50.0, 320.0], 12)
 
 
@@ -352,7 +364,7 @@ def test_a_paragraph_starts_at_the_top_of_the_next_column(tmp_path):
     # the right column's first line, indented, is far above the left's last
     right = column(320, "Four", ["Five", "Six"])
     right[0] = (*right[0][:3], -14 * 31)
-    paras, _ = extract.pdf_paragraphs(read_lines(tmp_path, [left + right]), ())
+    paras, _ = pdfparagraphs.pdf_paragraphs(read_lines(tmp_path, [left + right]), ())
     assert [p["text"].split()[0] for p in paras] == [
         "One",
         "Two",
@@ -369,7 +381,7 @@ def test_a_paragraph_ending_in_a_raised_citation_number(tmp_path):
     lines += [body(f"{FULL} {k}") for k in range(6)]
     lines += [body("and ends at a citation"), ("12", 160, 8, -6), (".", 170, 10, 6)]
     lines += [body(f"Two {FULL}", 24), *[body(f"{FULL} {k}") for k in range(6)]]
-    paras, _ = extract.pdf_paragraphs(read_lines(tmp_path, [lines]), ())
+    paras, _ = pdfparagraphs.pdf_paragraphs(read_lines(tmp_path, [lines]), ())
     assert [p["text"].split()[0] for p in paras] == ["One", "Two"]
 
 
@@ -385,7 +397,7 @@ def test_an_abstract_set_apart_ends_where_the_main_text_starts(tmp_path):
     lines += [at(f"{FULL} {k}") for k in range(6)]
     lines += [("Results", 55, 12, 24), at(f"We found {FULL}", drop=20)]
     lines += [at(f"{FULL} {k}") for k in range(6)]
-    paras, _ = extract.pdf_paragraphs(read_lines(tmp_path, [lines]), ())
+    paras, _ = pdfparagraphs.pdf_paragraphs(read_lines(tmp_path, [lines]), ())
     assert [(p["section"], p["text"].split()[0]) for p in paras] == [
         ("Abstract", "We"),
         ("Main text", "The"),
@@ -401,7 +413,7 @@ def test_a_line_pushed_down_by_a_formula_stays_in_its_paragraph(tmp_path):
     lines += [body(f"and the made-up rate a/b {FULL}", 19)]
     lines += [body(f"{FULL} {k}") for k in range(3)] + [body("It ends.")]
     lines += [body(f"Two {FULL}", 24), *[body(f"{FULL} {k}") for k in range(3)]]
-    paras, _ = extract.pdf_paragraphs(read_lines(tmp_path, [lines]), ())
+    paras, _ = pdfparagraphs.pdf_paragraphs(read_lines(tmp_path, [lines]), ())
     assert [p["text"].split()[0] for p in paras] == ["One", "Two"]
 
 
@@ -417,7 +429,7 @@ def test_a_full_line_read_in_pieces_does_not_end_its_paragraph(tmp_path):
     lines += [body(f"the line, as it {FULL}", 18)]
     lines += [body(f"{FULL} {k}") for k in range(3)] + [body("It ends.")]
     lines += [body(f"Two {FULL}", 24), *[body(f"{FULL} {k}") for k in range(3)]]
-    paras, _ = extract.pdf_paragraphs(read_lines(tmp_path, [lines]), ())
+    paras, _ = pdfparagraphs.pdf_paragraphs(read_lines(tmp_path, [lines]), ())
     assert [p["text"].split()[0] for p in paras] == ["One", "Two"]
 
 
@@ -426,7 +438,7 @@ def test_back_matter_in_smaller_type(tmp_path):
     lines += [body(f"{FULL} {k}") for k in range(5)] + [body("It ends.")]
     lines += [("Data Availability", 50, 10, 24)]
     lines += [(f"The made-up data {FULL}", 50, 8, 12), ("are online.", 50, 8, 10)]
-    paras, _ = extract.pdf_paragraphs(read_lines(tmp_path, [lines]), ())
+    paras, _ = pdfparagraphs.pdf_paragraphs(read_lines(tmp_path, [lines]), ())
     assert [(p["section"], p["text"].split()[0]) for p in paras] == [
         ("Results", "One"),
         ("Data Availability", "The"),
@@ -439,7 +451,7 @@ def test_raised_citation_numbers_stay_in_their_paragraph(tmp_path):
     lines += [body(f"{FULL} {k}") for k in range(3)]
     lines += [body("as shown before"), ("3,5", 130, 8, -6), body("and again", 20)]
     lines += [body(f"{FULL} {k}") for k in range(3)]
-    paras, _ = extract.pdf_paragraphs(read_lines(tmp_path, [lines]), ())
+    paras, _ = pdfparagraphs.pdf_paragraphs(read_lines(tmp_path, [lines]), ())
     assert len(paras) == 1
     assert "as shown before3,5 and again" in paras[0]["text"]
 
@@ -451,7 +463,7 @@ def test_a_drop_cap_opens_its_paragraph(tmp_path):
     lines += [(f"beside {FULL}", 80, 10, 14)]
     lines += [body(f"{FULL} {k}") for k in range(5)] + [body("It ends.")]
     lines += [indented(f"Two {FULL}")] + [body(f"{FULL} {k}") for k in range(5)]
-    paras, _ = extract.pdf_paragraphs(read_lines(tmp_path, [lines]), ())
+    paras, _ = pdfparagraphs.pdf_paragraphs(read_lines(tmp_path, [lines]), ())
     assert [p["text"][:6] for p in paras] == ["One is", "Two is"]
 
 
@@ -463,7 +475,7 @@ def test_a_drop_cap_starts_the_main_text(tmp_path):
     lines += [(f"beside {FULL}", 80, 10, 14), (f"beside {FULL}", 80, 10, 14)]
     lines += [body(f"{FULL} {k}") for k in range(5)] + [body("It ends.")]
     lines += [("Results", 50, 12, 20)] + [body(f"Two {FULL} {k}") for k in range(5)]
-    paras, _ = extract.pdf_paragraphs(read_lines(tmp_path, [lines]), ())
+    paras, _ = pdfparagraphs.pdf_paragraphs(read_lines(tmp_path, [lines]), ())
     got = [(p["section"], p["text"][:3]) for p in paras]
     assert ("Main text", "One") in got
     assert got[-1] == ("Results", "Two")
@@ -491,7 +503,7 @@ def test_a_footnote_in_the_front_matter_does_not_end_its_paragraph(tmp_path):
             *[body(f"{FULL} {k}") for k in range(4)],
         ],
     ]
-    paras, _ = extract.pdf_paragraphs(read_lines(tmp_path, pages), ())
+    paras, _ = pdfparagraphs.pdf_paragraphs(read_lines(tmp_path, pages), ())
     got = [p["text"].split()[0] for p in paras]
     assert got == ["A", "One", "1Made-Up", "Correspondence", "Two", "Three"]
     assert "and runs on" in paras[1]["text"] and "and ends." in paras[1]["text"]
@@ -507,7 +519,7 @@ def test_run_in_headings_in_smaller_type(tmp_path):
     lines += para("more")
     lines += [("**A made-up heading in bold type set on**", 50, 8.5, 14)]
     lines += [("**two lines.** Next", 50, 10, 14, 8.5), *para("more")]
-    paras, _ = extract.pdf_paragraphs(read_lines(tmp_path, [lines]), ())
+    paras, _ = pdfparagraphs.pdf_paragraphs(read_lines(tmp_path, [lines]), ())
     assert [p["text"].split()[0] for p in paras] == ["One", "Then", "Next"]
     assert [p["section"].split(" › ")[-1] for p in paras[1:]] == [
         "A made-up heading in bold type",
@@ -531,7 +543,7 @@ def test_headings_in_larger_type(tmp_path):
         [*lines(w, 10), margin, body(f"{w} {FULL}", 7), *lines(w + "x", 10)]
         for w in ("ab", "cd")
     ]
-    paras, left_out = extract.pdf_paragraphs(read_lines(tmp_path, pages), ())
+    paras, left_out = pdfparagraphs.pdf_paragraphs(read_lines(tmp_path, pages), ())
     got = [(p["section"], p["text"].split()[0]) for p in paras]
     assert got == [
         ("Methods", "One"),
@@ -539,7 +551,7 @@ def test_headings_in_larger_type(tmp_path):
         ("Methods › Task and made-up stimuli", "Three"),
     ]
     assert "three 3 " + FULL + " and goes on past" in paras[2]["text"]
-    assert left_out[extract.OTHER] == 5  # three margin labels, two figure labels
+    assert left_out[pdfparagraphs.OTHER] == 5  # three margin labels, two figure labels
 
 
 def test_headings_below_the_outline(tmp_path):
@@ -562,8 +574,8 @@ def test_headings_below_the_outline(tmp_path):
             + [body(FULL)] * 6
         ],
     )
-    assert extract.layout(lines).font == "Helvetica"
-    paras, _ = extract.pdf_paragraphs(lines, ())
+    assert pdflines.layout(lines).font == "Helvetica"
+    paras, _ = pdfparagraphs.pdf_paragraphs(lines, ())
     got = [(p["section"], p["text"][:20]) for p in paras]
     assert got == [
         ("Results", "Accuracy was measure"),
@@ -586,7 +598,7 @@ def test_headings_whose_second_line_starts_in_lower_case(tmp_path):
     lines += [body("**a second line of its own**"), *para("Two")]
     lines += [body("**Another made-up heading in bold (Figure**")]
     lines += [body(f"**2A).** Three {FULL}")] + [body(f"{FULL} {k}") for k in range(5)]
-    paras, _ = extract.pdf_paragraphs(read_lines(tmp_path, [lines]), ())
+    paras, _ = pdfparagraphs.pdf_paragraphs(read_lines(tmp_path, [lines]), ())
     assert [(p["section"], p["text"].split()[0]) for p in paras] == [
         ("Results", "One"),
         (
@@ -608,7 +620,7 @@ def test_figure_supplement_legends_after_the_references(tmp_path):
     lines += [small("Figure 1-figure supplement 1: A made-up title. Panel A shows", 20)]
     lines += [small("made-up things.")]
     lines += [small("Figure 1-figure supplement 2: Another title. It shows more.", 20)]
-    paras, _ = extract.pdf_paragraphs(read_lines(tmp_path, [lines]), ())
+    paras, _ = pdfparagraphs.pdf_paragraphs(read_lines(tmp_path, [lines]), ())
     assert [(p["section"], p["text"]) for p in paras][1:] == [
         ("Figure 1—figure supplement 1 legend", "A made-up title."),
         ("Figure 1—figure supplement 1 legend", "Panel A shows made-up things."),
@@ -636,7 +648,7 @@ def test_run_in_headings_from_the_outline(tmp_path):
         Heading("A made-up heading in larger type.", 2, 1),
         Heading("Another made-up heading set over two lines.", 2, 1),
     )
-    paras, _ = extract.pdf_paragraphs(read_lines(tmp_path, [lines]), outline)
+    paras, _ = pdfparagraphs.pdf_paragraphs(read_lines(tmp_path, [lines]), outline)
     assert [(p["section"], p["text"].split()[0]) for p in paras] == [
         ("Results", "One"),
         ("Results › A made-up heading in larger type.", "Then"),
@@ -666,7 +678,7 @@ def test_headings_in_a_section_set_wider(tmp_path):
         + [indented(f"Four {wide}")]
         + [body(f"four {k} {wide}") for k in range(8)]
     )
-    paras, _ = extract.pdf_paragraphs(read_lines(tmp_path, pages), ())
+    paras, _ = pdfparagraphs.pdf_paragraphs(read_lines(tmp_path, pages), ())
     got = [(p["section"], p["text"].split()[0]) for p in paras]
     assert got[-3:] == [
         ("Methods", "Two"),
@@ -691,7 +703,7 @@ def test_paragraphs_set_apart_by_space_across_pages(tmp_path):
         [*para("Two", 6, 14), body(f"and two runs on {FULL}")],
         [body(f"onto this page {FULL}"), body("and ends."), *para("Three", 6)],
     ]
-    paras, _ = extract.pdf_paragraphs(read_lines(tmp_path, pages), ())
+    paras, _ = pdfparagraphs.pdf_paragraphs(read_lines(tmp_path, pages), ())
     assert [p["text"].split()[0] for p in paras] == ["One", "Two", "Three"]
 
 
@@ -715,7 +727,7 @@ def test_a_section_set_in_smaller_type(tmp_path):
             + [methods("and ended here.")],
         ],
     )
-    paras, _ = extract.pdf_paragraphs(lines, ())
+    paras, _ = pdfparagraphs.pdf_paragraphs(lines, ())
     got = [(p["section"], p["text"][:16]) for p in paras]
     assert got == [
         ("Introduction", "An introduction "),
@@ -747,7 +759,7 @@ def test_a_long_section_in_smaller_type_indented_less(tmp_path):
         section("Results", "Five", 10, 12, 14, 14),
         section("Discussion", "Six", 10, 12, 14, 14),
     ]
-    paras, _ = extract.pdf_paragraphs(read_lines(tmp_path, pages), ())
+    paras, _ = pdfparagraphs.pdf_paragraphs(read_lines(tmp_path, pages), ())
     got = [(p["section"], p["text"].split(" is a")[0]) for p in paras]
     assert got == [
         (name, f"{p} {k}")
@@ -787,7 +799,7 @@ def test_a_legend_continued_on_the_next_page(tmp_path):
             ],
         ],
     )
-    paras, left_out = extract.pdf_paragraphs(lines, ())
+    paras, left_out = pdfparagraphs.pdf_paragraphs(lines, ())
     got = [(p["section"], p["text"][:24], p["pages"]) for p in paras]
     assert got == [
         ("Results", "Accuracy was measured an", [1]),
@@ -799,11 +811,11 @@ def test_a_legend_continued_on_the_next_page(tmp_path):
     assert paras[2]["text"].endswith(
         "made-up task, and panel B shows the same for another made-up task."
     )
-    assert left_out == {extract.MARKER: 2}
+    assert left_out == {pdfparagraphs.MARKER: 2}
 
 
 def test_outline_titles_lose_invisible_characters():
-    assert extract._visible("\ufeffResults\u200d \ufffc") == "Results"
+    assert pdftext._visible("\ufeffResults\u200d \ufffc") == "Results"
 
 
 def test_outline_entries_that_point_at_no_page_are_left_out(tmp_path):
@@ -815,7 +827,7 @@ def test_outline_entries_that_point_at_no_page_are_left_out(tmp_path):
     )
     path = tmp_path / "paper.pdf"
     writer.write(path)
-    _, outline = extract.read_pdf(path)
+    _, outline = pdftext.read_pdf(path)
     assert [h.title for h in outline] == ["Results"]
 
 
@@ -833,7 +845,7 @@ def test_hyphens_with_a_space_after_them(tmp_path):
         ],
     )
     assert [ln.hyphen for ln in lines[0]] == [False, False, True, False, False]
-    paras, _ = extract.pdf_paragraphs(lines, ())
+    paras, _ = pdfparagraphs.pdf_paragraphs(lines, ())
     assert paras[0]["text"] == (
         f"A made-up word {FULL} and a word made-up across lines, a word "
         "hyphenated across lines, and pre- and post-tests, trial-to-trial."
@@ -841,21 +853,21 @@ def test_hyphens_with_a_space_after_them(tmp_path):
 
 
 def test_maths_fonts_characters_as_printed():
-    assert extract._symbols(" ¼ ð Þ þ", "AdvP4C4E74") == " = ( ) +"
-    assert extract._symbols(" /C0 /C2/C14 /C138 fg 0", "AdvP4C4E74") == " − ×° ] {} ′"
-    assert extract._symbols("s/C18/C19 ﬃ", "AdvP4C4E46") == "s() "
-    assert extract._symbols("½", "AdvP4C4E74") == "["
-    assert extract._symbols(";", "AdvP4C4E51") == ","
-    assert extract._symbols("p ¼ 0.03", "Times-Roman") == "p ¼ 0.03"
+    assert pdftext.symbols(" ¼ ð Þ þ", "AdvP4C4E74") == " = ( ) +"
+    assert pdftext.symbols(" /C0 /C2/C14 /C138 fg 0", "AdvP4C4E74") == " − ×° ] {} ′"
+    assert pdftext.symbols("s/C18/C19 ﬃ", "AdvP4C4E46") == "s() "
+    assert pdftext.symbols("½", "AdvP4C4E74") == "["
+    assert pdftext.symbols(";", "AdvP4C4E51") == ","
+    assert pdftext.symbols("p ¼ 0.03", "Times-Roman") == "p ¼ 0.03"
 
 
 def test_maths_fonts_in_the_text_layer_and_lines(tmp_path):
     path = tmp_path / "made_up.pdf"
     line = "Made-up rate a **~** 0.8 and b **z** c **{** d."
     path.write_bytes(make_pdf([[line]], second="AdvP40798"))
-    pages, _ = extract.read_pdf(path)
+    pages, _ = pdftext.read_pdf(path)
     assert pages[0].strip() == "Made-up rate a = 0.8 and b + c − d."
-    assert extract.read_lines(path)[0][0].text == "Made-up rate a = 0.8 and b + c − d."
+    assert pdflines.read_lines(path)[0][0].text == "Made-up rate a = 0.8 and b + c − d."
 
 
 def test_a_subscript_run_on_into_the_sentence_keeps_the_body_size(tmp_path):
@@ -874,19 +886,19 @@ def test_a_subscript_run_on_into_the_sentence_keeps_the_body_size(tmp_path):
     )
     writer.pages[0].replace_contents(stream)
     writer.write(path)
-    [[line]] = extract.read_lines(path)
+    [[line]] = pdflines.read_lines(path)
     assert line.text == "Values (Bt+1) are updated by a made-up rule"
     assert (line.size, line.y) == (10, 700)
 
 
 def test_a_sentence_can_start_with_a_greek_letter():
-    assert extract.SENTENCE.split("Made-up rates. τ is a time constant.") == [
+    assert locate.SENTENCE.split("Made-up rates. τ is a time constant.") == [
         "Made-up rates.", "τ is a time constant.",
     ]  # fmt: skip
 
 
 def test_jats_paragraphs():
-    paras = extract.jats_paragraphs(ET.fromstring(JATS))
+    paras = jats.jats_paragraphs(ET.fromstring(JATS))
     got = [(p["section"], p["paragraph"], p["text"]) for p in paras]
     assert got == [
         ("Abstract", 1, "We made up a study."),
@@ -926,7 +938,7 @@ def test_lead_in_line_with_maths_is_text(tmp_path):
             + [body(FULL)] * 10
         ],
     )
-    [found] = extract.find_equations(lines, 612)
+    [found] = equations.find_equations(lines, 612)
     assert found.number == "1"
     assert "<" not in found.text
     # no higher than the lead-in line's baseline (its tails are trimmed off)
@@ -952,7 +964,7 @@ def test_list_items_with_maths_are_text(tmp_path):
             + [body(FULL)] * 10
         ],
     )
-    [found] = extract.find_equations(lines, 612)
+    [found] = equations.find_equations(lines, 612)
     assert found.number == "1"
 
 
@@ -961,7 +973,7 @@ def test_a_paragraph_opening_with_a_figure_label_is_body_text(tmp_path):
     lines += [indented(f"Figure 2. shows the made-up results {FULL}")]
     lines += [body(f"{k} {FULL}") for k in range(6)] + [body("It ends.")]
     lines += [small(f"Figure 3. A made-up legend {FULL}", 30), small("It ends.")]
-    paras, _ = extract.pdf_paragraphs(read_lines(tmp_path, [lines]), ())
+    paras, _ = pdfparagraphs.pdf_paragraphs(read_lines(tmp_path, [lines]), ())
     got = [(p["section"], p["text"][:16]) for p in paras]
     assert got == [
         ("Results", "One is a full li"),
@@ -990,8 +1002,8 @@ def test_a_legend_set_in_is_text(tmp_path):
             + [indented(FULL), body(FULL)] * 10
         ],
     )
-    assert extract.layout(lines).indent == 12  # not the legend's 8
-    assert extract.find_equations(lines, 612) == []
+    assert pdflines.layout(lines).indent == 12  # not the legend's 8
+    assert equations.find_equations(lines, 612) == []
 
 
 def test_a_legends_short_last_line_with_maths_is_text(tmp_path):
@@ -1016,7 +1028,7 @@ def test_a_legends_short_last_line_with_maths_is_text(tmp_path):
             + [indented(FULL), body(FULL)] * 10
         ],
     )
-    assert extract.find_equations(lines, 612) == []
+    assert equations.find_equations(lines, 612) == []
 
 
 def test_a_root_sign_set_high_in_a_legend_is_text(tmp_path):
@@ -1034,7 +1046,7 @@ def test_a_root_sign_set_high_in_a_legend_is_text(tmp_path):
             + [indented(FULL), body(FULL)] * 10
         ],
     )
-    assert extract.find_equations(lines, 612) == []
+    assert equations.find_equations(lines, 612) == []
     # with room, set apart, it is one
     lines = read_lines(
         tmp_path,
@@ -1047,20 +1059,20 @@ def test_a_root_sign_set_high_in_a_legend_is_text(tmp_path):
             + [indented(FULL), body(FULL)] * 10
         ],
     )
-    assert len(extract.find_equations(lines, 612)) == 1
+    assert len(equations.find_equations(lines, 612)) == 1
 
 
 def test_a_line_a_formula_cuts_in_two_is_judged_whole():
     # the halves of a line, a subscript between them, a root sign set high,
     # and a line in the next column, on the same baseline but far off
     page = [
-        extract.Line("the made-up points show each of the", 58, 500, 9),
-        extract.Line("i =", 216, 499.4, 5),
-        extract.Line("√", 225, 509, 9),
-        extract.Line("cases, each made up just as the rest", 230, 500, 9),
-        extract.Line("made-up text in the other column", 400, 500, 9),
+        pdflines.Line("the made-up points show each of the", 58, 500, 9),
+        pdflines.Line("i =", 216, 499.4, 5),
+        pdflines.Line("√", 225, 509, 9),
+        pdflines.Line("cases, each made up just as the rest", 230, 500, 9),
+        pdflines.Line("made-up text in the other column", 400, 500, 9),
     ]
-    whole = extract._whole_lines(page, [50, 400])
+    whole = equations._whole_lines(page, [50, 400])
     halves = (
         "the made-up points show each of the i = cases, each made up just as the rest"
     )
@@ -1079,13 +1091,13 @@ def test_a_display_beside_text_in_the_other_column(tmp_path):
     page += [("y = a + b", 400, 10, 24), (right, 330, 10, 24)]
     page += [(right, 330, 10, 12)] * 26
     lines = read_lines(tmp_path, [page])
-    [found] = extract.find_equations(lines, 612)
+    [found] = equations.find_equations(lines, 612)
     assert found.text == "y = a + b"
 
 
 def test_jats_equations():
     # one in a paragraph, one set after it (a picture, with no text)
-    assert extract.jats_equations(ET.fromstring(JATS)) == [
+    assert jats.jats_equations(ET.fromstring(JATS)) == [
         {"number": "1", "section": "Results › Accuracy", "paragraph": 3, "at": 6,
          "text": "y"},
         {"number": "2", "section": "Results › Accuracy", "paragraph": 3, "at": 19,
@@ -1101,7 +1113,7 @@ def test_jats_equation_numbers_from_the_id_where_there_is_no_label():
         '<disp-formula id="eqnA2"><graphic/></disp-formula>'
         "</sec></body></article>"
     )
-    found = extract.jats_equations(ET.fromstring(xml))
+    found = jats.jats_equations(ET.fromstring(xml))
     assert [e["number"] for e in found] == [None, "A2"]
 
 
@@ -1109,7 +1121,7 @@ def test_locate_marks_where_a_paragraph_runs_onto_the_next_page():
     text = "Accuracy was 80%. It rose to 90%. Then it fell."
     paras = [{"section": "Results", "paragraph": 1, "text": text}]
     pages = ["Accuracy was 80%.", "It rose to 90%. Then it fell."]
-    extract.locate(paras, ManuscriptText(pages))
+    locate.locate(paras, ManuscriptText(pages))
     assert paras[0]["pages"] == [1, 2]
     assert paras[0]["page_starts"] == [[0, 1], [text.index("It rose"), 2]]
 
@@ -1118,7 +1130,7 @@ def test_locate_marks_a_page_that_starts_inside_a_sentence():
     text = "Accuracy was 80% and it rose to 90% by the end of training."
     paras = [{"section": "Results", "paragraph": 1, "text": text}]
     pages = ["Accuracy was 80% and it", "rose to 90% by the end of training."]
-    extract.locate(paras, ManuscriptText(pages))
+    locate.locate(paras, ManuscriptText(pages))
     assert paras[0]["pages"] == [1, 2]
     assert paras[0]["page_starts"] == [[0, 1], [text.index("rose"), 2]]
 
@@ -1126,7 +1138,7 @@ def test_locate_marks_a_page_that_starts_inside_a_sentence():
 def test_locate_finds_pages_and_lists_what_is_missing():
     paras = [{"section": "Results", "paragraph": 1,
               "text": "Accuracy was 80%. It was not 90%."}]  # fmt: skip
-    extract.locate(paras, ManuscriptText(["Intro.", "Accuracy was 80%. Then more."]))
+    locate.locate(paras, ManuscriptText(["Intro.", "Accuracy was 80%. Then more."]))
     assert paras[0]["pages"] == [2]
     assert paras[0]["not_in_pdf"] == ["It was not 90%."]
 
@@ -1137,7 +1149,7 @@ def test_locate_skips_a_page_where_a_sentence_is_also_printed():
     paras = [{"section": "Figure 2 legend", "paragraph": 1, "text": text}]
     pages = ["Error bars show the standard error of the mean.", "Intro.",
              "Lever presses by block. Error bars show the standard error of the mean."]  # fmt: skip
-    extract.locate(paras, ManuscriptText(pages))
+    locate.locate(paras, ManuscriptText(pages))
     assert paras[0]["pages"] == [3]
 
 
@@ -1147,7 +1159,7 @@ def test_locate_does_not_start_a_paragraph_at_a_short_sentence_printed_earlier()
     paras = [{"section": "Figure 2 legend", "paragraph": 2, "text": text}]
     pages = ["Intro. A.", "A. Methods.", "Results.", "A.",
              "A. Lever presses by block for every animal in the second cohort."]  # fmt: skip
-    extract.locate(paras, ManuscriptText(pages))
+    locate.locate(paras, ManuscriptText(pages))
     assert paras[0]["pages"] == [5]
     assert "page_starts" not in paras[0]
 
@@ -1164,7 +1176,7 @@ def test_locate_places_a_sentence_the_pdf_writes_differently_by_its_words():
         "Figure 1.",  # a page holding only a figure
         "and then the estimate of b was compared across all of the sessions.",
     ]
-    extract.locate(paras, ManuscriptText(pages))
+    locate.locate(paras, ManuscriptText(pages))
     assert paras[0]["pages"] == [1, 3]
     assert paras[0]["page_starts"] == [[0, 1], [text.index("and then"), 3]]
     assert paras[0]["not_in_pdf"] == [text]
@@ -1178,7 +1190,7 @@ def test_a_formula_given_as_a_picture_is_put_in_from_the_pdf():
         '<inline-formula><inline-graphic href="f2.gif"/></inline-formula> '
         "every block of trials in the session.</p></sec></body></article>"
     )
-    [para] = extract.jats_paragraphs(root)
+    [para] = jats.jats_paragraphs(root)
     text = para["text"]
     assert "sample of size" in text and "for every block" in text
     assert para["formulas"] == [text.index("of size"), text.index("every block")]
@@ -1186,7 +1198,7 @@ def test_a_formula_given_as_a_picture_is_put_in_from_the_pdf():
         "We fit the sample X = {xi} of size N to the model (2) and the fit "
         "was then repeated for b ∈ B every block of trials in the session."
     )
-    assert extract.fill_in([para], ManuscriptText([page]), []) == 2
+    assert locate.fill_in([para], ManuscriptText([page]), []) == 2
     assert para["text"] == (
         "We fit the sample X={xi} of size N to the model [Equation 2] and the "
         "fit was then repeated for b∈B every block of trials in the session."
@@ -1203,7 +1215,7 @@ def test_fill_in_puts_back_what_the_xml_leaves_out():
     equations = [{"section": "Results", "paragraph": 1, "at": text.index("[Eq")}]
     page = "Each group comprised ∼50 partic-\nipants. It rose to 90% (2). "
     pages = [page + "Each group comprised 61 participants in all."]
-    assert extract.fill_in(paras, ManuscriptText(pages), equations) == 1
+    assert locate.fill_in(paras, ManuscriptText(pages), equations) == 1
     filled = paras[0]["text"]
     assert filled.startswith("Each group comprised ∼50 participants. It rose")
     assert paras[0]["from_pdf"] == ["Each group comprised 50 participants."]
@@ -1228,8 +1240,8 @@ def test_extract_prefers_the_publishers_xml(tmp_path):
     ws = workspace(tmp_path)
     result = extract.extract(ws, "manuscript/paper.pdf")
     assert (result.route, result.source, result.paragraphs) == ("xml", "paper.xml", 14)
-    assert extract.read_pages(ws / extract.TEXT)[1].startswith(HEADER.format(2))
-    outline = json.loads((ws / extract.OUTLINE).read_text(encoding="utf-8"))
+    assert pdftext.read_pages(ws / pdftext.TEXT)[1].startswith(HEADER.format(2))
+    outline = json.loads((ws / pdftext.OUTLINE).read_text(encoding="utf-8"))
     assert outline == {"source": "paper.pdf", "headings": []}
     paras = read_paragraphs(ws / PARAGRAPHS)
     assert [p.label for p in paras][:3] == ["A1.1", "P1.1", "I1.1"]
@@ -1238,7 +1250,7 @@ def test_extract_prefers_the_publishers_xml(tmp_path):
         for p in json.loads((ws / PARAGRAPHS).read_text(encoding="utf-8"))
     )
     # the XML's equations; this PDF has none, so they have no pictures
-    listed = json.loads((ws / extract.EQUATIONS_FILE).read_text(encoding="utf-8"))
+    listed = json.loads((ws / equations.EQUATIONS_FILE).read_text(encoding="utf-8"))
     assert [(e["number"], e["page"], e["picture"]) for e in listed] == [
         ("1", None, None), ("2", None, None),
     ]  # fmt: skip
@@ -1263,56 +1275,57 @@ def test_extract_adds_a_supplements_pages(tmp_path):
         ws, "manuscript/paper.pdf", supplement="manuscript/figures.pdf"
     )
     assert "in figure legends" not in extract.describe(result)
-    assert "\n=== PAGE 4 (figures.pdf) ===\n" in (ws / extract.TEXT).read_text(
+    assert "\n=== PAGE 4 (figures.pdf) ===\n" in (ws / pdftext.TEXT).read_text(
         encoding="utf-8"
     )
-    assert len(extract.read_pages(ws / extract.TEXT)) == 3  # the article's only
+    assert len(pdftext.read_pages(ws / pdftext.TEXT)) == 3  # the article's only
     legend = next(
         p for p in read_paragraphs(ws / PARAGRAPHS) if p.section == "Figure 1 legend"
     )
     assert legend.page == 4
-    assert extract.read_text(ws / extract.TEXT).name(4) == "page 1 of figures.pdf"
+    assert pdftext.read_text(ws / pdftext.TEXT).name(4) == "page 1 of figures.pdf"
 
 
 def test_match_equations_by_number_then_in_order():
     def found(page, number):
-        return extract.Equation(page, [0], number, "", (0, 1, 2, 3))
+        return equations.Equation(page, [0], number, "", (0, 1, 2, 3))
 
     pdf = [found(1, "1"), found(1, None), found(2, None), found(2, "2"),
            found(3, None), found(4, "3")]  # fmt: skip
     xml = [{"number": n} for n in ("1", None, None, "2", None, None, "3", "4")]
-    pages = [r["page"] for r in extract.match_equations(xml, pdf)]
+    pages = [r["page"] for r in equations.match_equations(xml, pdf)]
     # after (1), two in each; after (2), one in the PDF but two in the XML
     assert pages == [1, 1, 2, 2, None, None, 4, None]
     # an XML without numbers, as many as the PDF has
     pages = [
-        r["page"] for r in extract.match_equations([{"number": None} for _ in pdf], pdf)
+        r["page"]
+        for r in equations.match_equations([{"number": None} for _ in pdf], pdf)
     ]
     assert pages == [1, 1, 2, 2, 3, 4]
 
 
 def test_match_equations_by_text_where_the_counts_differ():
     def found(page, text):
-        return extract.Equation(page, [0], None, text, (0, 1, 2, 3))
+        return equations.Equation(page, [0], None, text, (0, 1, 2, 3))
 
     # a table found as an equation, and one equation not found; the PDF's
     # text has the formula's pieces out of order
     pdf = [found(1, "y = a + b x"), found(2, "group 1 2 3 mean 0.4 0.5"),
            found(3, "( ) exp k t = z")]  # fmt: skip
     xml = [{"number": None, "text": t} for t in ("y=a+bx", "q=r/s", "z=exp(kt)", "w")]
-    pages = [r["page"] for r in extract.match_equations(xml, pdf)]
+    pages = [r["page"] for r in equations.match_equations(xml, pdf)]
     assert pages == [1, None, 3, None]
-    assert extract._alike("y=a+bx", "y = a + b x") == 1
+    assert equations._alike("y=a+bx", "y = a + b x") == 1
 
 
 def test_match_equations_a_row_that_goes_on_is_placed_with_the_one_above():
     # the XML sets apart a row of the formula the PDF prints as one
-    pdf = [extract.Equation(2, [0], "1", "y = a + b x (1)", (0, 1, 2, 3))]
+    pdf = [equations.Equation(2, [0], "1", "y = a + b x (1)", (0, 1, 2, 3))]
     xml = [{"number": "1", "text": "y=a"}, {"number": None, "text": "+bx"}]
-    assert [r["page"] for r in extract.match_equations(xml, pdf)] == [2, 2]
+    assert [r["page"] for r in equations.match_equations(xml, pdf)] == [2, 2]
     # a row that does not go on is not
     xml[1]["text"] = "z=c"
-    assert [r["page"] for r in extract.match_equations(xml, pdf)] == [2, None]
+    assert [r["page"] for r in equations.match_equations(xml, pdf)] == [2, None]
 
 
 def test_extract_from_the_pdf_alone(tmp_path):
@@ -1325,7 +1338,7 @@ def test_extract_from_the_pdf_alone(tmp_path):
     assert [p.label for p in read_paragraphs(ws / PARAGRAPHS)] == [
         "F1.1", "I1.1", "I1.2", "R1.1", "F2.1",
     ]  # fmt: skip
-    assert json.loads((ws / extract.EQUATIONS_FILE).read_text(encoding="utf-8")) == []
+    assert json.loads((ws / equations.EQUATIONS_FILE).read_text(encoding="utf-8")) == []
     assert "equations" not in extract.describe(result)
 
 
@@ -1333,7 +1346,7 @@ def test_extract_lists_display_equations(tmp_path):
     ws = workspace(tmp_path, xml=False)
     (ws / "materials" / "manuscript" / "paper.pdf").write_bytes(make_pdf(EQUATIONS))
     result = extract.extract(ws, "manuscript/paper.pdf")
-    listed = json.loads((ws / extract.EQUATIONS_FILE).read_text(encoding="utf-8"))
+    listed = json.loads((ws / equations.EQUATIONS_FILE).read_text(encoding="utf-8"))
     assert [e["number"] for e in listed] == ["1", "2", "3", None, "4"]
     # one without a number is known by its page and how far down it is
     assert [e["key"] for e in listed] == ["1", "2", "3", "p1@274", "4"]
@@ -1352,7 +1365,7 @@ def test_extract_lists_display_equations(tmp_path):
         "down": 104,
         "picture": "equations/001.png",
     }
-    pictures = sorted((ws / extract.PICTURES).iterdir())
+    pictures = sorted((ws / equations.PICTURES).iterdir())
     assert [p.name for p in pictures] == [f"00{n}.png" for n in range(1, 6)]
     assert pictures[0].read_bytes().startswith(b"\x89PNG")
     assert "Listed 5 display equations from the PDF" in extract.describe(result)
@@ -1381,7 +1394,7 @@ def test_extract_with_grobid(tmp_path, monkeypatch):
         ("Unplaced text", [2]),
     ]  # fmt: skip
     assert all(p["approximate"] for p in paras)
-    assert (ws / extract.FOLDER / "grobid.tei.xml").read_bytes() == GROBID_TEI
+    assert (ws / paragraphs.FOLDER / "grobid.tei.xml").read_bytes() == GROBID_TEI
 
 
 def test_extract_without_an_answer_from_grobid(tmp_path, monkeypatch):
@@ -1424,7 +1437,9 @@ def test_command_keeps_corrected_paragraphs(tmp_path, capsys):
 
 
 def test_spaces_the_pdf_put_inside_words_are_removed():
-    words = extract.Words(["Rates of multiple units collapsed at decision time. Then"])
+    words = pdfparagraphs.Words(
+        ["Rates of multiple units collapsed at decision time. Then"]
+    )
     text = "Rates of m ultiple units collap sed at decisio n, on -line, 5 -fold, 3 7, the n"
     mended, removed = words.mend(text)
     assert mended == (
@@ -1432,18 +1447,20 @@ def test_spaces_the_pdf_put_inside_words_are_removed():
     )
     # where each space was, so offsets into the text can follow
     assert [text[i] for i in removed] == [" "] * 5
-    assert extract._shift(len(text), removed) == len(mended)
+    assert pdfparagraphs._shift(len(text), removed) == len(mended)
 
 
 def test_hyphens_at_lines_ends_follow_the_texts_own_words():
     texts = ["the per-block rate", "an accumulation"]
     # an unclear hyphen goes, unless the text's other unmarked hyphens at
     # lines' ends all belong to their words (a PDF exported from Word)
-    words = extract.Words(texts, [("accu", "mulation"), ("made", "up")])
+    words = pdfparagraphs.Words(texts, [("accu", "mulation"), ("made", "up")])
     assert words.keeps_hyphen("per", "block")
     assert not words.keeps_hyphen("accu", "mulation")
     assert not words.keeps_hyphen("hyphen", "ated")
-    word_export = extract.Words([*texts, "made-up"], [("per", "block"), ("made", "up")])
+    word_export = pdfparagraphs.Words(
+        [*texts, "made-up"], [("per", "block"), ("made", "up")]
+    )
     assert word_export.keeps_hyphen("hyphen", "ated")
 
 
@@ -1486,7 +1503,7 @@ def test_legend_labels_in_the_reference_list_are_reported(tmp_path):
     lines += [
         body("Figure 1-figure supplement 1: A made-up legend in an unknown place.")
     ]
-    _, left_out = extract.pdf_paragraphs(read_lines(tmp_path, [lines]), ())
-    assert left_out == {"References": 1, extract.LEGENDS_LEFT_OUT: 1}
+    _, left_out = pdfparagraphs.pdf_paragraphs(read_lines(tmp_path, [lines]), ())
+    assert left_out == {"References": 1, pdfparagraphs.LEGENDS_LEFT_OUT: 1}
     result = extract.Result("pdf", 1, left_out=dict(left_out))
     assert "start like figure legends" in extract.describe(result)
