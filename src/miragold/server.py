@@ -181,18 +181,23 @@ SCRIPT = """
     return form;
   }
 
-  // A button in the item's bar that opens its form in place of the bar.
+  // A button in the item's bar that opens its form in place of the bar. The form is built on the
+  // first click: built for every item up front, the forms of a long paper freeze the page.
   function action(bar, host, label, op, kind, target, {fields = "", reason = "", collect = () => ({}), open} = {}) {
     const btn = document.createElement("button");
     btn.type = "button"; btn.className = "rv-btn"; btn.textContent = label;
-    const form = makeForm(fields, reason, collect, () => ({operation: op, target_kind: kind, target}),
-      () => { bar.hidden = false; btn.focus(); });
+    let form = null;
     btn.addEventListener("click", () => {
+      if (!form) {
+        form = makeForm(typeof fields === "function" ? fields() : fields, reason, collect,
+          () => ({operation: op, target_kind: kind, target}), () => { bar.hidden = false; btn.focus(); });
+        host.append(form);
+      }
       bar.hidden = true; form.hidden = false;
       if (open) open(form);
       (form.querySelector("input:not([name=reviewer]), select, textarea") || form.reason).focus();
     });
-    bar.append(btn); host.append(form);
+    bar.append(btn);
   }
   const bar = (host) => { const b = document.createElement("div"); b.className = "rv-bar"; host.append(b); return b; };
 
@@ -259,14 +264,14 @@ SCRIPT = """
       fields: `<label>Status you would give <select name="status">${options(STATUSES)}</select></label>`,
       collect: (f) => ({status: f.status.value})});
     // The finding's evidence as the page shows it, in the record's order
-    const shown = [...el.querySelectorAll(".ev")].map((ev, i) => {
+    const shown = () => [...el.querySelectorAll(".ev")].map((ev, i) => {
       const stmt = ev.querySelector(".stmt"), where = ev.querySelector(".where");
       return `<label class="rv-keep"><input type="checkbox" name="keep" value="${i}" checked>
         ${esc(stmt ? stmt.textContent : `Evidence ${i + 1}`)}${where ? ` <span class="rv-quote">${esc(where.textContent)}</span>` : ""}</label>`;
     }).join("");
     const summary = el.querySelector(".f-sum");
     action(b, el, "Edit trace…", "edit_trace", "finding", id, {
-      fields: `<div><b>Evidence to keep</b>${shown || "<p class='rv-quote'>The page does not list this finding's evidence.</p>"}</div>
+      fields: () => `<div><b>Evidence to keep</b>${shown() || "<p class='rv-quote'>The page does not list this finding's evidence.</p>"}</div>
         ${evidenceFields}
         <label>Summary <textarea name="summary">${esc(summary ? summary.textContent : "")}</textarea></label>`,
       open: (f) => { if (!f.wired) { wireEvidence(f); f.wired = true; } },
