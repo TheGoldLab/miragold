@@ -992,6 +992,12 @@ everything in it by these fixed paths:
 | `notes/` | The auditor's notes |
 | `README.md` | What is in the workspace, how to rebuild it, and the generated status paragraph |
 
+To see and undo every change made to a workspace, by you, an assistant,
+or a command, you can keep it in a local git repository. Leave
+`materials/` and `derivations/output/` out of it by listing them in
+`.git/info/exclude`: the code's own history is then still the one
+miragold reads.
+
 ## Glossary
 
 | Term | Meaning |

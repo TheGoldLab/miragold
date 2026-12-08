@@ -90,6 +90,23 @@ def _git(cwd: Path, *args: str) -> str:
     ).stdout
 
 
+def _top(folder: Path) -> Path:
+    """The git repository that holds ``folder``.
+
+    A repository that ignores the folder does not count, such as a history
+    kept of the whole workspace that leaves ``materials/`` out: the code is
+    then read as a copy without git. Raises ``CalledProcessError`` when no
+    repository holds it.
+    """
+    top = Path(_git(folder, "rev-parse", "--show-toplevel").strip())
+    ignored = subprocess.run(
+        ["git", "check-ignore", "-q", str(folder.resolve())], cwd=top, check=False
+    )
+    if ignored.returncode == 0:
+        raise subprocess.CalledProcessError(1, "git check-ignore")
+    return top
+
+
 def _notebook(text: str) -> tuple[list[str], list[tuple[int, int | None, str]]]:
     """The notebook view (see ``notebook_lines``) and the text cells, each
     with its number and the view's line where the next code cell starts
@@ -183,7 +200,7 @@ def read_lines(path: Path) -> list[str]:
 
 @cache
 def _text_at_commit(path: Path, commit: str) -> str | None:
-    repo = Path(_git(path.parent, "rev-parse", "--show-toplevel").strip())
+    repo = _top(path.parent)
     rel = path.resolve().relative_to(repo.resolve()).as_posix()
     try:
         return _git(repo, "show", f"{commit}:{rel}")
@@ -202,7 +219,7 @@ def list_files(code_root: Path, commit: str | None) -> list[str]:
     """Files in the local copy, at ``commit`` when it is a git repository."""
     if commit is not None:
         try:
-            top = Path(_git(code_root, "rev-parse", "--show-toplevel").strip())
+            top = _top(code_root)
             prefix = code_root.resolve().relative_to(top.resolve()).as_posix()
             names = _git(top, "ls-tree", "-r", "-z", "--name-only", commit, "--", ".")
             out = []

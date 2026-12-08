@@ -138,3 +138,32 @@ def test_a_matlab_notebook_uses_matlab_comments():
         "% code cell 1",
     ]
     assert codeindex.index_lines("a.ipynb", lines).first_set == (("x", 3),)
+
+
+def test_a_workspace_history_that_leaves_materials_out_is_not_the_codes_repo(
+    tmp_path,
+):
+    import subprocess
+
+    def git(*args):
+        subprocess.run(["git", *args], cwd=tmp_path, check=True, capture_output=True)
+
+    code = tmp_path / "materials" / "code"
+    code.mkdir(parents=True)
+    (code / "fit.py").write_text("rate = 0.5\n")
+    (tmp_path / "notes.md").write_text("notes\n")
+    git("init", "-q")
+    (tmp_path / ".git" / "info" / "exclude").write_text("/materials/\n")
+    git("add", "-A")
+    git("-c", "user.name=t", "-c", "user.email=t@example.org", "commit", "-qm", "x")
+    head = subprocess.run(
+        ["git", "rev-parse", "HEAD"],
+        cwd=tmp_path,
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout.strip()
+
+    # read from the working copy, as for any code copy without git
+    assert codeindex.code_text(code, "fit.py", head) == "rate = 0.5\n"
+    assert codeindex.list_files(code, head) == ["fit.py"]
