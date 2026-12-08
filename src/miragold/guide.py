@@ -618,10 +618,14 @@ class Guide:
         inbox = self.workspace / "work" / step / INBOX
         answers = handoffs.answer_dir(self.workspace, step)
         replies = inbox.parent / "replies"
+        waiting = {h.name for h in pending()}
         for reply in sorted(inbox.glob("*.*")):
-            # accepted already, by miragold import: kept with the others
+            # accepted already, by miragold import: kept with the others. An
+            # answer for a task handed off again (crosscheck, after the record
+            # changed) is out of date, so the reply to it is read below.
             if (
                 reply.suffix in (".txt", ".md", ".json")
+                and reply.stem not in waiting
                 and (answers / f"{reply.stem}.json").is_file()
             ):
                 reply.with_name(reply.stem + PROBLEMS).unlink(missing_ok=True)

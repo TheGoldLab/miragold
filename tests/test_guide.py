@@ -627,6 +627,28 @@ def test_a_reply_accepted_by_import_is_kept_with_the_others(tmp_path):
     assert (work / "replies" / "segment-R1.1.txt").read_text() == "the reply"
 
 
+def test_a_reply_to_a_task_handed_off_again_is_read(tmp_path):
+    # crosscheck's answer is out of date once the record changes: its task
+    # waits again, and the new reply must be checked, not filed away
+    ws = tmp_path / "audit"
+    work = ws / "work" / "crosscheck"
+    for folder in ("answers", "inbox"):
+        (work / folder).mkdir(parents=True)
+    (work / "answers" / "crosscheck.json").write_text("{}")
+    (work / "inbox" / "crosscheck.txt").write_text("the new reply")
+    read = []
+
+    def check(text, name):
+        read.append(text)
+        return None, ["a problem"]
+
+    g = guide.Guide(ws, interactive=False)
+    task = types.SimpleNamespace(name="crosscheck")
+    g.read_inbox("crosscheck", lambda: [task], check, None)
+    assert read == ["the new reply"]
+    assert not (work / "replies").exists()
+
+
 def test_tasks_still_waiting_are_listed_beside_a_script_that_waits(tmp_path):
     @dataclasses.dataclass
     class Task:
