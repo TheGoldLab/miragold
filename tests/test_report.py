@@ -229,7 +229,10 @@ def test_a_value_printed_in_two_claims_is_listed_and_on_both_cards(ws, monkeypat
         date=datetime.date(2026, 11, 1), fingerprint=review.fingerprint(x),
     ))  # fmt: skip
     html, _ = report.render(ws)
-    assert "Reviewer confirmed: The same trials." in html
+    assert (
+        '<p class="rv" data-decision="confirm">Reviewer confirmed. '
+        '<span class="rv-text">The same trials.</span>'
+    ) in html  # the review page's Edit button reads these
     monkeypatch.setattr(report.crosscheck, "current", lambda ws, rec: None)
     html, _ = report.render(ws)
     assert "not compared yet; the crosscheck step waits for an answer" in html

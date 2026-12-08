@@ -129,7 +129,8 @@ finding, and saves an optional Respond with it (only if changed: the box
 holds the response in force); each note in the Review section has an Edit
 button that opens Review claim filled in with it; Edit claim gives Confirm,
 Edit, Split, Merge, or Remove on the claim. Cross-claim findings have
-Confirm and Override, and Add claim works from a text selection in a
+Confirm and Override, and the reviewer's note on one has an Edit button
+that opens that form filled in with it. Add claim works from a text selection in a
 manuscript paragraph. Each form is built when its button is first clicked,
 and checks its own fields. A form's entries are sent together; the server
 checks each against the reviewed record with the ones before it applied,

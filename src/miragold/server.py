@@ -24,7 +24,9 @@ materials) and adds a small script with the review operations of decision
   its findings ticked and its decision and reason filled in. *Edit claim*
   confirms the claim, or edits, splits, merges, or removes it.
 - ``data-cross-id`` on each cross-claim finding in the list of them
-  (each on its own card, ``.xcard``): Confirm, Override.
+  (each on its own card, ``.xcard``): Confirm, Override. The reviewer's
+  note on it (``data-decision``, its reason in ``.rv-text``) has an Edit
+  button that opens that form with its decision and reason filled in.
 - ``data-section`` and ``data-paragraph`` on the element holding each
   manuscript paragraph's text, exactly as extracted. Selecting text there
   gives the quote for an Edit, the parts of a Split, or a new claim (Add).
@@ -293,11 +295,24 @@ SCRIPT = """
 
   for (const el of document.querySelectorAll(".xcard [data-cross-id]")) {
     const id = el.dataset.crossId, b = bar(el);
-    action(b, el, "Confirm…", "confirm", "cross", id);
-    action(b, el, "Override…", "override", "cross", id, {
+    const confirm = action(b, el, "Confirm…", "confirm", "cross", id);
+    const override = action(b, el, "Override…", "override", "cross", id, {
       fields: `<label>Status you would give <select name="status">${options(STATUSES.filter(([v]) =>
         v === "consistent" || v === "differs"))}</select></label>`,
       collect: (f) => ({status: f.status.value})});
+    // Edit the reviewer's note: open its form with its decision and reason filled in.
+    const note = el.querySelector(".rv[data-decision]");
+    if (!note) continue;
+    const btn = document.createElement("button");
+    btn.type = "button"; btn.className = "rv-btn rv-edit"; btn.textContent = "Edit";
+    btn.addEventListener("click", () => {
+      const [op, status] = note.dataset.decision.split(":");
+      (op === "confirm" ? confirm : override)((f) => {
+        if (status) f.status.value = status;
+        f.reason.value = note.querySelector(".rv-text").textContent; f.reason.focus();
+      });
+    });
+    note.append(" ", btn);
   }
 
   // A finding's evidence as the page shows it, in the record's order, each with a box to keep it.

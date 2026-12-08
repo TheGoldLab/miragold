@@ -430,31 +430,33 @@ class _Page:
 
     def reviewer_line(self, x: CrossFinding) -> str:
         """The reviewer's confirmation or override of a cross-claim finding,
-        beside (never instead of) the computed status."""
+        beside (never instead of) the computed status. Like a note in a
+        claim's Review section, it carries what the review form needs to
+        edit it: ``data-decision`` and its reason in ``.rv-text``."""
         r = self.cross_reviews.get(x.id)
         if r is None:
             return ""
         o = r.entry
+        confirm = o.operation is review.Operation.CONFIRM
+        data = f'data-decision="{"confirm" if confirm else f"status:{o.status.value}"}"'
         who = f'<span class="who">({escape(o.reviewer)}, {o.date.isoformat()})</span>'
-        why = f" {escape(o.reason)}" if o.reason else ""
-        earlier = f" Earlier reason: {escape(o.reason)}" if o.reason else ""
-        if o.operation is review.Operation.CONFIRM:
+        text = f'<span class="rv-text">{escape(o.reason or "")}</span>'
+        earlier = "Earlier reason: " if o.reason else ""
+        if confirm:
             if r.stale:
                 return (
-                    '<p class="rv stale">Confirmation needs re-review: the values '
-                    f"have changed since {escape(o.reviewer)} confirmed them on "
-                    f"{o.date.isoformat()}.{earlier}</p>"
+                    f'<p class="rv stale" {data}>Confirmation needs re-review: the '
+                    f"values have changed since {escape(o.reviewer)} confirmed them "
+                    f"on {o.date.isoformat()}. {earlier}{text}</p>"
                 )
-            return (
-                f'<p class="rv">Reviewer confirmed{":" if why else "."}{why} {who}</p>'
-            )
+            return f'<p class="rv" {data}>Reviewer confirmed. {text} {who}</p>'
         if r.stale:
             return (
-                '<p class="rv stale">Reviewer override needs re-review: the finding '
-                f"has changed since {escape(o.reviewer)} gave it "
-                f"{STATUS_LABEL[o.status]} on {o.date.isoformat()}.{earlier}</p>"
+                f'<p class="rv stale" {data}>Reviewer override needs re-review: the '
+                f"finding has changed since {escape(o.reviewer)} gave it "
+                f"{STATUS_LABEL[o.status]} on {o.date.isoformat()}. {earlier}{text}</p>"
             )
-        return f'<p class="rv">Reviewer: {chip(o.status)}{why} {who}</p>'
+        return f'<p class="rv" {data}>Reviewer: {chip(o.status)}. {text} {who}</p>'
 
     def review_state(self, f: Finding) -> str:
         """A finding's key in :data:`REVIEW_MARK`."""
