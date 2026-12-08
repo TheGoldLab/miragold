@@ -66,6 +66,7 @@ from miragold.schema import (
     Kind,
     ManuscriptAnchor,
     NonEmptyStr,
+    OutputAnchor,
     Relation,
     Rule,
     Source,
@@ -209,6 +210,8 @@ def _places_cited(record: AuditRecord) -> list[tuple[str, tuple, str]]:
             a = o.anchor
             if isinstance(a, CodeAnchor):
                 out.append((f"code:{a.file}", (a.line_start, a.line_end), f.id))
+            elif isinstance(a, OutputAnchor):
+                out.append((f"output:{a.file}", (a.cell,), f.id))
             elif isinstance(a, DataAnchor):
                 out.append((f"data:{a.file}", (a.field, a.selection), f.id))
             elif o.source is Source.METHODS:

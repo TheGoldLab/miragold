@@ -13,6 +13,8 @@ not by parsing; it is a map for asking, not a record. A Jupyter notebook
 is read as its code cells only (``notebook_lines``), and its line numbers
 everywhere are those of that view; its index also lists the headings of its
 text cells, and the docs step reads the text itself (``notebook_text``).
+The output each code cell saved is read apart (``notebook_outputs``), so
+that a value the authors' notebook printed can be cited (decision 0033).
 Other files are counted by folder, not indexed.
 """
 
@@ -23,6 +25,7 @@ import os
 import re
 import subprocess
 from collections import Counter
+from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from functools import cache
 from pathlib import Path, PurePosixPath
@@ -61,6 +64,7 @@ LANGUAGES: dict[str, dict[str, object]] = {
 NOTEBOOK = ".ipynb"
 _KERNELS = {"python": ".py", "matlab": ".m", "octave": ".m", "r": ".r", "julia": ".jl"}
 _NOTEBOOK_HEAD = re.compile(r"^\S+ Code cells of a Jupyter notebook in (.+)$")
+_CELL_HEAD = re.compile(r"^\S+ code cell (\d+)$")
 
 
 @dataclass(frozen=True)
@@ -174,6 +178,48 @@ def notebook_sections(text: str) -> tuple[tuple[str, int], ...]:
         for h in t.split("\n")
         if h.startswith("#") and h.lstrip("#").strip()
     )
+
+
+def notebook_outputs(text: str) -> dict[int, str]:
+    """The output a notebook saved for each code cell, by the cell's number
+    among the code cells, for the cells that saved any: what the cell printed
+    and the plain text of what it returned or displayed, in order. Pictures,
+    HTML with no plain text, and errors are left out. Empty if the text is not
+    a notebook."""
+    try:
+        book = json.loads(text)
+    except ValueError:
+        return {}
+    if not isinstance(book, dict):
+        return {}
+    out: dict[int, str] = {}
+    code = 0
+    for cell in book.get("cells") or ():
+        if cell.get("cell_type") != "code":
+            continue
+        code += 1
+        parts = []
+        for o in cell.get("outputs") or ():
+            if o.get("output_type") == "stream":
+                part = o.get("text") or ""
+            else:
+                part = (o.get("data") or {}).get("text/plain") or ""
+            if isinstance(part, list):
+                part = "".join(part)
+            if part.strip():
+                parts.append(part.replace("\r\n", "\n").rstrip("\n"))
+        if parts:
+            out[code] = "\n".join(parts)
+    return out
+
+
+def code_cell_at(lines: Sequence[str], line: int) -> int | None:
+    """The number of the code cell that line ``line`` of a notebook's view
+    (``notebook_lines``) is in; ``None`` before the first cell."""
+    for x in reversed(lines[:line]):
+        if m := _CELL_HEAD.match(x):
+            return int(m.group(1))
+    return None
 
 
 def code_suffix(file: str, lines: list[str]) -> str:

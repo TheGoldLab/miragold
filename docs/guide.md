@@ -517,7 +517,9 @@ the authors' documentation, and a list of the materials (for a coding
 assistant, written once: the notes in `work/derive/docs.md`, the list in
 `work/materials/files.md`). The reply says,
 for each number, where the script saves its value, which lines of code set
-it (a setting such as a time window, which nothing computes), or why it
+it (a setting such as a time window, which nothing computes), which lines
+of a notebook cell's saved output print it (for a value no script can
+recompute; [0033](decisions/0033-printed-notebook-output.md)), or why it
 cannot be recomputed, and gives one script for all the claims, which saves each
 claim's values to `derivations/output/values/<claim>.json`. The tool checks
 the reply, saves the script in `derivations/` (named for the claims it
@@ -525,7 +527,12 @@ covers, such as `R1.1.a_to_R1.3.b.py`), and
 runs it. A script that fails, does not save
 a value it promised, or saves a printed number as anything but a number,
 is sent back with what went wrong. So is a setting
-whose lines do not show its value.
+whose lines do not show its value, and a printed value whose lines are not
+in the cell's saved output or do not show it. The handoff shows, below each
+notebook cell the trace cites, what the cell printed when the authors last
+ran it (up to 40 lines; pictures and errors left out). A value quoted from
+there is marked in the report as printed by the authors' notebook, not run
+by the audit.
 
 For each statistical test a claim reports that the script recomputes, the
 reply also says where the script saves the N behind it and what one of
@@ -1074,7 +1081,7 @@ miragold reads.
 | Facet | One checkable part of a new-result claim: quantity, population, analysis, condition, or display. Procedures are checked whole, with no facets |
 | Anchor | An exact location with a verbatim quote: paper text, code lines at a commit, or a data or output value |
 | Observation | What one source (Methods, Results, code, data, output) states or does, with its anchor and how it was obtained |
-| Obtained | How an observation was got: *quoted* (paper), *read* (code inspected), *executed* (authors' code run), *recomputed* (the audit's own computation), or *computed* (worked out by the tool from numbers the paper prints, such as p from t) |
+| Obtained | How an observation was got: *quoted* (paper), *read* (code inspected), *executed* (authors' code run), *printed* (the output the authors' notebook saved, quoted, not run), *recomputed* (the audit's own computation), or *computed* (worked out by the tool from numbers the paper prints, such as p from t) |
 | Derivation | A script in `derivations/` that runs the authors' code or recomputes a value; its outputs are read back by key |
 | Finding | The comparison of sources for one facet, or for a whole procedure: a status, a neutral summary, the observations compared, and the potential effect on the result |
 | Status | *Consistent*, *Differs*, *Not described*, or *Not verifiable* (with a reason, and its kind: wording, not recomputed, not in the materials, or outside the materials) |

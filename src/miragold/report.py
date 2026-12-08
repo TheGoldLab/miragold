@@ -188,6 +188,7 @@ OBTAINED_LABEL = {
     "quoted": "quoted",
     "read": "code read, not run",
     "executed": "authors' code run by the audit",
+    "printed": "printed by the authors' notebook, not run by the audit",
     "recomputed": "recomputed by the audit",
     "computed": "worked out from the printed values",
 }
@@ -1089,6 +1090,9 @@ def loc(anchor, text: ManuscriptText) -> str:
         )
         at = f" @ {anchor.commit}" if anchor.commit else ""
         return f"{anchor.file.removeprefix('code/')}:{lines}{at}"
+    if anchor.kind == "output":
+        at = f" @ {anchor.commit}" if anchor.commit else ""
+        return f"{anchor.file.removeprefix('code/')}, output of code cell {anchor.cell}{at}"
     parts = [anchor.file.removeprefix("data/")]
     if anchor.field:
         parts.append(anchor.field)
@@ -1098,7 +1102,7 @@ def loc(anchor, text: ManuscriptText) -> str:
 def evidence(o: Observation, page: _Page) -> str:
     a = o.anchor
     text = page.text
-    if a.kind == "code":
+    if a.kind in ("code", "output"):
         body = f'<pre class="code"><code>{escape(a.quote)}</code></pre>'
     elif a.kind == "manuscript":
         body = f'<blockquote class="msq">{page.quoted(a)}</blockquote>'

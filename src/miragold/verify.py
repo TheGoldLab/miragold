@@ -40,6 +40,7 @@ from miragold.schema import (
     CodeAnchor,
     DataAnchor,
     ManuscriptAnchor,
+    OutputAnchor,
     Value,
     same_value,
 )
@@ -505,6 +506,38 @@ def check_code_anchor(anchor: CodeAnchor, materials: Path) -> tuple[Outcome, str
     return Outcome.VERIFIED, detail
 
 
+def in_output(quote: str, output: str) -> bool:
+    """Whether ``quote`` is whole lines of ``output``, copied exactly but for
+    spaces at the ends of lines."""
+
+    def lines(text: str) -> list[str]:
+        return [x.rstrip() for x in text.replace("\r\n", "\n").strip("\n").split("\n")]
+
+    want, have = lines(quote), lines(output)
+    return any(
+        have[i : i + len(want)] == want for i in range(len(have) - len(want) + 1)
+    )
+
+
+def check_output_anchor(anchor: OutputAnchor, materials: Path) -> tuple[Outcome, str]:
+    """Compare a printed-output quote with what the notebook saved for that
+    code cell, at the anchor's commit (decision 0033)."""
+    text = codeindex.code_text(materials, anchor.file, anchor.commit)
+    if text is None:
+        return Outcome.MISMATCH, f"{anchor.file} not found"
+    output = codeindex.notebook_outputs(text).get(anchor.cell)
+    if output is None:
+        return Outcome.MISMATCH, (
+            f"code cell {anchor.cell} of {anchor.file} saved no printed output"
+        )
+    if not in_output(anchor.quote, output):
+        return Outcome.MISMATCH, (
+            f"the saved output of code cell {anchor.cell} does not hold the quote"
+        )
+    at = f"commit {anchor.commit}" if anchor.commit else "the working tree"
+    return Outcome.VERIFIED, f"matches the saved output at {at}"
+
+
 # --- Data ---------------------------------------------------------------------
 
 sha256 = cache(derivation_values.sha256)
@@ -731,6 +764,15 @@ def check_record(
                     if v.value not in readings.get(v.name, ())
                     and not shown_in(v, anchor.quote)
                 ]
+                if hidden and outcome is not Outcome.MISMATCH:
+                    v = hidden[0]
+                    outcome, detail = (
+                        Outcome.MISMATCH,
+                        f"{v.name} = {v.value!r} is not shown in the quote; {detail}",
+                    )
+            case OutputAnchor():
+                outcome, detail = check_output_anchor(anchor, materials)
+                hidden = [v for v in values if not shown_in(v, anchor.quote)]
                 if hidden and outcome is not Outcome.MISMATCH:
                     v = hidden[0]
                     outcome, detail = (

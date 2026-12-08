@@ -103,7 +103,8 @@ class Source(StrEnum):
     RESULTS = "results"
     CODE = "code"
     OUTPUT = "output"
-    """Values produced by running the code."""
+    """Values the authors' code produces: run by the audit, or as the
+    authors' notebook saved them (decision 0033)."""
     DATA = "data"
 
 
@@ -192,6 +193,9 @@ class Obtained(StrEnum):
     """Code inspected, not run."""
     EXECUTED = "executed"
     """The authors' code, run by the audit."""
+    PRINTED = "printed"
+    """The output the authors' notebook saved when they ran it, quoted; not
+    run by the audit (decision 0033)."""
     RECOMPUTED = "recomputed"
     """The audit's own computation."""
     COMPUTED = "computed"
@@ -203,7 +207,7 @@ _OBTAINED_FOR_SOURCE = {
     Source.METHODS: {Obtained.QUOTED, Obtained.COMPUTED},
     Source.RESULTS: {Obtained.QUOTED, Obtained.COMPUTED},
     Source.CODE: {Obtained.READ, Obtained.EXECUTED},
-    Source.OUTPUT: {Obtained.EXECUTED},
+    Source.OUTPUT: {Obtained.EXECUTED, Obtained.PRINTED},
     Source.DATA: {Obtained.EXECUTED, Obtained.RECOMPUTED},
 }
 
@@ -394,8 +398,25 @@ class DataAnchor(Frozen):
     _check_file = field_validator("file")(_check_materials_path)
 
 
+class OutputAnchor(Frozen):
+    """What one code cell of the authors' notebook printed, as the notebook
+    saved it (decision 0033)."""
+
+    kind: Literal["output"] = "output"
+    file: str
+    """The notebook, relative to ``materials/``."""
+    cell: int = Field(ge=1)
+    """The cell's number among the notebook's code cells."""
+    commit: str | None = None
+    quote: NonEmptyStr
+    """Lines of the cell's saved output, copied exactly."""
+
+    _check_file = field_validator("file")(_check_materials_path)
+
+
 Anchor = Annotated[
-    ManuscriptAnchor | CodeAnchor | DataAnchor, Field(discriminator="kind")
+    ManuscriptAnchor | CodeAnchor | DataAnchor | OutputAnchor,
+    Field(discriminator="kind"),
 ]
 
 _ANCHOR_KIND_FOR_SOURCE = {
@@ -751,10 +772,15 @@ class Observation(Frozen):
 
     @model_validator(mode="after")
     def _consistent(self) -> Self:
-        expected = _ANCHOR_KIND_FOR_SOURCE[self.source]
+        expected = (
+            "output"
+            if self.obtained is Obtained.PRINTED
+            else _ANCHOR_KIND_FOR_SOURCE[self.source]
+        )
         if self.anchor.kind != expected:
             raise ValueError(
-                f"{self.source} observations need a {expected} anchor, "
+                f"{self.source} observations obtained as {self.obtained} need "
+                f"{'an' if expected[0] in 'aeiou' else 'a'} {expected} anchor, "
                 f"got {self.anchor.kind}"
             )
         if self.obtained not in _OBTAINED_FOR_SOURCE[self.source]:
@@ -764,7 +790,7 @@ class Observation(Frozen):
                 f"not {self.obtained}"
             )
         if isinstance(self.anchor, DataAnchor):
-            # Data and output values are always run or computed by the audit.
+            # Values a derivation saved: run or computed by the audit.
             if self.anchor.produced_by is None:
                 raise ValueError(
                     "data and output observations name the derivation that "
@@ -776,7 +802,14 @@ class Observation(Frozen):
                 )
             if any(v.relation is not Relation.EQ for v in self.values):
                 raise ValueError("obtained values are stated with =")
-        elif any(v.key is not None for v in self.values):
+        elif isinstance(self.anchor, OutputAnchor):
+            if not self.values:
+                raise ValueError("a printed output observation gives its values")
+            if any(v.relation is not Relation.EQ for v in self.values):
+                raise ValueError("printed output values are stated with =")
+        if not isinstance(self.anchor, DataAnchor) and any(
+            v.key is not None for v in self.values
+        ):
             raise ValueError("only values from a derivation have a key")
         return self
 

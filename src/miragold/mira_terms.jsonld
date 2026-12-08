@@ -116,6 +116,7 @@
   "quoted": "miragold:quoted",
   "read": "miragold:read",
   "executed": "miragold:executed",
+  "printed": "miragold:printed",
   "recomputed": "miragold:recomputed",
   "computed": "miragold:computed",
 

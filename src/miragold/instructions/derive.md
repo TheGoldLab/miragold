@@ -1,6 +1,6 @@
 ---
 step: derive
-version: 8
+version: 9
 ---
 
 # Recompute the claims' numbers
@@ -93,7 +93,7 @@ write_values(
 
 The task lists each number a claim prints with a label (`V1`, `V2`,
 numbered through the whole task). Give each label once, under its claim,
-in `values`, `in_code`, or `cannot`:
+in `values`, `in_code`, `in_output`, or `cannot`:
 
 - in `values`: `for` (the label), `key` (where the script saves it), `how`
   (`executed` if the value comes from running the authors' code,
@@ -110,8 +110,20 @@ in `values`, `in_code`, or `cannot`:
   add `unit` if the code's unit differs from the paper's). The tool quotes
   those lines and checks that they show the value; the script need not
   save it.
+- in `in_output`: when the number cannot be recomputed (the data are not
+  shared, a pickle waits for the auditor, a simulation would take hours)
+  but a code cell of the authors' notebook printed it in its saved output:
+  `for`, `file` (the notebook, named as the task's code passages name it),
+  `cell` (the code cell's number, as the task's saved outputs number it),
+  `quote` (the whole lines of that output that show it, copied exactly),
+  and `value` (the number as the output prints it; add `unit` if it
+  differs from the paper's). The task shows the saved output of each
+  notebook cell it cites. The tool checks the quote against the notebook,
+  and the report says the value was printed by the authors' notebook, not
+  run by the audit. A number you can recompute goes in `values` instead.
 - in `cannot`: `for` and `reason`, when the number cannot be recomputed
-  from what is there ("the data for block B are not in the materials").
+  from what is there ("the data for block B are not in the materials"),
+  and no saved output prints it.
   Before saying something is not there, look for it in the task's list
   and in `work/materials/files.md`, by file name and by the names saved
   in the files.
@@ -119,7 +131,8 @@ in `values`, `in_code`, or `cannot`:
 A claim stated in words, such as "accuracy was higher in block A", needs a
 number to check it by: add it to `values` (or `in_code`) with the facet
 as `for` (`"quantity"`) and a `name` ("difference in accuracy, A minus
-B"). If it cannot be checked, put the facet in `cannot` with the reason.
+B"). If it cannot be recomputed, give a printed one in `in_output`, or put
+the facet in `cannot` with the reason.
 
 A printed number is saved as a number, never as true or false or as text.
 
@@ -166,7 +179,7 @@ script in a `python` block, and nothing else:
 
 ```json
 {
-  "instructions": "derive v8",
+  "instructions": "derive v9",
   "claims": [
     {"claim": "R1.2.a",
      "values": [
@@ -184,6 +197,10 @@ script in a `python` block, and nothing else:
      "in_code": [
        {"for": "V4", "file": "analysis/fit.py", "lines": [12, 12], "value": 500}
      ],
+     "in_output": [
+       {"for": "V5", "file": "analysis/fits.ipynb", "cell": 7,
+        "quote": "median slope: 0.4183", "value": 0.4183}
+     ],
      "tests": [
        {"test": 1, "n": "test_1/n", "unit": "test_1/unit",
         "source": "data/trials.csv", "groups": "test_1/groups",
@@ -194,5 +211,6 @@ script in a `python` block, and nothing else:
 }
 ```
 
-If no number needs a script (each is in `in_code` or `cannot`), leave
+If no number needs a script (each is in `in_code`, `in_output`, or
+`cannot`), leave
 every `values` empty and give no script.

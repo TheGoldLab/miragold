@@ -10,7 +10,8 @@ materials (``miragold/instructions/derive.md``); for a coding assistant
 the notes are written once, in :data:`DOCS`, and the tasks name them and
 the list of the materials. The answer says, for
 each printed number, the key under which a script will save its value, the
-lines of code that set it (a setting, which nothing computes), or why it
+lines of code that set it (a setting, which nothing computes), the saved
+output of a notebook cell that prints it (decision 0033), or why it
 cannot be recomputed; it may add values the paragraph does not print (a
 difference behind "higher"). One script, for all the task's claims,
 comes in the same reply.
@@ -51,7 +52,14 @@ from typing import Literal
 from pydantic import ConfigDict, Field, PositiveInt
 
 from miragold import decompose, docs, handoffs, instructions, materials, trace
-from miragold.codeindex import code_lines
+from miragold.codeindex import (
+    NOTEBOOK,
+    code_cell_at,
+    code_lines,
+    code_text,
+    notebook_lines,
+    notebook_outputs,
+)
 from miragold.handoffs import AnswerError, Problem, Problems
 from miragold.paragraphs import PARAGRAPHS, Paragraph, read_paragraphs
 from miragold.schema import (
@@ -64,12 +72,13 @@ from miragold.schema import (
     NonEmptyStr,
     Observation,
     Obtained,
+    OutputAnchor,
     Source,
     Value,
 )
 from miragold.settings import Settings
 from miragold.values import read_values
-from miragold.verify import shown_in
+from miragold.verify import in_output, shown_in
 from miragold.words import plural
 
 STEP = "derive"
@@ -77,10 +86,13 @@ NOUNS = {
     "claims": "claim",
     "values": "value",
     "in_code": "entry in in_code",
+    "in_output": "entry in in_output",
     "cannot": "entry in cannot",
 }
 MAX_CLAIMS = 10
 """Claims per handoff."""
+MAX_OUTPUT_LINES = 40
+"""Lines of a notebook cell's saved output shown in a task."""
 RUN_WARNING = (
     "A script is a program: running it could change or delete files on this "
     "computer. Before you agree, open it in any text editor and check that it "
@@ -146,6 +158,27 @@ class InCode(Frozen):
     """What it is, for a value not printed."""
     unit: str | None = None
     """When the code's unit differs from the paper's."""
+
+
+class InOutput(Frozen):
+    """A value the authors' notebook printed in a code cell's saved output
+    (decision 0033): quoted, not run by the audit."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid", populate_by_name=True)
+
+    for_: NonEmptyStr = Field(alias="for")
+    file: NonEmptyStr
+    """The notebook, relative to the code's folder, as the task names it."""
+    cell: PositiveInt
+    """The code cell's number, as the task's outputs number it."""
+    quote: NonEmptyStr
+    """The lines of the cell's output that show the value, copied exactly."""
+    value: int | float
+    """The value as the output prints it."""
+    name: str | None = None
+    """What it is, for a value not printed in the paper."""
+    unit: str | None = None
+    """When the output's unit differs from the paper's."""
 
 
 class Cannot(Frozen):
@@ -227,6 +260,7 @@ class ClaimValues(Frozen):
     claim: ClaimId
     values: tuple[DerivedValue, ...] = ()
     in_code: tuple[InCode, ...] = ()
+    in_output: tuple[InOutput, ...] = ()
     cannot: tuple[Cannot, ...] = ()
     tests: tuple[TestData, ...] = ()
 
@@ -403,6 +437,7 @@ def plan_handoffs(
                     code=tuple(
                         f"{f.facet}: `{k.file}`, lines {k.lines[0]}–{k.lines[1]} — "
                         f"{k.states}\n\n```\n{k.quote}\n```"
+                        + _saved_output(workspace, settings, k.file, k.lines)
                         for f in facets
                         for k in f.code
                     ),
@@ -426,6 +461,35 @@ def plan_handoffs(
                 materials=files,
             )
         )
+    return out
+
+
+def _saved_output(
+    workspace: Path, settings: Settings, file: str, lines: tuple[int, int]
+) -> str:
+    """What the code cells holding ``lines`` of a notebook printed, as saved
+    in the notebook, up to :data:`MAX_OUTPUT_LINES` a cell, as Markdown to
+    follow the cited lines; empty for a file that is not a notebook, or
+    cells that saved nothing."""
+    if settings.code is None or PurePosixPath(file).suffix.lower() != NOTEBOOK:
+        return ""
+    root = workspace / "materials" / settings.code.path
+    text = code_text(root, file, settings.code.commit)
+    if text is None:
+        return ""
+    view = notebook_lines(text)
+    first, last = (code_cell_at(view, n) or 1 for n in lines)
+    saved = notebook_outputs(text)
+    out = ""
+    for cell in range(first, last + 1):
+        if cell not in saved:
+            continue
+        shown = saved[cell].split("\n")
+        more = len(shown) - MAX_OUTPUT_LINES
+        out += f"\n\nSaved output of code cell {cell}:\n\n```\n"
+        out += "\n".join(shown[:MAX_OUTPUT_LINES]) + "\n```"
+        if more > 0:
+            out += f"\n\n({plural(more, 'more line')} of this output not shown.)"
     return out
 
 
@@ -597,12 +661,16 @@ def _claim_problems(
     problems = Problems()
     materials = workspace / "materials"
     labels = {s.label for s in h.stated}
-    given = [v.for_ for v in (*answer.values, *answer.in_code, *answer.cannot)]
+    given = [
+        v.for_
+        for v in (*answer.values, *answer.in_code, *answer.in_output, *answer.cannot)
+    ]
     for label in sorted(labels - set(given), key=lambda x: int(x[1:])):
         problems.add(
             "value-missing",
-            f"Claim {h.claim}: {label} is in neither values nor cannot; say how it is "
-            "recomputed, or why it cannot be.",
+            f"Claim {h.claim}: {label} is in none of values, in_code, in_output, or "
+            "cannot; say how it is recomputed, where it is set or printed, or why it "
+            "cannot be.",
         )
     for label in sorted({g for g in given if given.count(g) > 1 and g in labels}):
         problems.add("value-twice", f"{label} is given more than once.")
@@ -630,6 +698,8 @@ def _claim_problems(
             )
     for s in answer.in_code:
         problems.extend(_in_code_problems(s, h, labels, workspace, settings))
+    for o in answer.in_output:
+        problems.extend(_in_output_problems(o, h, labels, workspace, settings))
     problems.extend(_tests_problems(answer, h, workspace))
     for c in answer.cannot:
         if c.for_ not in labels and c.for_ not in facets:
@@ -753,6 +823,69 @@ def _in_code_problems(
             f"{s.value!r}; give the lines that set it, and the value as written there.",
         )
     return problems
+
+
+def _in_output_problems(
+    o: InOutput, h: ClaimTask, labels: set[str], workspace: Path, settings: Settings
+) -> Problems:
+    """Problems with a value a notebook printed: the cell's saved output must
+    hold the quote, and the quote show the value."""
+    problems = Problems()
+    facets = {f.value for f in Facet}
+    if o.for_ not in labels and o.for_ not in facets:
+        problems.add(
+            "unknown-value",
+            f"Claim {h.claim}: in_output names {o.for_!r}, which is neither a "
+            f"number's label ({', '.join(sorted(labels)) or 'none here'}) nor a facet.",
+        )
+    elif o.for_ in facets and not o.name:
+        problems.add(
+            "name-missing",
+            f"Claim {h.claim}: the value printed in {o.file} is not printed in the "
+            "paragraph, so give it a name.",
+        )
+    if settings.code is None:
+        problems.add(
+            "no-code", "The manifest gives no code, so in_output cannot be used."
+        )
+        return problems
+    root = workspace / "materials" / settings.code.path
+    text = code_text(root, o.file, settings.code.commit)
+    where = f"Claim {h.claim}: code cell {o.cell} of {o.file}"
+    if text is None or PurePosixPath(o.file).suffix.lower() != NOTEBOOK:
+        problems.add(
+            "no-such-notebook",
+            f"Claim {h.claim}: {o.file} is not a notebook in the code; name it as the "
+            "task's code passages do.",
+        )
+    elif (output := notebook_outputs(text).get(o.cell)) is None:
+        problems.add(
+            "no-output",
+            f"{where} saved no printed output; give the cell whose output prints "
+            "the value.",
+        )
+    elif not in_output(o.quote, output):
+        problems.add(
+            "not-in-output",
+            f"{where}: its saved output does not hold the quote; copy whole lines "
+            "of it exactly.",
+        )
+    elif not shown_in(_printed_value(o, None), o.quote):
+        problems.add(
+            "value-not-shown",
+            f"{where}: the quote does not show {o.value!r}; give the value as the "
+            "output prints it.",
+        )
+    return problems
+
+
+def _printed_value(o: InOutput, stated: Stated | None) -> Value:
+    return Value(
+        name=stated.name if stated else o.name or o.for_,
+        value=o.value,
+        unit=o.unit or (stated.unit if stated else None),
+        subject=stated.subject if stated else None,
+    )
 
 
 def _setting_value(s: InCode, stated: Stated | None) -> Value:
@@ -1306,7 +1439,9 @@ def derived_observations(
     A value from the authors' code, run, is an output observation; one the
     audit computed itself is a data observation. Each names the script and
     output that hold it, so the check reads it back. A value the code sets
-    is a code observation quoting the lines that set it.
+    is a code observation quoting the lines that set it; one the authors'
+    notebook printed is an output observation quoting the cell's saved
+    output (decision 0033).
     """
     stated = stated_values(workspace)
     out: dict[str, dict[Facet, list[Observation]]] = {}
@@ -1316,6 +1451,11 @@ def derived_observations(
             s = stated.get(c.claim, {}).get(k.for_)
             obs = _in_code_observation(k, s, workspace, settings)
             facet = s.facet if s else Facet(k.for_)
+            out.setdefault(c.claim, {}).setdefault(facet, []).append(obs)
+        for o in c.in_output:
+            s = stated.get(c.claim, {}).get(o.for_)
+            obs = _in_output_observation(o, s, settings)
+            facet = s.facet if s else Facet(o.for_)
             out.setdefault(c.claim, {}).setdefault(facet, []).append(obs)
     for a, c in claims:
         if a.script is None or c.claim not in a.outputs:
@@ -1370,6 +1510,26 @@ def _in_code_observation(
             line_end=last,
             commit=settings.code.commit,
             quote="\n".join(lines[first - 1 : last]),
+        ),
+        values=(got,),
+    )
+
+
+def _in_output_observation(
+    o: InOutput, stated: Stated | None, settings: Settings
+) -> Observation:
+    if settings.code is None:
+        raise ValueError("the manifest gives no code")
+    got = _printed_value(o, stated)
+    return Observation(
+        source=Source.OUTPUT,
+        statement=f"the authors' notebook printed {got.name} as {o.value!r}",
+        obtained=Obtained.PRINTED,
+        anchor=OutputAnchor(
+            file=f"{settings.code.path}/{o.file.lstrip('/')}",
+            cell=o.cell,
+            commit=settings.code.commit,
+            quote=o.quote,
         ),
         values=(got,),
     )

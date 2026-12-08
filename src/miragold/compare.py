@@ -324,6 +324,7 @@ def describe(label: str, o: Observation) -> list[str]:
     where = {
         "manuscript": lambda: f"{a.section}, paragraph {a.paragraph}",
         "code": lambda: f"`{a.file}`, lines {a.line_start}–{a.line_end}",
+        "output": lambda: f"`{a.file}`, saved output of code cell {a.cell}",
         "data": lambda: (
             f"`{a.file}`, by `{o.anchor.produced_by.script}`"
             if a.produced_by
@@ -331,7 +332,7 @@ def describe(label: str, o: Observation) -> list[str]:
         ),
     }[a.kind]()
     lines = [f"- `{label}` ({o.source}, {o.obtained}; {where}): {o.statement}"]
-    if a.kind == "code":
+    if a.kind in ("code", "output"):
         lines += ["", "  ```", *(f"  {x}" for x in a.quote.splitlines()), "  ```"]
     elif a.kind == "manuscript":
         lines.append(f"  > {a.quote}")

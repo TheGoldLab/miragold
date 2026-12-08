@@ -19,6 +19,7 @@ from miragold.schema import (
     ManuscriptAnchor,
     Observation,
     Obtained,
+    OutputAnchor,
     Source,
     Status,
     Trace,
@@ -31,6 +32,7 @@ from miragold.verify import (
     check_code_anchor,
     check_data_anchor,
     check_manuscript_anchor,
+    check_output_anchor,
     check_record,
     shown_in,
     unsupported_numbers,
@@ -317,6 +319,31 @@ def test_code_without_commit_uses_working_tree(materials):
     outcome, detail = check_code_anchor(anchor, materials)
     assert outcome is Outcome.VERIFIED
     assert "no commit" in detail
+
+
+def test_printed_output_is_checked_against_the_notebook_at_its_commit(materials):
+    import json
+
+    repo = materials / "code"
+    book = {"cells": [{"cell_type": "code", "source": "print(n)", "outputs": [
+        {"output_type": "stream", "name": "stdout", "text": "n = 12\nmean = 0.418\n"}]}]}  # fmt: skip
+    (repo / "fig.ipynb").write_text(json.dumps(book), encoding="utf-8")
+    git(repo, "add", "fig.ipynb")
+    git(repo, "commit", "-qm", "notebook")
+    sha = git(repo, "rev-parse", "HEAD")
+
+    def check(quote, cell=1, commit=sha):
+        a = OutputAnchor(file="code/fig.ipynb", cell=cell, commit=commit, quote=quote)
+        return check_output_anchor(a, materials)
+
+    assert check("mean = 0.418")[0] is Outcome.VERIFIED
+    assert check("n = 12\nmean = 0.418  ")[0] is Outcome.VERIFIED
+    assert check("mean = 0.42")[0] is Outcome.MISMATCH
+    assert "saved no printed output" in check("n = 12", cell=2)[1]
+    book["cells"][0]["outputs"][0]["text"] = "n = 13\n"
+    (repo / "fig.ipynb").write_text(json.dumps(book), encoding="utf-8")
+    assert check("n = 12")[0] is Outcome.VERIFIED  # at the commit
+    assert check("n = 12", commit=None)[0] is Outcome.MISMATCH
 
 
 # --- Data -----------------------------------------------------------------------

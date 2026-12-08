@@ -52,6 +52,7 @@ record.
 | [0030](0030-whole-paper-into-claims.md) | Passages not counted and values across claims as cards; no Whole paper tab | |
 | [0031](0031-silence-rests-on-a-search.md) | Saying a source is silent rests on a search the tool repeats | |
 | [0032](0032-kinds-of-not-verifiable.md) | Each *Not verifiable* finding names one of four kinds of reason | |
+| [0033](0033-printed-notebook-output.md) | A value the authors' notebook printed can be quoted from its saved output | |
 
 2026-11-04: The tool was renamed from rigoraudit to miragold. The name
 was replaced in the records above, and nothing else in them was changed.

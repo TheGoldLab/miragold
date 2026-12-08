@@ -25,6 +25,7 @@ from miragold.schema import (
     ManuscriptAnchor,
     Observation,
     Obtained,
+    OutputAnchor,
     Relation,
     Source,
     Status,
@@ -652,6 +653,24 @@ def test_data_observations_name_their_derivation_and_keys():
     with pytest.raises(ValidationError, match="key"):
         Observation(anchor=produced, **kwargs)  # no values
     assert Observation(anchor=produced, values=(obs_value(3, "n"),), **kwargs)
+
+
+def test_a_printed_output_is_quoted_from_a_notebook_cell():
+    printed = OutputAnchor(file="code/fig.ipynb", cell=3, quote="mean = 0.418")
+    kwargs = {"source": Source.OUTPUT, "statement": "s"}
+    value = (v(0.418, "mean"),)
+    assert Observation(
+        anchor=printed, obtained=Obtained.PRINTED, values=value, **kwargs
+    )
+    with pytest.raises(ValidationError, match="executed need a data anchor"):
+        Observation(anchor=printed, obtained=Obtained.EXECUTED, values=value, **kwargs)
+    with pytest.raises(ValidationError, match="gives its values"):
+        Observation(anchor=printed, obtained=Obtained.PRINTED, **kwargs)
+    with pytest.raises(ValidationError, match="obtained as"):
+        Observation(
+            source=Source.CODE, statement="s", anchor=printed,
+            obtained=Obtained.PRINTED, values=value,
+        )  # fmt: skip
 
 
 def test_derivation_paths_stay_inside_workspace():

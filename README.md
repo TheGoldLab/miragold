@@ -57,7 +57,8 @@ please [report them](docs/guide.md#feedback). Known limits:
 - **A sentence continued after a full-page figure** is not found by the
   quote check.
 - **Code:** Python, MATLAB, R, and Julia files and Jupyter notebooks are
-  read. Files inside archives (`.zip`, `.tar.gz`) are listed but not read
+  read. Of what a notebook saved when it was run, only the text is read,
+  not its pictures. Files inside archives (`.zip`, `.tar.gz`) are listed but not read
   when tracing claims to code. A derivation script may be allowed to start
   MATLAB without asking; one that starts any other program waits for you to
   read it and agree.

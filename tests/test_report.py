@@ -499,3 +499,11 @@ def test_without_an_outline_paragraphs_keep_their_reading_order(ws):
     labels = re.findall(r'id="p-([^"]+)"', html)
     results = [x for x in labels if x[0] in "RF"]
     assert results == ["R1.1", "R1.2", "R2.1", "R2.2", "F1.1", "F1.2", "F2.1", "F2.2"]
+
+
+def test_a_printed_output_names_its_cell_and_says_it_was_not_run():
+    from miragold.schema import OutputAnchor
+
+    a = OutputAnchor(file="code/fig.ipynb", cell=4, commit="abc1234", quote="n = 3")
+    assert report.loc(a, None) == "fig.ipynb, output of code cell 4 @ abc1234"
+    assert "not run by the audit" in report.OBTAINED_LABEL["printed"]

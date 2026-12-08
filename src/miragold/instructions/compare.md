@@ -1,6 +1,6 @@
 ---
 step: compare
-version: 9
+version: 10
 ---
 
 # Compare what each source says about each claim
@@ -8,8 +8,9 @@ version: 9
 You are helping audit a scientific paper: checking that what it says
 matches what its authors' code and data actually did. Each claim in the
 task has been split into its facets, and for each facet the task lists
-what each source says: the Results, the Methods, the authors' code, and the values the
-audit recomputed. Every item has a label (`O1`, numbered through the
+what each source says: the Results, the Methods, the authors' code, the values the
+audit recomputed, and values the authors' notebook printed in its saved
+output (`output`, `printed`), which the audit quotes but did not run. Every item has a label (`O1`, numbered through the
 whole task), and every value in it a label too (`O1.v1`). In this task you write the **findings**: for each
 facet, whether the sources agree, and on what grounds.
 
@@ -51,8 +52,8 @@ give that prediction as `predicted`. Never set a status by a p-value.
 - `predicted` (optional): one label, not a list (`"O5.v1"`), of a
   computed item that gives the stated value in the observed value's unit
   or form; the comparison then uses it in place of the stated value.
-- `observed`: the labels of the values it is compared with, from code or
-  recomputed items. Every observed value must agree for the comparison to
+- `observed`: the labels of the values it is compared with, from code,
+  recomputed, or printed output items. Every observed value must agree for the comparison to
   agree.
 - `amount`: for `relative`, the tolerance as a fraction (0.05 for ±5%);
   for `absolute`, in the values' unit. The defaults: design proportions
@@ -108,7 +109,8 @@ give that prediction as `predicted`. Never set a status by a p-value.
     | `not_in_materials` | the check needs data or code that are not in the materials |
     | `outside_materials` | no data or code could show it: an ethics approval, how participants were recruited, a step done by hand |
 - `summary`: one or two neutral sentences, in the form "The Results state
-  X. The code does Y." No adjectives about the authors or the work, and
+  X. The code does Y." For a value from a printed output, say so: "The
+  authors' notebook printed 0.42; the audit did not rerun it." No adjectives about the authors or the work, and
   no guesses at causes.
 - `effect` (optional): `direct` (bears on the reported value itself),
   `indirect` (on the sample, condition, or analysis behind it),
@@ -139,7 +141,7 @@ nothing else, in this form:
 
 ```json
 {
-  "instructions": "compare v9",
+  "instructions": "compare v10",
   "claims": [
     {"claim": "R1.2.a",
      "findings": [

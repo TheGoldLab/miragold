@@ -61,3 +61,7 @@ thing.
 Values the authors' notebooks print, which the audit did not recompute,
 are not given a kind of their own here; how those outputs enter the record
 is a separate decision.
+
+2026-12-08: That decision is [0033](0033-printed-notebook-output.md): a
+printed value is quoted from the notebook's saved output, and the finding
+rests on it instead of being *Not verifiable*.

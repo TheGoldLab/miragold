@@ -46,6 +46,7 @@ from miragold.schema import (
     Finding,
     ManuscriptAnchor,
     Observation,
+    OutputAnchor,
     Trace,
 )
 
@@ -90,6 +91,10 @@ def _evidence(o: Observation) -> dict[str, Any]:
             out["page"] = a.page
     elif isinstance(a, CodeAnchor):
         out["lines"] = f"{a.line_start}-{a.line_end}"
+        if a.commit:
+            out["commit"] = a.commit
+    elif isinstance(a, OutputAnchor):
+        out["cell"] = a.cell
         if a.commit:
             out["commit"] = a.commit
     elif isinstance(a, DataAnchor):

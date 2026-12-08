@@ -87,9 +87,10 @@ applied. Design statements are checked per subject. See
 
 For numeric comparisons the values and tolerance are stored as data, and the
 status is computed from them, never set by hand. Each observation states how
-it was obtained (*quoted*, *read*, *executed*, *recomputed*, or *computed*
-from printed values, such as p from a printed t; a computed value is compared
-with the text it was worked out from). Reviewers who
+it was obtained (*quoted*, *read*, *executed*, *printed* in a notebook's
+saved output and not run ([0033](decisions/0033-printed-notebook-output.md)),
+*recomputed*, or *computed* from printed values, such as p from a printed t;
+a computed value is compared with the text it was worked out from). Reviewers who
 disagree with a computed status record an override from the report. The
 override is kept in `review/`, shown beside the computed status, and marked
 stale if the values change. See [0007](decisions/0007-structured-values.md).
@@ -99,6 +100,7 @@ stale if the values change. See [0007](decisions/0007-structured-values.md).
 `miragold.verify` checks a record against the materials independently of
 how the record was built. Manuscript quotes are checked against the PDF text
 layer and their stated page, code quotes against git at the anchor's commit,
+printed-output quotes against the notebook cell's saved output at that commit,
 and data anchors against the manifest's checksums. Values the audit derived
 are read back by key from their derivation's output (`miragold.values`).
 An output whose script or inputs have changed since it was written is

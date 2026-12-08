@@ -167,3 +167,29 @@ def test_a_workspace_history_that_leaves_materials_out_is_not_the_codes_repo(
     # read from the working copy, as for any code copy without git
     assert codeindex.code_text(code, "fit.py", head) == "rate = 0.5\n"
     assert codeindex.list_files(code, head) == ["fit.py"]
+
+
+def test_a_notebooks_saved_output_is_read_by_code_cell():
+    book = json.dumps({"cells": [
+        {"cell_type": "markdown", "source": "# Fits"},
+        {"cell_type": "code", "source": "x", "outputs": [
+            {"output_type": "stream", "name": "stdout", "text": ["a\n", "b\n"]},
+            {"output_type": "execute_result", "data": {"text/plain": "0.42"}},
+            {"output_type": "display_data", "data": {"image/png": "iVBOR"}},
+            {"output_type": "error", "ename": "ValueError", "evalue": "bad"}]},
+        {"cell_type": "code", "source": "y", "outputs": []},
+        {"cell_type": "code", "source": "z\nw", "outputs": [
+            {"output_type": "stream", "name": "stdout", "text": "c"}]}]})  # fmt: skip
+    assert codeindex.notebook_outputs(book) == {1: "a\nb\n0.42", 3: "c"}
+    view = codeindex.notebook_lines(book)
+    assert [codeindex.code_cell_at(view, n) for n in range(1, len(view) + 1)] == [
+        None,
+        1,
+        1,
+        2,
+        2,
+        3,
+        3,
+        3,
+    ]
+    assert codeindex.notebook_outputs("not a notebook") == {}
