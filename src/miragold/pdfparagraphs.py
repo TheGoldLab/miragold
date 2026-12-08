@@ -17,6 +17,7 @@ from __future__ import annotations
 import re
 from collections import Counter
 from collections.abc import Sequence
+from dataclasses import dataclass
 from itertools import pairwise
 
 from miragold.equations import Equation
@@ -30,6 +31,7 @@ from miragold.pdflines import (
     ENDS_SENTENCE,
     SAME_SIZE,
     STARTS_SENTENCE,
+    Layout,
     Line,
     facing,
     layout,
@@ -353,115 +355,13 @@ def pdf_paragraphs(
     in_equation = {(e.page - 1, i): e for e in equations for i in e.lines}
     set_in: dict[int, dict] = {}  # id of an equation: the paragraph it is in
     texts = ["\n".join(ln.text for ln in page) for page in pages]
-    words = Words(
-        texts,
-        [
-            (m.group(1), n.group())
-            for page in pages
-            for above, below in pairwise(page)
-            if not above.hyphen
-            and (m := re.search(r"([A-Za-z]+)-$", above.text))
-            and (n := re.match(r"[a-z]+", below.text))
-        ],
-    )
+    words = _words(pages, texts)
     sections = Sections(outline, texts)
     skip = running_lines(texts)
     headings, cuts = _heading_lines(sections, [t.splitlines() for t in texts])
     first = min(((p - 1, i) for p, i, _ in sections.headings), default=None)
-    weight: dict[int, Counter[float]] = {}
-    for p, page in enumerate(pages):
-        for i, line in enumerate(page):
-            if first is not None and (p, i) >= first:
-                major = sections.at(p + 1, i).major
-                weight.setdefault(major, Counter())[round(line.size, 1)] += len(
-                    line.text
-                )
-    # the body size is the one most major sections are mostly set in, if
-    # one size wins that vote: a long Methods section in smaller type, with
-    # the legends, can outweigh the rest of the body
-    votes = Counter(
-        round(c.most_common(1)[0][0] * 2) / 2
-        for c in weight.values()
-        if c.most_common(1)[0][1] >= OWN_SIZE
-    ).most_common(2)
-    voted = (
-        votes[0][0]
-        if votes and (len(votes) == 1 or votes[0][1] > votes[1][1])
-        else None
-    )
-    style = layout(pages, voted)
-    by_layout = style.indent is not None or any(
-        style.spaced(a, b)
-        for page in pages
-        for a, b in pairwise(page)
-        if abs(a.size - style.size) <= SAME_SIZE
-        and abs(b.size - style.size) <= SAME_SIZE
-    )
-
-    # a major section set in another type size (Methods, often) has its
-    # own body size: the size of most of its text; so does a short piece of
-    # back matter (a data availability statement, say) in smaller type
-    own_size = {}
-    for m, c in weight.items():
-        size, n = c.most_common(1)[0]
-        main = sum(k for s, k in c.items() if abs(s - style.size) <= SAME_SIZE)
-        title = sections.title(Place(m, 0))
-        back = standard_kind(title) == "Other" and compact(title) not in LEFT_OUT
-        if (n >= OWN_SIZE or back) and main < 0.25 * c.total():
-            own_size[m] = size
-
-    # and is set its own way, as its lines show: its paragraphs may be
-    # indented less, say
-    def lines_of(m: int) -> list[list[Line]]:
-        return [
-            [
-                ln
-                for i, ln in enumerate(page)
-                if (p, i) >= first and sections.at(p + 1, i).major == m
-            ]
-            for p, page in enumerate(pages)
-        ]
-
-    own_style = {m: layout(lines_of(m), size) for m, size in own_size.items()}
-    # so is one in the body's size but set in its own width: Methods in one
-    # wide column where the rest has two, say, so a heading there can be
-    # longer than a full line of the rest
-    for m, c in weight.items():
-        main = sum(k for s, k in c.items() if abs(s - style.size) <= SAME_SIZE)
-        if m in own_size or main < OWN_SIZE:
-            continue
-        own = layout(lines_of(m), style.size)
-        if abs(own.full - style.full) > OWN_WIDTH * style.full:
-            own_size[m], own_style[m] = style.size, own
-
-    def body_sized(size: float, place: Place | None) -> bool:
-        local = own_size.get(place.major) if place is not None else None
-        return any(
-            abs(size - s) <= SAME_SIZE for s in (style.size, local) if s is not None
-        )
-
-    # a heading in larger type: not a line on many pages (a label in the
-    # margin), and followed, below it, by body text at a column's edge,
-    # perhaps after its own second line (not by labels in a figure)
-    repeated = {
-        t
-        for t, n in Counter(
-            t for page in pages for t in {compact(ln.text) for ln in page}
-        ).items()
-        if n >= 3
-    }
-
-    def opens(page: Sequence[Line], i: int, place: Place | None) -> bool:
-        for j in (i + 1, i + 2):
-            if j >= len(page) or page[j].y >= page[j - 1].y:
-                return False
-            if body_sized(page[j].size, place) and style.aligned(page[j].x):
-                return True
-            if abs(page[j].size - page[i].size) > SAME_SIZE or not style.aligned(
-                page[j].x
-            ):
-                return False
-        return False
+    setting = _setting(pages, sections, first)
+    style, by_layout = setting.style, setting.by_layout
 
     out: list[dict] = []
     left_out: Counter[str] = Counter()
@@ -538,9 +438,9 @@ def pdf_paragraphs(
                 left_out[LEGENDS_LEFT_OUT if labeled else where] += 1
                 continue
             before = opening.text if opening is not None and previous is opening else ""
-            is_body = body_sized(line.size, place) or bool(
+            is_body = setting.sized(line.size, place) or bool(
                 # a run-in heading in smaller type, longer than the text after
-                body_sized(line.rest_size, place)
+                setting.sized(line.rest_size, place)
                 and (cut is not None or style.run_in(line, before))
             )
             below = page[i + 1] if i + 1 < len(page) else None
@@ -602,7 +502,7 @@ def pdf_paragraphs(
                 continue
             if (  # set like the body: it ends where its lines stop running on
                 legend is not None
-                and body_sized(legend["size"], place)
+                and setting.sized(legend["size"], place)
                 and not (
                     previous is above["legend"]
                     and style.aligned(line.x, legend["x"]) == "start"
@@ -633,10 +533,10 @@ def pdf_paragraphs(
             raised = (
                 not is_body
                 and not front
-                and compact(text) not in repeated
+                and compact(text) not in setting.repeated
                 and (
                     style.raised(line)
-                    and opens(page, i, place)
+                    and setting.opens(page, i, place)
                     or (  # its second line
                         minor_line is not None
                         and previous is minor_line
@@ -663,7 +563,7 @@ def pdf_paragraphs(
                 and below is not None
                 and line.font != style.font
                 and below.lead_font == line.font
-                and body_sized(below.rest_size, place)
+                and setting.sized(below.rest_size, place)
                 and style.run_in(below, before=text)
             ):
                 opening = previous = line
@@ -672,10 +572,7 @@ def pdf_paragraphs(
                 left_out[OTHER] += 1
                 previous = line
                 continue
-            local = own_size.get(place.major) if place is not None else None
-            here = style
-            if local is not None and abs(line.size - local) <= SAME_SIZE:
-                here = own_style[place.major]
+            here = setting.layout_for(line, place)
             # the line after a heading's line, in the heading's font, can be
             # its second line even if it starts in lower case
             continues = not front and minor_line is not None and previous is minor_line
@@ -788,7 +685,7 @@ def pdf_paragraphs(
                     front
                     and body is not None
                     and last is not None
-                    and body_sized(last.size, place)
+                    and setting.sized(last.size, place)
                     and abs(line.size - last.size) > SAME_SIZE
                     and not ENDS_SENTENCE.search(last.text)
                 ):
@@ -813,6 +710,162 @@ def pdf_paragraphs(
                 row_chars = 0
             row_chars += len(line.text)
             above["body"] = previous = line
+    _mend(out, words, equations, set_in)
+    _split_titles(out)
+    kept = _numbered(out)
+    for e in equations:
+        para = set_in.get(id(e))
+        if para is not None:
+            e.section, e.paragraph = para["section"], para.get("paragraph")
+    return kept, left_out
+
+
+def _words(pages: Sequence[Sequence[Line]], texts: Sequence[str]) -> Words:
+    """The paper's words, with the words its lines' end hyphens split."""
+    return Words(
+        texts,
+        [
+            (m.group(1), n.group())
+            for page in pages
+            for above, below in pairwise(page)
+            if not above.hyphen
+            and (m := re.search(r"([A-Za-z]+)-$", above.text))
+            and (n := re.match(r"[a-z]+", below.text))
+        ],
+    )
+
+
+@dataclass
+class _Setting:
+    """How the body text is set, overall and in a major section set its own way."""
+
+    style: Layout
+    by_layout: bool
+    """Whether paragraphs are told apart by indents or space (else by short lines)."""
+    own_size: dict[int, float]
+    """A major section's own body size, where it has one."""
+    own_style: dict[int, Layout]
+    repeated: set[str]
+    """Lines on three or more pages (labels in the margin), never headings."""
+
+    def sized(self, size: float, place: Place | None) -> bool:
+        """Whether ``size`` is a body size at ``place``."""
+        local = self.own_size.get(place.major) if place is not None else None
+        return any(
+            abs(size - s) <= SAME_SIZE
+            for s in (self.style.size, local)
+            if s is not None
+        )
+
+    def layout_for(self, line: Line, place: Place | None) -> Layout:
+        """The layout ``line`` is set in: its major section's own, if in its size."""
+        local = self.own_size.get(place.major) if place is not None else None
+        if local is not None and abs(line.size - local) <= SAME_SIZE:
+            return self.own_style[place.major]
+        return self.style
+
+    def opens(self, page: Sequence[Line], i: int, place: Place | None) -> bool:
+        """Whether line ``i`` is followed, below it, by body text at a
+        column's edge, perhaps after its own second line (a heading in
+        larger type is; labels in a figure are not)."""
+        for j in (i + 1, i + 2):
+            if j >= len(page) or page[j].y >= page[j - 1].y:
+                return False
+            if self.sized(page[j].size, place) and self.style.aligned(page[j].x):
+                return True
+            if abs(page[j].size - page[i].size) > SAME_SIZE or not self.style.aligned(
+                page[j].x
+            ):
+                return False
+        return False
+
+
+def _setting(
+    pages: Sequence[Sequence[Line]],
+    sections: Sections,
+    first: tuple[int, int] | None,
+) -> _Setting:
+    """How the body text is set, from the lines after the first heading."""
+    weight: dict[int, Counter[float]] = {}
+    for p, page in enumerate(pages):
+        for i, line in enumerate(page):
+            if first is not None and (p, i) >= first:
+                major = sections.at(p + 1, i).major
+                weight.setdefault(major, Counter())[round(line.size, 1)] += len(
+                    line.text
+                )
+    # the body size is the one most major sections are mostly set in, if
+    # one size wins that vote: a long Methods section in smaller type, with
+    # the legends, can outweigh the rest of the body
+    votes = Counter(
+        round(c.most_common(1)[0][0] * 2) / 2
+        for c in weight.values()
+        if c.most_common(1)[0][1] >= OWN_SIZE
+    ).most_common(2)
+    voted = (
+        votes[0][0]
+        if votes and (len(votes) == 1 or votes[0][1] > votes[1][1])
+        else None
+    )
+    style = layout(pages, voted)
+    by_layout = style.indent is not None or any(
+        style.spaced(a, b)
+        for page in pages
+        for a, b in pairwise(page)
+        if abs(a.size - style.size) <= SAME_SIZE
+        and abs(b.size - style.size) <= SAME_SIZE
+    )
+
+    # a major section set in another type size (Methods, often) has its
+    # own body size: the size of most of its text; so does a short piece of
+    # back matter (a data availability statement, say) in smaller type
+    own_size = {}
+    for m, c in weight.items():
+        size, n = c.most_common(1)[0]
+        main = sum(k for s, k in c.items() if abs(s - style.size) <= SAME_SIZE)
+        title = sections.title(Place(m, 0))
+        back = standard_kind(title) == "Other" and compact(title) not in LEFT_OUT
+        if (n >= OWN_SIZE or back) and main < 0.25 * c.total():
+            own_size[m] = size
+
+    # and is set its own way, as its lines show: its paragraphs may be
+    # indented less, say
+    def lines_of(m: int) -> list[list[Line]]:
+        return [
+            [
+                ln
+                for i, ln in enumerate(page)
+                if (p, i) >= first and sections.at(p + 1, i).major == m
+            ]
+            for p, page in enumerate(pages)
+        ]
+
+    own_style = {m: layout(lines_of(m), size) for m, size in own_size.items()}
+    # so is one in the body's size but set in its own width: Methods in one
+    # wide column where the rest has two, say, so a heading there can be
+    # longer than a full line of the rest
+    for m, c in weight.items():
+        main = sum(k for s, k in c.items() if abs(s - style.size) <= SAME_SIZE)
+        if m in own_size or main < OWN_SIZE:
+            continue
+        own = layout(lines_of(m), style.size)
+        if abs(own.full - style.full) > OWN_WIDTH * style.full:
+            own_size[m], own_style[m] = style.size, own
+    repeated = {
+        t
+        for t, n in Counter(
+            t for page in pages for t in {compact(ln.text) for ln in page}
+        ).items()
+        if n >= 3
+    }
+    return _Setting(style, by_layout, own_size, own_style, repeated)
+
+
+def _mend(
+    out: list[dict], words: Words, equations: Sequence[Equation], set_in: dict
+) -> None:
+    """Take out the spaces the PDF put inside words, moving what points
+    into the text (page starts, doubts, equations' places) to match."""
     for para in out:  # spaces the PDF put inside words
         para["section"] = words.mend(para["section"])[0]
         para["text"], removed = words.mend(para["text"])
@@ -824,6 +877,10 @@ def pdf_paragraphs(
             for e in equations:
                 if set_in.get(id(e)) is para and e.at is not None:
                     e.at = _shift(e.at, removed)
+
+
+def _split_titles(out: list[dict]) -> None:
+    """Make a legend's first sentence, its title, a paragraph of its own."""
     for n in range(len(out) - 1, -1, -1):
         para = out[n]
         parts = SENTENCE.split(para["text"], maxsplit=1)
@@ -836,6 +893,10 @@ def pdf_paragraphs(
                 )
             out.insert(n + 1, rest)
             para["text"] = parts[0]
+
+
+def _numbered(out: list[dict]) -> list[dict]:
+    """The paragraphs with text, numbered within their sections, as written out."""
     count: Counter[str] = Counter()
     kept = []
     for para in out:
@@ -858,8 +919,4 @@ def pdf_paragraphs(
                 **({"doubts": para["doubts"]} if para.get("doubts") else {}),
             }
         )
-    for e in equations:
-        para = set_in.get(id(e))
-        if para is not None:
-            e.section, e.paragraph = para["section"], para.get("paragraph")
-    return kept, left_out
+    return kept
