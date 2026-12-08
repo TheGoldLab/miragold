@@ -532,33 +532,40 @@ def locate(paragraphs: list[dict], manuscript: ManuscriptText) -> None:
 
     The pages are the ones the paragraph runs over, from its first; a
     sentence also printed elsewhere (a legend's sentence repeated in
-    another legend) does not add that page.
+    another legend) does not add that page. The first page is set by the
+    first sentence printed on one page only: a short sentence printed on
+    many (``"A."``) counts only on that page or, if not there, the nearest
+    of the two before it.
     """
     for p in paragraphs:
         starts: list[list[int]] = []
         missing = []
         offset = 0
+        pieces = []
         for s in SENTENCE.split(p["text"]):
             at, offset = p["text"].index(s, offset), offset + len(s)
             found = manuscript.find(s, loose=True) or manuscript.find_split(s)
             if found:
-                pieces = [(at, s, found)]
+                pieces.append((at, s, found))
             else:  # place it by its runs of words the PDF has
                 missing.append(s)
-                pieces = [(at + i, run, f) for i, run, f in _runs(s, manuscript)]
-            for at_piece, piece, found in pieces:
-                # the piece's page: the one it is on from the last one on, at
-                # most two on (past a page holding only a figure)
-                later = [n for n in found if not starts or 0 <= n - starts[-1][1] <= 2]
-                if later and (not starts or min(later) != starts[-1][1]):
-                    starts.append([0 if not starts else at_piece, min(later)])
-                turn = (
-                    _next_page_starts(piece, starts[-1][1], manuscript)
-                    if starts
-                    else None
-                )
-                if turn is not None:
-                    starts.append([at_piece + turn[0], turn[1]])
+                pieces += [(at + i, run, f) for i, run, f in _runs(s, manuscript)]
+        first = next((i for i, piece in enumerate(pieces) if len(piece[2]) == 1), 0)
+        page = pieces[first][2][0] if pieces else 0
+        for i, (at, s, found) in enumerate(pieces[:first]):
+            near = [n for n in found if 0 <= page - n <= 2]
+            pieces[i] = (at, s, [max(near)] if near else [])
+        for at_piece, piece, found in pieces:
+            # the piece's page: the one it is on from the last one on, at
+            # most two on (past a page holding only a figure)
+            later = [n for n in found if not starts or 0 <= n - starts[-1][1] <= 2]
+            if later and (not starts or min(later) != starts[-1][1]):
+                starts.append([0 if not starts else at_piece, min(later)])
+            turn = (
+                _next_page_starts(piece, starts[-1][1], manuscript) if starts else None
+            )
+            if turn is not None:
+                starts.append([at_piece + turn[0], turn[1]])
         p["pages"] = sorted({page for _, page in starts})
         if len(starts) > 1:
             p["page_starts"] = starts

@@ -1141,6 +1141,17 @@ def test_locate_skips_a_page_where_a_sentence_is_also_printed():
     assert paras[0]["pages"] == [3]
 
 
+def test_locate_does_not_start_a_paragraph_at_a_short_sentence_printed_earlier():
+    # "A." is printed on many pages; the rest of the legend only on page 5
+    text = "A. Lever presses by block for every animal in the second cohort."
+    paras = [{"section": "Figure 2 legend", "paragraph": 2, "text": text}]
+    pages = ["Intro. A.", "A. Methods.", "Results.", "A.",
+             "A. Lever presses by block for every animal in the second cohort."]  # fmt: skip
+    extract.locate(paras, ManuscriptText(pages))
+    assert paras[0]["pages"] == [5]
+    assert "page_starts" not in paras[0]
+
+
 def test_locate_places_a_sentence_the_pdf_writes_differently_by_its_words():
     # the PDF writes a symbol differently, and the page turns inside it
     text = (
