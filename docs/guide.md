@@ -802,30 +802,37 @@ status paragraph in the workspace's `README.md`, between markers.
 miragold review
 ```
 
-shows the report at http://127.0.0.1:8765/ (on this computer only), with
-review buttons:
+shows the report at http://127.0.0.1:8765/ (on this computer only). Each
+claim card has two buttons
+([0023](decisions/0023-two-buttons-per-claim.md)):
 
-- on each claim: Response, Confirm, Edit, Split, Merge, Remove, Add finding;
-- on each finding: Confirm, Override, Edit trace, Remove;
-- under each claim's table of findings: Review findings;
-- on each value in the Cross-claim checks list: Confirm, Override.
+- *Review claim*: is the audit of this claim right? Tick the findings (those
+  that differ or are not described, and not yet reviewed, are ticked for
+  you), choose one decision, and write the reason once. The decision is
+  Confirm, a new status, Edit the evidence (one finding ticked), Remove, or
+  Add a finding the audit missed. The optional *Response* box is a note on
+  the whole claim, such as what was changed in a later version of the paper;
+  it is shown at the top of the card and does not count as reviewing it.
+  It can be saved with the decision or on its own.
+- *Edit claim*: is the claim the right text and type? Confirm it as
+  drafted, or change its type or quote, split it, merge other claims into
+  it, or remove it.
+
+Each value in the Cross-claim checks list has Confirm and Override.
 
 A card's table has a row for each facet of the claim, with what each source
-says; click a row to see its findings and their buttons. The mark at the
+says; click a row to see its findings and their evidence. The mark at the
 left of each row says whether it has been reviewed (the key is above the
-cards). *Review findings* gives one decision and one reason to several
-findings at once: tick the findings (those that differ or are not
-described, and not yet reviewed, are ticked for you), choose Confirm or a
-status, and write the reason once. *Response* is a note on the whole
-claim, such as what was changed in a later version of the paper; it is
-shown at the top of the card and does not count as reviewing the claim.
+cards). If something needed is missing, the form says so beside Save. After
+a save, the card says what was saved, and so does a note at the foot of the
+page, which also says if the filters now hide the card.
 
-Selecting text in a paragraph gives the quote for an Edit or a Split's
-parts, and offers *Add claim from selection*. *Edit trace* keeps or drops
-each piece of a finding's evidence and adds new evidence: a passage
-selected in the paper, or lines of the code by file and line numbers. A
-finding that compares numbers, or rests on data, names the derivation
-behind it, so it is added in the record, not the page. A change that would
+Selecting text in a paragraph gives the quote for an edited claim or a
+split's parts, and offers *Add claim from selection*. Editing the evidence
+keeps or drops each piece of a finding's evidence and adds new evidence: a
+passage selected in the paper, or lines of the code by file and line
+numbers. A finding that compares numbers, or rests on data, names the
+derivation behind it, so it is added in the record, not the page. A change that would
 leave a finding invalid is refused, with the reason.
 
 Each action needs a reason, and is saved in the review log,

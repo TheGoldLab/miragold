@@ -170,18 +170,19 @@ def post(url: str, payload: dict) -> tuple[int, dict]:
         return e.code, json.loads(e.read())
 
 
-def test_page_gets_override_buttons(served):
+def test_page_gets_two_buttons_per_claim(served):
     url, _, _ = served
     with urllib.request.urlopen(url + "/") as res:
         page = res.read().decode()
-    assert "Override…" in page and '"A. Reviewer"' in page
+    assert "Review claim…" in page and "Edit claim…" in page and '"A. Reviewer"' in page
+    assert "Review findings…" not in page and "Response…" not in page
     assert page.index("<script>") < page.index("</body>")
 
 
 def test_page_is_served_with_a_query_string(served):
     url, _, _ = served
     with urllib.request.urlopen(url + "/?outcomes=differs&order=effect") as res:
-        assert res.status == 200 and "Override…" in res.read().decode()
+        assert res.status == 200 and "Review claim…" in res.read().decode()
 
 
 def test_override_is_saved_with_fingerprint_and_rerendered(served):
@@ -215,25 +216,35 @@ def test_bad_requests_are_refused(served, payload, message):
     assert renders == []
 
 
-def test_several_findings_get_one_reason_each_saved_together(served):
+def test_several_entries_are_saved_together_or_not_at_all(served):
     url, root, renders = served
-    ask = {"operation": "confirm", "target_kind": "finding", "target": "F3.B.a",
-           "reason": "Fixed in the next version.", "reviewer": "A. Reviewer"}  # fmt: skip
-    status, body = post(
-        url, {**ask, "targets": ["F3.B.a/population/sessions", "R9.9/x"]}
-    )
+    who = {"reason": "Fixed in the next version.", "reviewer": "A. Reviewer"}
+    confirm = {**who, "operation": "confirm", "target_kind": "finding",
+               "target": "F3.B.a/population/sessions"}  # fmt: skip
+    respond = {**who, "operation": "respond", "target_kind": "claim",
+               "target": "F3.B.a", "reason": "Text changed in version 3."}  # fmt: skip
+    status, body = post(url, {"entries": [confirm, {**confirm, "target": "R9.9/x"}]})
     assert status == 400 and "No finding" in body["error"]
     assert review.load(root / review.LOG) == () and renders == []
-    status, body = post(url, {**ask, "targets": ["F3.B.a/population/sessions"]})
-    assert status == 200 and len(body["entries"]) == 1
-    [saved] = review.load(root / review.LOG)
-    assert saved.operation is review.Operation.CONFIRM
-    assert saved.target == "F3.B.a/population/sessions"
-    status, body = post(url, {**ask, "operation": "remove",
-                              "targets": ["F3.B.a/population/sessions"]})  # fmt: skip
-    assert status == 400 and "Only Confirm and Override" in body["error"]
-    status, body = post(url, {**ask, "targets": []})
-    assert status == 400 and "Tick at least one" in body["error"]
+    status, body = post(url, {"entries": [confirm, respond]})
+    assert status == 200 and len(body["entries"]) == 2 and renders == [1]
+    first, second = review.load(root / review.LOG)
+    assert first.operation is review.Operation.CONFIRM
+    assert first.target == "F3.B.a/population/sessions"
+    assert second.operation is review.Operation.RESPOND
+    assert second.reason == "Text changed in version 3."
+    status, body = post(url, {"entries": []})
+    assert status == 400 and "Nothing to save" in body["error"]
+
+
+def test_each_entry_is_checked_after_the_ones_before_it(served):
+    url, root, _ = served
+    remove = {"operation": "remove", "target_kind": "finding",
+              "target": "F3.B.a/population/sessions", "reason": "Not a finding.",
+              "reviewer": "A. Reviewer"}  # fmt: skip
+    status, body = post(url, {"entries": [remove, {**remove, "operation": "confirm"}]})
+    assert status == 400 and "No finding" in body["error"]
+    assert review.load(root / review.LOG) == ()
 
 
 # --- Log entries ----------------------------------------------------------------

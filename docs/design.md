@@ -116,13 +116,17 @@ plain prose, or paragraphs that were never extracted.
 
 ## Review
 
-`miragold review` serves the report locally with the review operations
-on each claim and finding (`miragold.server`): Response, Confirm, Edit,
-Split, Merge, Remove, Add finding on claims; Confirm, Override, Edit trace,
-Remove on findings, and Review findings to give one Confirm or Override,
-with one reason, to several findings of a claim (one entry each); Confirm
-and Override on cross-claim findings; and Add claim from a text selection in a manuscript
-paragraph. Each form is built when its button is first clicked. Selections give the quotes for Edit, Split, and Add; the server
+`miragold review` serves the report locally (`miragold.server`) with two
+buttons per claim ([0023](decisions/0023-two-buttons-per-claim.md)):
+Review claim gives the findings ticked one Confirm, Override, Remove, or
+(one finding) Edit trace, with one reason and one entry each, or adds a
+finding, and saves an optional Respond with it; Edit claim gives Confirm,
+Edit, Split, Merge, or Remove on the claim. Cross-claim findings have
+Confirm and Override, and Add claim works from a text selection in a
+manuscript paragraph. Each form is built when its button is first clicked,
+and checks its own fields. A form's entries are sent together; the server
+checks each against the reviewed record with the ones before it applied,
+and saves them only if each one can be. Selections give the quotes for Edit, Split, and Add; the server
 takes the quote from the extracted paragraph and refuses a selection that
 does not match it. New evidence for a finding is a selected manuscript
 passage or lines of code, read from the local copy at the record's commit;

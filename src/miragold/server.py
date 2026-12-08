@@ -6,15 +6,17 @@ Serves the report page on 127.0.0.1 only (it contains unpublished
 materials) and adds a small script with the review operations of decision
 0010. The page marks up four things for it:
 
-- ``data-finding-id`` on each finding: Confirm, Override, Edit trace,
-  Remove. Edit trace lists the finding's evidence from the elements marked
-  ``.ev`` inside it (with ``.stmt`` and ``.where``), in the record's order.
-- ``data-claim-id`` (and optionally ``data-claim-type``) on each claim:
-  Response, Confirm, Edit, Split, Merge, Remove, Add finding. Under the
-  claim's table of findings (``.frows``, each row's name in ``.fname``),
-  Review findings gives one Confirm or Override, with one reason, to each
-  finding ticked (decision 0022); a finding's ``data-review`` says whether
-  it has been reviewed, and ``data-status`` its outcome.
+- ``data-claim-id`` (and optionally ``data-claim-type``) on each claim,
+  which gets two buttons (decision 0023). *Review claim* lists the
+  findings in the claim's table (``.frows``; each finding
+  ``data-finding-id``, its row's name in ``.fname``, ``data-review`` for
+  whether it has been reviewed, ``data-status`` its outcome) to tick, and
+  gives the ones ticked one decision with one reason: Confirm, a status
+  (Override), Remove, or, for one finding, Edit trace (its evidence read
+  from the elements marked ``.ev``, with ``.stmt`` and ``.where``, in the
+  record's order); or adds a finding. An optional response to the claim
+  is saved with it. *Edit claim* confirms the claim, or edits, splits,
+  merges, or removes it.
 - ``data-cross-id`` on each cross-claim finding in the list of them
   (``#cross``): Confirm, Override.
 - ``data-section`` and ``data-paragraph`` on the element holding each
@@ -27,8 +29,10 @@ materials) and adds a small script with the review operations of decision
 
 Each button builds its form when first clicked (built for every item at
 once, the forms of a long paper keep the page from responding for most
-of a minute) and opens it in place; saving appends an entry to the review log
-(``review/log.json``), writes the report again, and reloads the page.
+of a minute) and opens it in place. The form checks its own fields and
+names what is missing beside Save. Saving appends the entries to the
+review log (``review/log.json``), writes the report again, and reloads the
+page, which then says what was saved.
 Requests are checked against the reviewed record and refused, with the
 reason shown, if they would not apply.
 """
@@ -97,6 +101,12 @@ SCRIPT = """
 .rv-err { color: var(--dif, #a65d12); font-size: 13px; margin: 0; }
 .rv-add { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); z-index: 10;
   max-width: min(32rem, calc(100vw - 32px)); }
+.rv-saved { margin: 0 0 8px; padding: 6px 10px; border-radius: 5px; background: var(--soft, #f4f4f4);
+  font: 13px/1.4 var(--sans, sans-serif); color: var(--ink, #111); }
+.rv-note { position: fixed; left: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); z-index: 10;
+  max-width: min(32rem, calc(100vw - 32px)); padding: 10px 14px; border-radius: 6px; cursor: pointer;
+  background: var(--ink, #111); color: var(--panel, #fff); font: 13px/1.4 var(--sans, sans-serif);
+  box-shadow: 0 4px 16px rgb(0 0 0 / .15); }
 .rv-add .rv-form { margin: 0; box-shadow: 0 4px 16px rgb(0 0 0 / .15); }
 </style>
 <script>
@@ -156,22 +166,33 @@ SCRIPT = """
     return lastSelection;
   };
 
-  async function send(payload, err) {
+  // What was saved, in a line shown after the page reloads.
+  const STATUS_LABEL = Object.fromEntries(STATUSES);
+  const DONE = {confirm: "confirmed", remove: "removed", edit_trace: "evidence edited", edit: "edited",
+                split: "split", merge: "merged", respond: "response saved"};
+  const savedLine = (reqs) => reqs.map((r) =>
+    r.operation === "override" ? `${r.target} given the status ${STATUS_LABEL[r.status] || r.status}`
+    : r.operation === "add" ? `${r.target_kind === "finding" ? `finding added to ${r.claim}` : `claim ${r.target} added`}`
+    : `${r.target} ${DONE[r.operation] || r.operation}`).join("; ");
+
+  async function send(payload, err, saved) {
     err.textContent = "Saving…";
     const res = await fetch("/api/review", {method: "POST", headers: {"Content-Type": "application/json"},
       body: JSON.stringify(payload)});
     const out = await res.json().catch(() => ({error: res.statusText}));
-    if (res.ok) { remember(); location.reload(); }
-    else err.textContent = out.error || "Could not save.";
+    if (res.ok) { remember(saved); location.reload(); }
+    else { err.textContent = out.error || "Could not save."; err.scrollIntoView({block: "nearest"}); }
   }
 
-  // A form with a reason and reviewer; collect(form) gives the operation's own fields.
-  function makeForm(fields, reason, collect, base, onClose, reasonLabel = "Reason") {
+  // A form with a reason and reviewer. collect(form) gives the operation's own fields, or
+  // {entries: [...]} for several requests saved together (each takes the form's reason unless
+  // it has its own). The form checks its own fields, so a missing one is named beside Save.
+  function makeForm(fields, reason, collect, base, onClose, reasonLabel = "Reason", after = "") {
     const form = document.createElement("form");
-    form.className = "rv-form"; form.hidden = true;
+    form.className = "rv-form"; form.hidden = true; form.noValidate = true;
     form.innerHTML = `${fields}
-      <label>${esc(reasonLabel)} <textarea name="reason" required>${esc(reason)}</textarea></label>
-      <label>Reviewer <input name="reviewer" required></label>
+      <label>${esc(reasonLabel)} <textarea name="reason">${esc(reason)}</textarea></label>${after}
+      <label>Reviewer <input name="reviewer"></label>
       <div><button class="rv-btn" type="submit">Save</button>
         <button class="rv-btn" type="button" data-cancel>Cancel</button></div>
       <p class="rv-err" role="alert"></p>`;
@@ -180,9 +201,17 @@ SCRIPT = """
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
       const err = form.querySelector(".rv-err");
+      const fail = (m) => { err.textContent = m; err.scrollIntoView({block: "nearest"}); };
       let extra;
-      try { extra = collect(form); } catch (x) { err.textContent = x.message; return; }
-      await send({...base(), reason: form.reason.value, reviewer: form.reviewer.value, ...extra}, err);
+      try { extra = collect(form); } catch (x) { fail(x.message); return; }
+      const reviewer = form.reviewer.value.trim();
+      if (!reviewer) { fail("Give the reviewer's name, then Save."); return; }
+      const reqs = (extra.entries || [{...base(), ...extra}])
+        .map((r) => ({reason: form.reason.value.trim(), reviewer, ...r}));
+      if (reqs.some((r) => !String(r.reason).trim())) {
+        fail(`Not saved: write the ${reasonLabel.toLowerCase()}, then Save.`); return; }
+      const at = form.closest("[id]");
+      await send(extra.entries ? {entries: reqs} : reqs[0], err, {text: savedLine(reqs), at: at ? at.id : null});
     });
     return form;
   }
@@ -190,7 +219,7 @@ SCRIPT = """
   // A button in the item's bar that opens its form in place of the bar. The form is built on the
   // first click: built for every item up front, the forms of a long paper freeze the page.
   function action(bar, host, label, op, kind, target,
-                  {fields = "", reason = "", collect = () => ({}), open, reasonLabel} = {}) {
+                  {fields = "", reason = "", collect = () => ({}), open, reasonLabel, after} = {}) {
     const btn = document.createElement("button");
     btn.type = "button"; btn.className = "rv-btn"; btn.textContent = label;
     let form = null;
@@ -198,7 +227,7 @@ SCRIPT = """
       if (!form) {
         form = makeForm(typeof fields === "function" ? fields() : fields, reason, collect,
           () => ({operation: op, target_kind: kind, target}), () => { bar.hidden = false; btn.focus(); },
-          reasonLabel);
+          reasonLabel, after);
         host.append(form);
       }
       bar.hidden = true; form.hidden = false;
@@ -264,30 +293,6 @@ SCRIPT = """
     });
   }
 
-  for (const el of document.querySelectorAll("[data-finding-id]")) {
-    const id = el.dataset.findingId, b = bar(el);
-    action(b, el, "Confirm…", "confirm", "finding", id,
-      {reason: "Sources, code, and derivation are the right ones and the summary is fair."});
-    action(b, el, "Override…", "override", "finding", id, {
-      fields: `<label>Status you would give <select name="status">${options(STATUSES)}</select></label>`,
-      collect: (f) => ({status: f.status.value})});
-    // The finding's evidence as the page shows it, in the record's order
-    const shown = () => [...el.querySelectorAll(".ev")].map((ev, i) => {
-      const stmt = ev.querySelector(".stmt"), where = ev.querySelector(".where");
-      return `<label class="rv-keep"><input type="checkbox" name="keep" value="${i}" checked>
-        ${esc(stmt ? stmt.textContent : `Evidence ${i + 1}`)}${where ? ` <span class="rv-quote">${esc(where.textContent)}</span>` : ""}</label>`;
-    }).join("");
-    const summary = el.querySelector(".f-sum");
-    action(b, el, "Edit trace…", "edit_trace", "finding", id, {
-      fields: () => `<div><b>Evidence to keep</b>${shown() || "<p class='rv-quote'>The page does not list this finding's evidence.</p>"}</div>
-        ${evidenceFields}
-        <label>Summary <textarea name="summary">${esc(summary ? summary.textContent : "")}</textarea></label>`,
-      open: (f) => { if (!f.wired) { wireEvidence(f); f.wired = true; } },
-      collect: (f) => ({keep: [...f.querySelectorAll("[name=keep]:checked")].map((x) => Number(x.value)),
-                        add: f.evidence, summary: f.summary.value})});
-    action(b, el, "Remove…", "remove", "finding", id);
-  }
-
   for (const el of document.querySelectorAll("#cross [data-cross-id]")) {
     const id = el.dataset.crossId, b = bar(el);
     action(b, el, "Confirm…", "confirm", "cross", id,
@@ -298,51 +303,140 @@ SCRIPT = """
       collect: (f) => ({status: f.status.value})});
   }
 
-  // Several findings of a claim at once: one decision and one reason, saved for each finding ticked
+  // A finding's evidence as the page shows it, in the record's order, each with a box to keep it.
+  const keepList = (fel) => [...fel.querySelectorAll(".ev")].map((ev, i) => {
+    const stmt = ev.querySelector(".stmt"), where = ev.querySelector(".where");
+    return `<label class="rv-keep"><input type="checkbox" name="keep" value="${i}" checked>
+      ${esc(stmt ? stmt.textContent : `Evidence ${i + 1}`)}${where ? ` <span class="rv-quote">${esc(where.textContent)}</span>` : ""}</label>`;
+  }).join("") || "<p class='rv-quote'>The page does not list this finding's evidence.</p>";
+
+  // A finding the audit missed: its facet, status, and summary (the evidence is added below them).
+  const addFields = `<label>Facet <select name="facet"><option value="">whole claim</option>${options(FACETS.map((x) => [x, x]))}</select></label>
+    <label>Part of the facet covered (optional) <input name="scope"></label>
+    <label>Status <select name="status">${options(STATUSES)}</select></label>
+    <p class="rv-quote" data-if="consistent differs">Compared by exact match. A comparison of numbers, or evidence from the data, goes in the record, where its derivation is named.</p>
+    <div data-if="not_described"><b>Silent sources</b> ${["methods", "results", "code"].map((x) =>
+      `<label class="rv-keep"><input type="checkbox" name="silent" value="${x}">${x}</label>`).join("")}</div>
+    <label data-if="not_verifiable">Why it could not be checked <textarea name="why"></textarea></label>
+    <label>Potential effect <select name="effect">${options(EFFECTS, "unknown")}</select></label>
+    <label>Summary <textarea name="summary"></textarea></label>`;
+
+  // Show the parts of a form whose data-when names the choice made.
+  const showWhen = (f, choice) => f.querySelectorAll("[data-when]").forEach((x) => {
+    x.hidden = !x.dataset.when.split(" ").includes(choice); });
+
+  // Each claim has two buttons (decision 0023). Review claim: is the audit of the claim right?
+  // One decision for the findings ticked, and an optional response. Edit claim: is the claim the
+  // right text and type? Confirm it, or change, split, merge, or remove it.
   const REVIEWED = {none: "", part: "", ok: " (confirmed)", over: " (status changed)", stale: " (needs re-review)"};
+  const CLAIM_DEFAULT = "Boundaries and type are right.";
   for (const el of document.querySelectorAll("[data-claim-id]")) {
-    const rows = el.querySelector(".frows");
-    if (!rows || !rows.querySelector("[data-finding-id]")) continue;
-    const box = document.createElement("div"), b = bar(box);
-    rows.after(box);
-    action(b, box, "Review findings…", "confirm", "finding", el.dataset.claimId, {
+    const id = el.dataset.claimId, type = el.dataset.claimType || TYPES[0], b = bar(el);
+    const findings = () => [...el.querySelectorAll(".frows [data-finding-id]")];
+
+    action(b, el, "Review claim…", "", "finding", id, {
+      reasonLabel: "Reason for the decision",
+      after: `<label>Response (optional): what was done about this claim, for example what was changed in a
+        later version. Shown at the top of the card, in place of any earlier response.
+        <textarea name="response"></textarea></label>`,
       fields: () => {
-        const picks = [...rows.querySelectorAll("[data-finding-id]")].map((f) => {
+        const fs = findings();
+        const picks = fs.map((f) => {
           const name = f.closest("details.frow").querySelector(".fname").textContent;
           const st = f.querySelector(".chip").textContent, done = f.dataset.review || "none";
           const tick = done === "none" && f.dataset.status !== "consistent" ? " checked" : "";
           return `<label class="rv-keep"><input type="checkbox" name="pick" value="${esc(f.dataset.findingId)}"${tick}>
             ${esc(name)} · ${esc(st)}${REVIEWED[done] || ""}</label>`;
         }).join("");
-        return `<div><b>Findings</b>${picks}</div>
-          <label>Decision <select name="verdict">${options([["confirm", "The findings are right (Confirm)"],
-            ...STATUSES.map(([v, l]) => [v, `Give each the status: ${l}`])], "confirm")}</select></label>`;
+        const choices = [
+          ...(fs.length ? [["confirm", "The findings ticked are right (Confirm)"],
+            ...STATUSES.map(([v, l]) => [`status:${v}`, `Give the findings ticked the status: ${l}`]),
+            ["edit_trace", "Edit the evidence of the finding ticked"],
+            ["remove", "Remove the findings ticked"]] : []),
+          ["add", "Add a finding the audit missed"],
+          ["", "None: save the response only"]];
+        return `<div data-picks><b>Findings</b>${picks || "<p class='rv-quote'>No findings yet.</p>"}</div>
+          <label>Decision <select name="decision">${options(choices, fs.length ? "confirm" : "add")}</select></label>
+          <div data-when="edit_trace"><div data-keep></div>
+            <label>Summary <textarea name="trace-summary"></textarea></label></div>
+          <div data-when="add">${addFields}</div>
+          <div data-when="edit_trace add">${evidenceFields}</div>`;
+      },
+      open: (f) => {
+        if (f.wired) return;
+        f.wired = true; wireEvidence(f);
+        let shownFor = null;
+        const keep = () => {  // the evidence of the one finding ticked, to keep or drop
+          const ticked = [...f.querySelectorAll("[name=pick]:checked")].map((x) => x.value);
+          const box = f.querySelector("[data-keep]");
+          if (ticked.length !== 1) {
+            shownFor = null;
+            box.innerHTML = "<p class='rv-quote'>Tick one finding, and only one, to edit its evidence.</p>";
+            return;
+          }
+          if (ticked[0] === shownFor) return;
+          shownFor = ticked[0];
+          const fel = findings().find((x) => x.dataset.findingId === shownFor);
+          const sum = fel.querySelector(".f-sum");
+          box.innerHTML = `<div><b>Evidence to keep</b>${keepList(fel)}</div>`;
+          f["trace-summary"].value = sum ? sum.textContent : "";
+        };
+        const show = () => {
+          const d = f.decision.value, choice = d.startsWith("status:") ? "status" : d;
+          showWhen(f, choice);
+          f.querySelector("[data-picks]").hidden = choice === "add" || choice === "";
+          f.reason.closest("label").hidden = choice === "";
+          if (choice === "edit_trace") keep();
+        };
+        const showIf = () => f.querySelectorAll("[data-if]").forEach((x) => {
+          x.hidden = !x.dataset.if.split(" ").includes(f.status.value); });
+        f.decision.addEventListener("change", show);
+        f.status.addEventListener("change", showIf);
+        f.querySelectorAll("[name=pick]").forEach((x) => x.addEventListener("change", () => {
+          if (f.decision.value === "edit_trace") keep(); }));
+        show(); showIf();
       },
       collect: (f) => {
-        const targets = [...f.querySelectorAll("[name=pick]:checked")].map((x) => x.value);
-        if (!targets.length) throw new Error("Tick at least one finding.");
-        const v = f.verdict.value;
-        return v === "confirm" ? {operation: "confirm", targets} : {operation: "override", status: v, targets};
+        const d = f.decision.value, out = [];
+        const ticked = [...f.querySelectorAll("[name=pick]:checked")].map((x) => x.value);
+        const finding = (operation, target, more = {}) => ({operation, target_kind: "finding", target, ...more});
+        if (d === "confirm" || d === "remove" || d.startsWith("status:")) {
+          if (!ticked.length) throw new Error("Not saved: tick at least one finding.");
+          for (const t of ticked) out.push(d.startsWith("status:")
+            ? finding("override", t, {status: d.slice("status:".length)}) : finding(d, t));
+        } else if (d === "edit_trace") {
+          if (ticked.length !== 1) throw new Error("Not saved: tick one finding, and only one, to edit its evidence.");
+          out.push(finding("edit_trace", ticked[0], {
+            keep: [...f.querySelectorAll("[name=keep]:checked")].map((x) => Number(x.value)),
+            add: f.evidence, summary: f["trace-summary"].value}));
+        } else if (d === "add") {
+          if (!f.summary.value.trim()) throw new Error("Not saved: write the new finding's summary.");
+          if (!f.evidence.length) throw new Error("Not saved: add at least one piece of evidence.");
+          out.push(finding("add", id, {claim: id, facet: f.facet.value, scope: f.scope.value,
+            status: f.status.value, silent: [...f.querySelectorAll("[name=silent]:checked")].map((x) => x.value),
+            why: f.why.value, effect: f.effect.value, summary: f.summary.value, evidence: f.evidence}));
+        }
+        const response = f.response.value.trim();
+        if (response) out.push({operation: "respond", target_kind: "claim", target: id, reason: response});
+        if (!out.length) throw new Error("Not saved: choose a decision or write a response.");
+        return {entries: out};
       }});
-  }
 
-  for (const el of document.querySelectorAll("[data-claim-id]")) {
-    const id = el.dataset.claimId, type = el.dataset.claimType || TYPES[0], b = bar(el);
-    action(b, el, "Response…", "respond", "claim", id, {reasonLabel: "Response (for example, what was changed in a later version)"});
-    action(b, el, "Confirm…", "confirm", "claim", id, {reason: "Boundaries and type are right."});
-    action(b, el, "Edit…", "edit", "claim", id, {
-      fields: `<label>Type <select name="type"><option value="">(unchanged)</option>${typeOptions()}</select></label>
-        <label>New quote (optional)</label>${quotePicker("new quote")}`,
-      open: (f) => { if (!f.wired) { wirePicker(f, "new quote"); f.wired = true; } },
-      collect: (f) => {
-        if (!f.type.value && !f.picked) throw new Error("Choose a new type, a new quote, or both.");
-        return {type: f.type.value || null, quote: f.picked || null};
-      }});
-    action(b, el, "Split…", "split", "claim", id, {
-      fields: `<div data-parts></div><div><button class="rv-btn" type="button" data-add-part>Add selected text as a part</button></div>`,
+    action(b, el, "Edit claim…", "", "claim", id, {
+      reason: CLAIM_DEFAULT,
+      fields: `<label>What to change <select name="change">${options([
+          ["confirm", "Nothing: the claim is right as drafted (Confirm)"],
+          ["edit", "Its type or quote"], ["split", "Split it into parts"],
+          ["merge", "Merge other claims into it"], ["remove", "Remove it: it is not a claim"]], "confirm")}</select></label>
+        <div data-when="edit"><label>Type <select name="type"><option value="">(unchanged)</option>${typeOptions()}</select></label>
+          <label>New quote (optional)</label>${quotePicker("new quote")}</div>
+        <div data-when="split"><p class="rv-quote">Select each part's text in the manuscript, then add it.</p>
+          <div data-parts></div><div><button class="rv-btn" type="button" data-add-part>Add selected text as a part</button></div></div>
+        <div data-when="merge"><label>Claims to fold into ${esc(id)} (IDs, comma-separated) <input name="absorbs"></label></div>`,
       open: (f) => {
         if (f.wired) return;
         f.wired = true; f.parts = [];
+        wirePicker(f, "new quote");
         f.querySelector("[data-add-part]").addEventListener("click", () => {
           try {
             const quote = take("part");
@@ -355,39 +449,29 @@ SCRIPT = """
             f.querySelector("[data-parts]").append(row);
           } catch (x) { f.querySelector(".rv-err").textContent = x.message; }
         });
+        const show = () => {
+          showWhen(f, f.change.value);
+          const r = f.reason.value.trim();
+          if (!r || r === CLAIM_DEFAULT) f.reason.value = f.change.value === "confirm" ? CLAIM_DEFAULT : "";
+        };
+        f.change.addEventListener("change", show); show();
       },
       collect: (f) => {
-        if ((f.parts || []).length < 2) throw new Error("A split needs at least two parts.");
-        const ids = [...f.querySelectorAll("[name=part-id]")], types = [...f.querySelectorAll("[name=part-type]")];
-        return {parts: f.parts.map((quote, i) => ({id: ids[i].value.trim(), type: types[i].value, quote}))};
-      }});
-    action(b, el, "Merge…", "merge", "claim", id, {
-      fields: `<label>Claims to fold into ${esc(id)} (IDs, comma-separated) <input name="absorbs" required></label>`,
-      collect: (f) => ({absorbs: f.absorbs.value})});
-    action(b, el, "Remove…", "remove", "claim", id);
-    action(b, el, "Add finding…", "add", "finding", id, {
-      fields: `<label>Facet <select name="facet"><option value="">whole claim</option>${options(FACETS.map((x) => [x, x]))}</select></label>
-        <label>Part of the facet covered (optional) <input name="scope"></label>
-        <label>Status <select name="status">${options(STATUSES)}</select></label>
-        <p class="rv-quote" data-if="consistent differs">Compared by exact match. A comparison of numbers, or evidence from the data, goes in the record, where its derivation is named.</p>
-        <div data-if="not_described"><b>Silent sources</b> ${["methods", "results", "code"].map((x) =>
-          `<label class="rv-keep"><input type="checkbox" name="silent" value="${x}">${x}</label>`).join("")}</div>
-        <label data-if="not_verifiable">Why it could not be checked <textarea name="why"></textarea></label>
-        <label>Potential effect <select name="effect">${options(EFFECTS, "unknown")}</select></label>
-        <label>Summary <textarea name="summary" required></textarea></label>
-        ${evidenceFields}`,
-      open: (f) => {
-        if (f.wired) return;
-        f.wired = true; wireEvidence(f);
-        const show = () => f.querySelectorAll("[data-if]").forEach((x) => {
-          x.hidden = !x.dataset.if.split(" ").includes(f.status.value); });
-        f.status.addEventListener("change", show); show();
-      },
-      collect: (f) => {
-        if (!f.evidence.length) throw new Error("Add at least one piece of evidence.");
-        return {claim: id, facet: f.facet.value, scope: f.scope.value, status: f.status.value,
-                silent: [...f.querySelectorAll("[name=silent]:checked")].map((x) => x.value),
-                why: f.why.value, effect: f.effect.value, summary: f.summary.value, evidence: f.evidence};
+        const op = f.change.value, req = {operation: op, target_kind: "claim", target: id};
+        if (op === "edit") {
+          if (!f.type.value && !f.picked) throw new Error("Not saved: choose a new type, a new quote, or both.");
+          return {...req, type: f.type.value || null, quote: f.picked || null};
+        }
+        if (op === "split") {
+          if (f.parts.length < 2) throw new Error("Not saved: a split needs at least two parts.");
+          const ids = [...f.querySelectorAll("[name=part-id]")], types = [...f.querySelectorAll("[name=part-type]")];
+          return {...req, parts: f.parts.map((quote, i) => ({id: ids[i].value.trim(), type: types[i].value, quote}))};
+        }
+        if (op === "merge") {
+          if (!f.absorbs.value.trim()) throw new Error("Not saved: give the IDs of the claims to fold in.");
+          return {...req, absorbs: f.absorbs.value};
+        }
+        return req;
       }});
   }
 
@@ -397,9 +481,12 @@ SCRIPT = """
   const addBtn = document.createElement("button");
   addBtn.type = "button"; addBtn.className = "rv-btn"; addBtn.textContent = "Add claim from selection…";
   const addForm = makeForm(
-    `<p class="rv-quote" data-shown></p><label>ID <input name="id" required></label>
+    `<p class="rv-quote" data-shown></p><label>ID <input name="id"></label>
      <label>Type <select name="type">${typeOptions()}</select></label>`,
-    "", (f) => ({id: f.id.value.trim(), type: f.type.value, quote: f.picked}),
+    "", (f) => {
+      if (!f.id.value.trim()) throw new Error("Not saved: give the new claim an ID.");
+      return {id: f.id.value.trim(), type: f.type.value, quote: f.picked};
+    },
     () => ({operation: "add", target_kind: "claim", target: addForm.id.value.trim()}),
     () => { addBtn.hidden = false; addPanel.hidden = !selection(); });
   addBtn.addEventListener("click", () => {
@@ -412,11 +499,14 @@ SCRIPT = """
 
   // Keep the reviewer's place across the reload: which cards and lists are open, and where each
   // pane (and the page) is scrolled. The report keeps the tab and filters in the URL itself.
-  function remember() {
+  // After a save, say what was saved: at the top of its card (kept open), and in a note at the
+  // foot of the page, which also says when the filters now hide the card.
+  function remember(saved = null) {
     const open = {}, panes = {};
     for (const d of document.querySelectorAll("details[id]")) open[d.id] = d.open;
     for (const p of document.querySelectorAll(".pane[id]")) panes[p.id] = p.scrollTop;
-    try { sessionStorage.setItem("rv-view", JSON.stringify({open, panes, y: scrollY})); } catch {}
+    if (saved && saved.at) open[saved.at] = true;
+    try { sessionStorage.setItem("rv-view", JSON.stringify({open, panes, y: scrollY, saved})); } catch {}
   }
   let view = null;
   try { view = JSON.parse(sessionStorage.getItem("rv-view")); sessionStorage.removeItem("rv-view"); } catch {}
@@ -430,6 +520,21 @@ SCRIPT = """
       if (p) p.scrollTop = Number(top) || 0;
     }
     scrollTo(0, Number(view.y) || 0);
+  }
+  if (view && view.saved) {
+    const host = view.saved.at && document.getElementById(view.saved.at);
+    if (host) {
+      const line = document.createElement("p");
+      line.className = "rv-saved"; line.textContent = `Saved: ${view.saved.text}.`;
+      (host.querySelector(".card-body") || host).prepend(line);
+    }
+    const note = document.createElement("div");
+    note.className = "rv-note"; note.setAttribute("role", "status");
+    note.textContent = `Saved: ${view.saved.text}.` +
+      (host && !host.getClientRects().length ? " The current filters hide its card." : "");
+    note.addEventListener("click", () => note.remove());
+    document.body.append(note);
+    setTimeout(() => note.remove(), 10000);
   }
 })();
 </script>
@@ -684,26 +789,23 @@ def save_entries(
     materials: Path | None = None,
     cross: Callable[[AuditRecord], tuple[CrossFinding, ...] | None] = lambda r: (),
 ) -> tuple[review.Entry, ...]:
-    """One Confirm or Override, with one reason, for each finding in the
-    request's ``targets``: saved together only if each one can be."""
-    targets = payload.get("targets")
+    """The requests in the payload's ``entries``, such as one decision for
+    each finding ticked and a response to the claim, each checked against
+    the reviewed record with the ones before it applied: saved together
+    only if each one can be."""
+    requests = payload.get("entries")
     if (
-        not isinstance(targets, list)
-        or not targets
-        or not all(isinstance(t, str) for t in targets)
+        not isinstance(requests, list)
+        or not requests
+        or not all(isinstance(r, dict) for r in requests)
     ):
-        raise ReviewError("Tick at least one finding.")
-    if payload.get("target_kind") != "finding" or payload.get("operation") not in (
-        "confirm",
-        "override",
-    ):
-        raise ReviewError("Only Confirm and Override can be given to several findings.")
+        raise ReviewError("Nothing to save: tick a finding or write a response.")
     draft = AuditRecord.model_validate_json(record_path.read_text(encoding="utf-8"))
-    applied = review.apply(draft, review.load(log_path))
-    entries = tuple(
-        _checked(applied, {**payload, "target": t}, paragraphs, materials, cross)
-        for t in dict.fromkeys(targets)
-    )
+    log = review.load(log_path)
+    entries: tuple[review.Entry, ...] = ()
+    for r in requests:
+        applied = review.apply(draft, log + entries)
+        entries += (_checked(applied, r, paragraphs, materials, cross),)
     review.add(log_path, *entries)
     return entries
 
@@ -868,7 +970,7 @@ def make_handler(
                 payload = json.loads(self.rfile.read(length))
                 if not isinstance(payload, dict):
                     raise ReviewError("Malformed request.")
-                save = save_entries if "targets" in payload else save_entry
+                save = save_entries if "entries" in payload else save_entry
                 saved = save(
                     record_path, log_path, payload, paragraphs(), materials, cross
                 )
