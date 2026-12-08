@@ -43,12 +43,13 @@ record.
 | [0021](0021-pickles-approved-once.md) | Pickles: each file approved once, and what it holds listed | |
 | [0022](0022-card-rows-and-responses.md) | Claim cards: a row per facet, review marks, and responses | [0023](0023-two-buttons-per-claim.md) |
 | [0023](0023-two-buttons-per-claim.md) | Two review buttons per claim: Review claim and Edit claim | [0024](0024-review-section-and-whole-paper.md), notes |
-| [0024](0024-review-section-and-whole-paper.md) | A Review section on each card, notes edited in place, and the Whole paper tab | notes |
+| [0024](0024-review-section-and-whole-paper.md) | A Review section on each card, notes edited in place, and the Whole paper tab | [0030](0030-whole-paper-into-claims.md), notes |
 | [0025](0025-extraction-routes.md) | Paragraphs from the XML, the Word file, or the PDF; quotes checked against the PDF | |
 | [0026](0026-display-equations.md) | Display equations: a mark in the text, a picture as printed | |
 | [0027](0027-report-header-step.md) | The report's header is drafted by an assistant and written by the tool | |
 | [0028](0028-code-from-osf.md) | Code shared on OSF, pinned by a list of checksums | |
 | [0029](0029-cited-legends-are-text.md) | The legend of a figure a claim cites is part of its text | |
+| [0030](0030-whole-paper-into-claims.md) | Passages not counted and values across claims as cards; no Whole paper tab | |
 
 2026-11-04: The tool was renamed from rigoraudit to miragold. The name
 was replaced in the records above, and nothing else in them was changed.

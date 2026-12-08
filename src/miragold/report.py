@@ -14,8 +14,11 @@ review has covered it. Each row opens to its findings, with the exact text,
 line, or value behind each statement. Under the table, the card's Review
 section holds the claim's response and each reviewer's confirmation or
 override, in the order made, a reason given to several findings at once
-shown once (decision 0024). Buttons pick findings by outcome and a menu
-picks claims by type. Whole paper, Claim graph, and About hold the rest.
+shown once (decision 0024). Each passage not counted as a claim is a card
+too, marked in the text in grey, and so is each group of values printed
+in more than one claim, after the card of its first claim (decision
+0030). Buttons pick findings by outcome (Not a claim among them) and a
+menu picks cards by type. About and Claim graph hold the rest.
 
 It reads, from the workspace:
 
@@ -26,16 +29,17 @@ It reads, from the workspace:
   in a paragraph or quote is followed by its picture as printed, small,
   shown full size when clicked;
 - ``audit.yaml``, for the audited sections and the gaps in the materials,
-  listed under Whole paper and noted on each claim they affect;
+  listed in About and noted on each claim they affect;
 - the cross-claim findings, worked out from the reviewed record and the
-  crosscheck step's answer (:func:`miragold.crosscheck.current`): listed
-  under the gaps, those that differ first, and noted on the card of each claim they involve;
+  crosscheck step's answer (:func:`miragold.crosscheck.current`): a card
+  for each, and a line on the card of each claim they involve;
 - the claim graphs in ``materials/mira/``, linked to the claims
   (:func:`miragold.graph.links`): each drawn in the Claim graph tab as a
   tree from its own edges, with the claims under each node in their status
   colour, and its quotes not found marked;
 - ``work/checks.json``, for the status paragraph and the coverage line;
-- the coverage exclusions (:func:`miragold.check.read_exclusions`), if any;
+- the coverage exclusions (:func:`miragold.check.read_exclusions`), if
+  any: the passages not counted as claims;
 - ``report/header.html``, the audit's own header: the paper, what the
   audit covers, and where each material came from (a heading and a list;
   see :data:`HEADER`). Without it, a plain header is made.
@@ -56,6 +60,7 @@ import json
 import re
 from collections import Counter
 from collections.abc import Sequence
+from dataclasses import dataclass
 from html import escape
 from pathlib import Path, PurePosixPath
 
@@ -216,6 +221,19 @@ KEY = (
 )
 
 
+@dataclass(frozen=True)
+class _Passage:
+    """A passage not counted as a claim, as the report shows it."""
+
+    id: str
+    """N1, N2, ..., in reading order."""
+    exclusion: Exclusion
+    start: int
+    """Where its quote is in its paragraph."""
+    end: int
+    order: int
+
+
 class _Page:
     """Everything one rendering needs, read once."""
 
@@ -243,7 +261,12 @@ class _Page:
         for f in self.rec.findings:
             self.findings.setdefault(f.claim_id, []).append(f)
         self.cross: tuple[CrossFinding, ...] | None = ()
-        """Set by :func:`render`, which knows the workspace."""
+        """Set by :meth:`add_cross`."""
+        self.xid: dict[str, str] = {}
+        """Each cross-claim finding's card number (X1, X2, ...), by its ID."""
+        self.passages: list[_Passage] = []
+        """The passages not counted as claims, numbered; set by
+        :meth:`add_passages`."""
         self.pictures: list[str] = []
         """Each equation's picture as printed, as a data URI; set by
         :meth:`add_equations`."""
@@ -279,6 +302,33 @@ class _Page:
         self.by_major: dict[int, list[str]] = {}
         for k in self.keys:
             self.by_major.setdefault(self.para_order(k)[0].major, []).append(k)
+
+    def add_cross(self, cross: tuple[CrossFinding, ...] | None) -> None:
+        """Keep the cross-claim findings, numbered X1, X2, ... in the order
+        of the first claim each involves (decision 0030)."""
+        self.cross = cross
+        first = {x.id: min(map(self.reading_order, x.claim_ids)) for x in cross or ()}
+        self.xid = {
+            xid: f"X{i}" for i, xid in enumerate(sorted(first, key=first.get), start=1)
+        }
+
+    def add_passages(self, exclusions: Sequence[Exclusion]) -> None:
+        """Keep the passages not counted as claims, numbered N1, N2, ... in
+        reading order, each with where its quote is in its paragraph."""
+        found = []
+        for e in exclusions:
+            p = self.paras.get(e.paragraph)
+            if p is None:
+                continue
+            start = max(p.text.find(e.quote), 0)
+            end = start + len(e.quote) if e.quote in p.text else start
+            found.append((self.position[e.paragraph] * 100000 + start, e, start, end))
+        self.passages = [
+            _Passage(f"N{i}", e, start, end, order)
+            for i, (order, e, start, end) in enumerate(
+                sorted(found, key=lambda t: t[0]), 1
+            )
+        ]
 
     def add_equations(self, records: Sequence[dict], folder: Path) -> None:
         """Note each equation's picture (``equations.json``'s records, the
@@ -606,8 +656,8 @@ class _Page:
         cross = [x for x in self.cross or () if cid in x.claim_ids]
         if cross:
             extra += (
-                '<p class="note">Values printed here and in other claims '
-                '(<a href="#cross">Whole paper</a>):</p><ul class="cross">'
+                '<p class="note">Values printed here and in other claims:</p>'
+                '<ul class="cross">'
                 + "".join(self.cross_item(x, cid) for x in cross)
                 + "</ul>"
             )
@@ -636,7 +686,9 @@ class _Page:
 
     def cross_item(self, x: CrossFinding, here: str | None = None) -> str:
         """A cross-claim finding: its status, summary, the rules that joined
-        the values, and each value's place, linked to the other claims."""
+        the values, and each value's place, linked to the other claims. On a
+        claim's card (``here``), it links to the group's card; on the group's
+        own card, it is the finding the outcome buttons filter."""
         rules = ", ".join(RULE_LABEL[r] for r in x.rules)
         places = "; ".join(
             (
@@ -648,13 +700,67 @@ class _Page:
             + f": “{escape(a.quote)}” ({escape(loc(a, self.text))})"
             for cid, a in crosscheck.quotes(x)
         )
+        if here is not None:
+            return (
+                f'<li class="{STATUS_CLASS[x.status]}"><a class="idlink" '
+                f'href="#card-{self.xid[x.id]}">{self.xid[x.id]}</a> {chip(x.status)} '
+                f"{escape(x.summary)}</li>"
+            )
         return (
-            f'<li class="{STATUS_CLASS[x.status]}" data-cross-id="{escape(x.id)}">'
-            f"{chip(x.status)} "
-            f'{escape(x.summary)} <span class="why">Joined because {rules}; '
-            f"confirmed: {escape(x.reason)} {places}</span>"
+            f'<li class="finding {STATUS_CLASS[x.status]}" data-cross-id="{escape(x.id)}" '
+            f'data-status="{x.status.value}" data-key="{RANK[x.status]}">'
+            f"<p>{places}</p>"
+            f'<p class="why">Joined because {rules}; confirmed: {escape(x.reason)}</p>'
             f"{self.reviewer_line(x)}</li>"
         )
+
+    def passage_card(self, n: _Passage) -> str:
+        """A passage not counted as a claim: where it is, why it was set
+        aside, and the claims it repeats (decision 0030)."""
+        e = n.exclusion
+        repeats = ", ".join(
+            f'<a class="idlink st-{self.claim_state(r)}" href="#card-{r}">{r}</a>'
+            for r in e.restates
+            if r in self.claims
+        )
+        repeats = f'<p class="note">Repeats {repeats}.</p>' if repeats else ""
+        p = self.paras[e.paragraph]
+        quote = self.with_equations(e.quote, p.section, p.number, n.start)
+        return f"""
+<details class="card st-nc" id="card-{n.id}" data-type="notclaim" data-notclaim=""
+  data-section="{self.para_order(e.paragraph)[0].major}" data-order="{n.order}">
+  <summary>
+    <span class="cid">{n.id}</span>
+    <span class="ctype">Passage</span>
+    <span class="chips"><span class="chip nc">Not a claim</span></span>
+    <span class="cquote">{quote}</span>
+  </summary>
+  <div class="card-body">
+    <p class="where-line"><button type="button" class="to-text" data-cid="{n.id}">Show in text</button></p>
+    <p class="note">Not counted as a claim: {escape(e.reason)}. Check that it
+      should not be one.</p>
+    {repeats}
+  </div>
+</details>"""
+
+    def cross_card(self, x: CrossFinding) -> str:
+        """Values printed for one thing in several claims, compared
+        (decision 0030); placed after the first claim it involves."""
+        first = min(x.claim_ids, key=self.reading_order)
+        return f"""
+<details class="card xcard st-{STATUS_CLASS[x.status]}" id="card-{self.xid[x.id]}"
+  {" open" if x.status is Status.DIFFERS else ""} data-type="across"
+  data-section="{self.section_of(first)}" data-order="{self.reading_order(first)}.5">
+  <summary>
+    <span class="cid">{self.xid[x.id]}</span>
+    <span class="ctype">Across claims</span>
+    <span class="chips">{chip(x.status)}</span>
+    <span class="cquote">{escape(x.summary)}</span>
+  </summary>
+  <div class="card-body">
+    <ul class="cross">{self.cross_item(x)}</ul>
+  </div>
+</details>"""
 
     # --- Manuscript column ----------------------------------------------------
 
@@ -666,19 +772,26 @@ class _Page:
         """
         p = self.paras[key]
         spans = sorted(
-            (self.claims[cid].anchor.char_start, self.claims[cid].anchor.char_end, cid)
-            for cid, k in self.claim_para.items()
-            if k == key
+            [
+                (a.char_start, a.char_end, cid, self.claim_state(cid))
+                for cid, k in self.claim_para.items()
+                if k == key and (a := self.claims[cid].anchor)
+            ]
+            + [
+                (n.start, n.end, n.id, "nc")
+                for n in self.passages
+                if n.exclusion.paragraph == key
+            ]
         )
         out, pos = [], 0
-        for s, e, cid in spans:
+        for s, e, cid, state in spans:
             # overlapping claims: the later one is marked from where the other ends
             s = max(s, pos)
             if s >= e:
                 continue
             out.append(self.with_equations(p.text[pos:s], p.section, p.number, pos))
             out.append(
-                f'<a class="mark st-{self.claim_state(cid)}" href="#card-{cid}" '
+                f'<a class="mark st-{state}" href="#card-{cid}" '
                 f'data-cid="{cid}">{self.with_equations(p.text[s:e], p.section, p.number, s)}'
                 f"<sup data-not-text>{cid}</sup></a>"
             )
@@ -740,18 +853,35 @@ class _Page:
         return "".join(rail), "".join(text)
 
     def claims_pane(self) -> str:
-        """Every claim's card, in reading order, under its section's name,
-        after the key to the review marks."""
+        """Every card in reading order, under its section's name, after the
+        key to the review marks: each claim's, each passage not counted as a
+        claim, and each group of values across claims, after its first claim
+        (decision 0030)."""
+        cards = [
+            ((self.reading_order(cid), 0), self.section_of(cid), self.card(cid))
+            for cid in self.claims
+        ]
+        cards += [
+            (
+                (n.order, 0),
+                self.para_order(n.exclusion.paragraph)[0].major,
+                self.passage_card(n),
+            )
+            for n in self.passages
+        ]
+        for x in self.cross or ():
+            first = min(x.claim_ids, key=self.reading_order)
+            order = (self.reading_order(first), int(self.xid[x.id][1:]))
+            cards.append((order, self.section_of(first), self.cross_card(x)))
         out, last = [REVIEW_KEY], None
-        for cid in sorted(self.claims, key=self.reading_order):
-            m = self.section_of(cid)
+        for _, m, card in sorted(cards, key=lambda t: t[0]):
             if m != last:
                 out.append(
                     f'<h3 class="sec-h" data-sec="{m}">'
                     f"{escape(self.sections.title(Place(m, 0)))}</h3>"
                 )
                 last = m
-            out.append(self.card(cid))
+            out.append(card)
         return "".join(out)
 
     # --- Summary and filters ------------------------------------------------
@@ -789,8 +919,10 @@ class _Page:
 
     def filters(self) -> str:
         """A button per outcome, with how many findings have it (claims not
-        traced counted as one more outcome); a menu of claim types."""
+        traced and passages not counted as claims, as two more outcomes); a
+        menu of claim types, with groups of values across claims as one."""
         by_status = Counter(f.status for f in self.rec.findings)
+        by_status.update(x.status for x in self.cross or ())
         untraced = [c for c in self.rec.claims if not self.findings.get(c.id)]
         kinds = sorted(
             {
@@ -816,6 +948,8 @@ class _Page:
                     f' title="{escape(", ".join(kinds))}"',
                 )
             )
+        if self.passages:
+            buttons.append(("notclaim", "nc", "Not a claim", len(self.passages), ""))
         pills = "".join(
             f'<button type="button" class="pill {cls}" data-out="{value}" '
             f'aria-pressed="true"{title}>{label} <b>{n}</b></button>'
@@ -828,6 +962,11 @@ class _Page:
             for t in TYPE_ORDER
             if by_type.get(t)
         )
+        if self.cross:
+            types += (
+                '<label><input type="checkbox" name="type" value="across" checked> '
+                f'Across claims <span class="fn">{len(self.cross)}</span></label>'
+            )
         return (
             f'<span class="pills" title="Findings with each outcome; click to '
             f'show or hide">{pills}</span><span class="dd" id="typedd"><button '
@@ -836,16 +975,70 @@ class _Page:
         )
 
     def data(self) -> dict[str, dict[str, str]]:
-        """What the page's script needs about each claim: its quote, type,
+        """What the page's script needs about each card: its quote, type,
         and outcome, shown when an ID is pointed at."""
-        return {
-            cid: {
-                "quote": c.anchor.quote,
-                "type": TYPE_LABEL[c.type],
-                "state": self.claim_state(cid),
+        return (
+            {
+                cid: {
+                    "quote": c.anchor.quote,
+                    "type": TYPE_LABEL[c.type],
+                    "state": self.claim_state(cid),
+                }
+                for cid, c in self.claims.items()
             }
-            for cid, c in self.claims.items()
-        }
+            | {
+                n.id: {"quote": n.exclusion.quote, "type": "Not a claim", "state": "nc"}
+                for n in self.passages
+            }
+            | {
+                self.xid[x.id]: {
+                    "quote": x.summary,
+                    "type": "Across claims",
+                    "state": STATUS_CLASS[x.status],
+                }
+                for x in self.cross or ()
+            }
+        )
+
+    def by_section(self) -> str:
+        """A table of outcomes by section, counted as the buttons count them
+        (decision 0030)."""
+        rows: dict[int, Counter] = {}
+        for f in self.rec.findings:
+            rows.setdefault(self.section_of(f.claim_id), Counter())[f.status] += 1
+        for x in self.cross or ():
+            first = min(x.claim_ids, key=self.reading_order)
+            rows.setdefault(self.section_of(first), Counter())[x.status] += 1
+        for cid in self.claims:
+            row = rows.setdefault(self.section_of(cid), Counter())
+            row["claims"] += 1
+            if not self.findings.get(cid):
+                row["untraced"] += 1
+        for n in self.passages:
+            m = self.para_order(n.exclusion.paragraph)[0].major
+            rows.setdefault(m, Counter())["notclaim"] += 1
+        cols = [("claims", "Claims"), *((st, STATUS_LABEL[st]) for st in STATUS_LABEL)]
+        cols += [("untraced", "Not traced"), ("notclaim", "Not a claim")]
+        total = sum(rows.values(), Counter())
+        cols = [(k, name) for k, name in cols if total[k]]
+
+        def line(name: str, row: Counter, tag: str = "td") -> str:
+            return (
+                f"<tr><th scope=row>{escape(name)}</th>"
+                + "".join(f"<{tag}>{row[k] or ''}</{tag}>" for k, _ in cols)
+                + "</tr>"
+            )
+
+        body = "".join(
+            line(self.sections.title(Place(m, 0)), rows[m]) for m in sorted(rows)
+        )
+        head = "".join(f"<th scope=col>{escape(name)}</th>" for _, name in cols)
+        return (
+            '<table class="by-section"><caption>Outcomes by section: claims, '
+            "findings, and passages, counted as the buttons in Claims count "
+            f"them</caption><thead><tr><th></th>{head}</tr></thead><tbody>{body}"
+            f"</tbody><tfoot>{line('All', total)}</tfoot></table>"
+        )
 
 
 def unsupported(c: Claim) -> bool:
@@ -998,8 +1191,8 @@ def _coverage(
     if exclusions is not None:
         where = (
             "a claim, a quoted piece of evidence, or one of the "
-            f'{len(exclusions)} <a href="#exclusions">exclusions</a> listed at the '
-            "end, each with its reason"
+            f"{plural(len(exclusions), 'passage')} marked <em>Not a claim</em>, "
+            "each with its reason"
         )
     if checks.uncovered == 0:
         text = (
@@ -1012,26 +1205,6 @@ def _coverage(
             f"words, and test names in the audited text are not inside {where}."
         )
     return f'<p class="uncovered">{text}</p>'
-
-
-def _exclusions(page: _Page, exclusions: Sequence[Exclusion] | None) -> str:
-    if exclusions is None:
-        return ""
-    rows = "".join(
-        f'<li><span class="pnum">{escape(e.paragraph)}</span><q>{escape(e.quote)}</q> '
-        f'<span class="why">{escape(e.reason)}</span>'
-        + "".join(
-            f' <a class="idlink st-{page.claim_state(r)}" href="#card-{r}">{r}</a>'
-            for r in e.restates
-            if r in page.claims
-        )
-        + "</li>"
-        for e in exclusions
-    )
-    return f"""  <details class="whole" id="exclusions">
-    <summary><h2>Passages not counted as claims</h2><span class="sec-n">{plural(len(exclusions), "passage")} with numbers or comparisons that the audit judged hold no separate claim; check that none should be one</span></summary>
-    <ol class="excl">{rows}</ol>
-  </details>"""
 
 
 def _absent(absent: Sequence[str]) -> str:
@@ -1073,39 +1246,20 @@ def _gaps(page: _Page, absent: Sequence[str] = ()) -> str:
             + (f" {links}" if links else "")
             + "</li>"
         )
-    return f"""<details class="whole" id="gaps" open>
-    <summary><h2>What could not be checked</h2><span class="sec-n">{plural(len(page.gaps), "gap")} in the materials: what the audit could not run or check from what the authors shared</span></summary>
+    return f"""<section id="gaps"><h3>What could not be checked</h3>
+    <p class="note">{plural(len(page.gaps), "gap")} in the materials: what the audit could not run or check from what the authors shared.</p>
     <ol class="excl">{"".join(rows)}</ol>{_absent(absent)}
-  </details>"""
+  </section>"""
 
 
-def _cross(page: _Page) -> str:
-    """The values printed in more than one claim: those that differ listed,
-    those that agree folded away under them."""
-    if page.cross is None:
-        return """<details class="whole" id="cross">
-    <summary><h2>Values that differ between claims</h2><span class="sec-n">not compared yet: the crosscheck step waits for an answer for this record</span></summary>
-  </details>"""
-    if not page.cross:
+def _cross_pending(page: _Page) -> str:
+    """A line saying values across claims are not compared yet, if so."""
+    if page.cross is not None:
         return ""
-    differ = [x for x in page.cross if x.status is Status.DIFFERS]
-    agree = [x for x in page.cross if x.status is not Status.DIFFERS]
-    listed = (
-        f'<ul class="cross">{"".join(page.cross_item(x) for x in differ)}</ul>'
-        if differ
-        else ""
+    return (
+        '<p class="uncovered">Values across claims: not compared yet; the '
+        "crosscheck step waits for an answer for this record.</p>"
     )
-    folded = (
-        f'<details class="agree"><summary>{plural(len(agree), "value")} that '
-        f"{'agrees' if len(agree) == 1 else 'agree'}</summary>"
-        f'<ul class="cross">{"".join(page.cross_item(x) for x in agree)}</ul></details>'
-        if agree
-        else ""
-    )
-    return f"""<details class="whole" id="cross"{" open" if differ else ""}>
-    <summary><h2>Values that differ between claims</h2><span class="sec-n">{len(differ)} of {plural(len(page.cross), "value")} printed in more than one claim</span></summary>
-    {listed}{folded}
-  </details>"""
 
 
 LINK_LABEL = {
@@ -1319,7 +1473,7 @@ def render(workspace: Path) -> tuple[str, str]:
         read_text(workspace / TEXT),
         manifest.gaps,
     )
-    page.cross = crosscheck.current(workspace, page.rec)
+    page.add_cross(crosscheck.current(workspace, page.rec))
     page.cross_reviews, _ = review.current_cross(page.cross or (), entries)
     if (workspace / EQUATIONS_FILE).is_file():
         page.add_equations(
@@ -1337,6 +1491,7 @@ def render(workspace: Path) -> tuple[str, str]:
     checks = status.load_checks(workspace)
     standing = status.paragraph(draft, entries, checks=checks)
     exclusions = check.read_exclusions(workspace)
+    page.add_passages(exclusions or ())
     coverage = _coverage(page, checks, exclusions)
     pending = sum(
         1 for c in page.rec.claims if c.trace is Trace.PENDING and not unsupported(c)
@@ -1352,9 +1507,6 @@ def render(workspace: Path) -> tuple[str, str]:
     traced = sum(1 for c in page.rec.claims if page.findings.get(c.id))
     rail, text = page.manuscript()
     tree, nodes = _graphs(page, graph.links(workspace, page.rec))
-    n_issues = len(page.gaps) + sum(
-        1 for x in page.cross or () if x.status is Status.DIFFERS
-    )
 
     html = TEMPLATE.read_text(encoding="utf-8")
     for k, v in {
@@ -1373,10 +1525,9 @@ def render(workspace: Path) -> tuple[str, str]:
         + page.review_line(),
         "{{UNCOVERED}}": escape(", ".join(uncovered)) or "none",
         "{{COVERAGE}}": coverage,
-        "{{N_ISSUES}}": str(n_issues) if n_issues else "",
         "{{GAPS}}": _gaps(page, absent),
-        "{{CROSS}}": _cross(page),
-        "{{EXCLUSIONS}}": _exclusions(page, exclusions),
+        "{{CROSS_PENDING}}": _cross_pending(page),
+        "{{BY_SECTION}}": page.by_section(),
         "{{GRAPH_TAB}}": (
             '<button role="tab" type="button" data-tab="graph" aria-selected="false">'
             "Claim graph</button>"

@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap">
 <style>
 /* Layout (decision 0019): the sections list (left), the whole paper as one text (middle), and one pane of tabs
-   (right): Claims, Whole paper, Claim graph, About. The columns and tabs need the script (class "js" on <html>);
+   (right): About, Claims, Claim graph. The columns and tabs need the script (class "js" on <html>);
    without it the page is one long column showing everything. */
 :root {
   --bg: #f6f7f9; --panel: #ffffff; --ink: #1b2230; --muted: #5b6474; --rule: #dde1e8; --soft: #eef1f5;
@@ -92,6 +92,8 @@ a.mark sup { font: 500 10px var(--mono); margin-left: 2px; color: var(--muted); 
 .st-nd { border-color: var(--nd); } a.mark.st-nd { background: var(--nd-bg); }
 .st-nv { border-color: var(--nv); }
 a.mark.st-nt, a.mark.st-ref, a.mark.st-int { border-bottom-style: dashed; border-color: var(--ref); }
+.st-nc { border-color: var(--rule); } a.mark.st-nc { border-bottom: 1px dotted var(--muted); }
+a.mark.st-nc sup { opacity: .7; }
 a.mark.active, a.mark:hover { background: var(--soft); outline: 1px solid var(--rule); }
 a.mark.flash { outline: 2px solid var(--link); outline-offset: 2px; }
 a.mark.off { background: none !important; border-bottom-color: transparent !important; }
@@ -106,7 +108,6 @@ img.eqpic.full { display: block; height: auto; margin: 6px 0; padding: 6px; curs
 .tabs button { font: 500 13.5px var(--sans); background: none; border: 1px solid transparent; border-radius: 6px; padding: 5px 11px; color: var(--muted); cursor: pointer; }
 .tabs button[aria-selected="true"] { background: var(--ink); color: var(--panel); }
 .tabs button:hover:not([aria-selected="true"]) { border-color: var(--rule); }
-.tabs .n { font: 11px var(--mono); opacity: .75; margin-left: 3px; }
 .tabs .follow { margin-left: auto; font-size: 12.5px; color: var(--muted); display: inline-flex; gap: 5px; align-items: center; cursor: pointer; }
 .pills { display: inline-flex; flex-wrap: wrap; gap: 4px; }
 .pill { font: 500 12.5px var(--sans); border-radius: 999px; padding: 3px 10px; cursor: pointer; border: 1px solid var(--rule); background: none; color: var(--muted); }
@@ -115,7 +116,7 @@ img.eqpic.full { display: block; height: auto; margin: 6px 0; padding: 6px; curs
 .pill[aria-pressed="true"].dif { background: var(--dif-bg); color: var(--dif); border-color: transparent; }
 .pill[aria-pressed="true"].nd { background: var(--nd-bg); color: var(--nd); border-color: transparent; }
 .pill[aria-pressed="true"].nv { background: var(--nv-bg); color: var(--nv); border-color: transparent; }
-.pill[aria-pressed="true"].nt { background: var(--soft); color: var(--ink); border-color: transparent; }
+.pill[aria-pressed="true"].nt, .pill[aria-pressed="true"].nc { background: var(--soft); color: var(--ink); border-color: transparent; }
 .pill[aria-pressed="false"] { text-decoration: line-through; opacity: .7; }
 .dd { position: relative; }
 .dd > button { font: 13px var(--sans); background: none; border: 1px solid var(--rule); border-radius: 6px; padding: 3px 9px; color: var(--ink); cursor: pointer; }
@@ -143,6 +144,7 @@ main.view { padding: 12px 0 24px; display: grid; gap: 10px; align-content: start
 .chip.nd { color: var(--nd); background: var(--nd-bg); }
 .chip.nv { color: var(--nv); background: var(--nv-bg); }
 .chip.nt { color: var(--muted); border: 1px dashed var(--rule); }
+.chip.nc { color: var(--muted); border: 1px dotted var(--muted); }
 .chip.ref, .chip.int { color: var(--ref); background: var(--soft); }
 .effect { font-size: 12px; color: var(--muted); }
 .idlink { font: 500 13px var(--mono); text-decoration: none; }
@@ -201,7 +203,6 @@ li.finding.folded { display: none; }
 .reviews { display: grid; gap: 6px; border-top: 1px solid var(--rule); padding-top: 8px; }
 .reviews:empty { display: none; }
 .reviews .rv { margin: 0; }
-details.agree > summary { cursor: pointer; font-size: 13px; color: var(--link); margin-top: 10px; width: max-content; }
 .f-head { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
 .f-sum { margin: 0; font-size: 14px; max-width: 80ch; }
 .basis { margin: 0; font-size: 12.5px; color: var(--muted); }
@@ -224,13 +225,7 @@ dl.dq { margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: 2
 dl.dq dt { color: var(--muted); }
 dl.dq dd { margin: 0; font-family: var(--mono); font-size: 12.5px; overflow-wrap: anywhere; }
 
-/* --- Whole paper -------------------------------------------------------------------------------------- */
-details.whole { border-top: 1px solid var(--rule); padding-top: 10px; }
-details.whole > summary { cursor: pointer; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; list-style: none; }
-details.whole > summary::-webkit-details-marker { display: none; }
-details.whole > summary::before { content: "▸"; color: var(--muted); font-size: 18px; width: 14px; transition: transform .15s; }
-details.whole[open] > summary::before { transform: rotate(90deg); }
-details.whole > summary h2 { display: inline; font: 600 18px/1.25 var(--serif); }
+/* --- Lists: gaps (About), values across claims (cards) --------------------------------------------------- */
 .sec-n { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; margin: 0; }
 ol.excl { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 8px; font-size: 14px; max-width: 100ch; }
 ol.excl q { font: italic 14.5px/1.5 var(--serif); }
@@ -271,6 +266,13 @@ header.top h1 { font: 600 26px/1.15 var(--serif); }
 .counts { display: flex; flex-wrap: wrap; gap: 8px 28px; align-items: baseline; }
 .counts .big { font: 600 15px var(--sans); }
 .counts .big b { font: 600 24px/1 var(--serif); font-variant-numeric: tabular-nums; margin-right: 4px; }
+table.by-section { border-collapse: collapse; font: 13.5px/1.3 var(--sans); font-variant-numeric: tabular-nums; }
+table.by-section caption { text-align: left; color: var(--muted); padding-bottom: 6px; }
+table.by-section th, table.by-section td { padding: 4px 10px; border-bottom: 1px solid var(--rule); text-align: right; }
+table.by-section th[scope=row] { text-align: left; font-weight: 500; }
+table.by-section thead th { font-weight: 600; font-size: 12px; color: var(--muted); }
+table.by-section tfoot th, table.by-section tfoot td { font-weight: 600; border-bottom: none; }
+#gaps h3 { font: 600 16px/1.25 var(--serif); margin: 0; }
 footer { color: var(--muted); font-size: 13px; max-width: 80ch; display: grid; gap: 6px; border-top: 1px solid var(--rule); padding-top: 16px; }
 footer p { margin: 0; }
 
@@ -287,18 +289,17 @@ footer p { margin: 0; }
 </header>
 <div class="app-split">
   <nav class="rail pane" id="rail" aria-label="Sections of the paper"><p class="lbl">Sections</p><ol><li><a href="#sec-0" data-sec="0" class=unaudited>Methods<span class="rn"></span></a></li><li><a href="#sec-1" data-sec="1">Results<span class="rn">2</span></a></li></ol></nav>
-  <article class="pane" id="ms" aria-label="The paper, with claims marked"><div class="key"><span><span class="sw" style="border-color:var(--ok)"></span>consistent</span><span><span class="sw" style="border-color:var(--dif)"></span>differs</span><span><span class="sw" style="border-color:var(--nd)"></span>not described</span><span><span class="sw" style="border-color:var(--ref);border-bottom-style:dashed"></span>not traced / cited / interpretation</span></div><h2 class="ms-major" id="sec-0" data-sec="0">Methods <span class="na">not audited</span></h2><h3 class="ms-h">Subjects and task</h3><p class="ms-p unaudited" id="p-M1.1"><span class="pnum" data-not-text>M1.1</span><span class="ms-text" data-section="Methods › Subjects and task" data-paragraph="1">Twelve mice were trained to report which of two tones (4 or 8 kHz) was played, in 10 daily sessions of 30 trials each.</span></p><p class="ms-p unaudited" id="p-M1.2"><span class="pnum" data-not-text>M1.2</span><span class="ms-text" data-section="Methods › Subjects and task" data-paragraph="2">Trials with response times longer than 2 s were excluded from analysis. Accuracy is the percentage of correct trials in each session.</span></p><h2 class="ms-major" id="sec-1" data-sec="1">Results</h2><h3 class="ms-h">Learning</h3><p class="ms-p" id="p-R1.1"><span class="pnum" data-not-text>R1.1</span><span class="ms-text" data-section="Results › Learning" data-paragraph="1">Mice were trained to discriminate two tones (4 and 8 kHz).</span></p><p class="ms-p" id="p-R1.2"><span class="pnum" data-not-text>R1.2</span><span class="ms-text" data-section="Results › Learning" data-paragraph="2"><a class="mark st-dif" href="#card-R1.2.a" data-cid="R1.2.a">Twelve mice completed 3,600 trials over 10 sessions<sup data-not-text>R1.2.a</sup></a>. <a class="mark st-dif" href="#card-R1.2.b" data-cid="R1.2.b">Accuracy rose from 60% in session 1 to 87% in session 10<sup data-not-text>R1.2.b</sup></a> (Figure 1).</span></p></article>
+  <article class="pane" id="ms" aria-label="The paper, with claims marked"><div class="key"><span><span class="sw" style="border-color:var(--ok)"></span>consistent</span><span><span class="sw" style="border-color:var(--dif)"></span>differs</span><span><span class="sw" style="border-color:var(--nd)"></span>not described</span><span><span class="sw" style="border-color:var(--ref);border-bottom-style:dashed"></span>not traced / cited / interpretation</span></div><h2 class="ms-major" id="sec-0" data-sec="0">Methods <span class="na">not audited</span></h2><h3 class="ms-h">Subjects and task</h3><p class="ms-p unaudited" id="p-M1.1"><span class="pnum" data-not-text>M1.1</span><span class="ms-text" data-section="Methods › Subjects and task" data-paragraph="1">Twelve mice were trained to report which of two tones (4 or 8 kHz) was played, in 10 daily sessions of 30 trials each.</span></p><p class="ms-p unaudited" id="p-M1.2"><span class="pnum" data-not-text>M1.2</span><span class="ms-text" data-section="Methods › Subjects and task" data-paragraph="2">Trials with response times longer than 2 s were excluded from analysis. Accuracy is the percentage of correct trials in each session.</span></p><h2 class="ms-major" id="sec-1" data-sec="1">Results</h2><h3 class="ms-h">Learning</h3><p class="ms-p" id="p-R1.1"><span class="pnum" data-not-text>R1.1</span><span class="ms-text" data-section="Results › Learning" data-paragraph="1">Mice were trained to discriminate two tones <a class="mark st-nc" href="#card-N1" data-cid="N1">(4 and 8 kHz)<sup data-not-text>N1</sup></a>.</span></p><p class="ms-p" id="p-R1.2"><span class="pnum" data-not-text>R1.2</span><span class="ms-text" data-section="Results › Learning" data-paragraph="2"><a class="mark st-dif" href="#card-R1.2.a" data-cid="R1.2.a">Twelve mice completed 3,600 trials over 10 sessions<sup data-not-text>R1.2.a</sup></a>. <a class="mark st-dif" href="#card-R1.2.b" data-cid="R1.2.b">Accuracy rose from 60% in session 1 to 87% in session 10<sup data-not-text>R1.2.b</sup></a> (Figure 1).</span></p></article>
   <section class="pane right" id="right">
     <div class="bar" id="bar">
       <div class="tabs" role="tablist">
         <button role="tab" type="button" data-tab="about" aria-selected="false">About</button>
         <button role="tab" type="button" data-tab="claims" aria-selected="true">Claims</button>
-        <button role="tab" type="button" data-tab="paper" aria-selected="false" title="What could not be checked, values that differ between claims, and passages not counted as claims">Whole paper <span class="n">1</span></button>
         <button role="tab" type="button" data-tab="graph" aria-selected="false">Claim graph</button>
         <label class="follow" title="As you read, the cards move to the section in view"><input type="checkbox" id="follow" checked> follow the text</label>
       </div>
       <div class="tools" id="tools">
-        <span class="pills" title="Findings with each outcome; click to show or hide"><button type="button" class="pill ok" data-out="consistent" aria-pressed="true">Consistent <b>2</b></button><button type="button" class="pill dif" data-out="differs" aria-pressed="true">Differs <b>2</b></button></span><span class="dd" id="typedd"><button type="button" aria-haspopup="true">Claim types ▾</button><span class="menu"><label><input type="checkbox" name="type" value="new_result" checked> New result <span class="fn">2</span></label></span></span>
+        <span class="pills" title="Findings with each outcome; click to show or hide"><button type="button" class="pill ok" data-out="consistent" aria-pressed="true">Consistent <b>2</b></button><button type="button" class="pill dif" data-out="differs" aria-pressed="true">Differs <b>2</b></button><button type="button" class="pill nc" data-out="notclaim" aria-pressed="true">Not a claim <b>1</b></button></span><span class="dd" id="typedd"><button type="button" aria-haspopup="true">Claim types ▾</button><span class="menu"><label><input type="checkbox" name="type" value="new_result" checked> New result <span class="fn">2</span></label></span></span>
         <label>Order <select id="order"><option value="text">as in the text</option><option value="effect">by potential effect</option></select></label>
         <label>Go to <input id="go" autocomplete="off" spellcheck="false" title="Type a claim ID and press Enter (shortcut: /)"></label>
         <span id="go-msg" aria-live="polite"></span>
@@ -306,6 +307,21 @@ footer p { margin: 0; }
       </div>
     </div>
     <main class="view on" id="claims"><h2 class="view-h">Claims</h2><p class="rv-key">Review: <span class="rvm rv-none" aria-hidden="true">○</span> not reviewed · <span class="rvm rv-part" aria-hidden="true">◐</span> partly reviewed · <span class="rvm rv-ok" aria-hidden="true">✓</span> confirmed by a reviewer · <span class="rvm rv-over" aria-hidden="true">✎</span> status changed by a reviewer · <span class="rvm rv-stale" aria-hidden="true">!</span> needs re-review</p><h3 class="sec-h" data-sec="1">Results</h3>
+<details class="card st-nc" id="card-N1" data-type="notclaim" data-notclaim=""
+  data-section="1" data-order="200044">
+  <summary>
+    <span class="cid">N1</span>
+    <span class="ctype">Passage</span>
+    <span class="chips"><span class="chip nc">Not a claim</span></span>
+    <span class="cquote">(4 and 8 kHz)</span>
+  </summary>
+  <div class="card-body">
+    <p class="where-line"><button type="button" class="to-text" data-cid="N1">Show in text</button></p>
+    <p class="note">Not counted as a claim: Describes the task, as the Methods do; it reports no result.. Check that it
+      should not be one.</p>
+    
+  </div>
+</details>
 <details class="card st-dif" id="card-R1.2.a" open data-type="new_result"
   data-section="1" data-order="300000"
   data-claim-id="R1.2.a" data-claim-type="new_result">
@@ -341,13 +357,6 @@ trials = [t for t in trials if t[&quot;rt&quot;] &lt;= 2.5]</code></pre></li></u
     <div class="reviews"></div>
   </div>
 </details><p class="fempty" id="fempty" hidden>No claims match these choices.</p></main>
-    <main class="view" id="paper"><h2 class="view-h">Whole paper</h2><details class="whole" id="gaps" open>
-    <summary><h2>What could not be checked</h2><span class="sec-n">1 gap in the materials: what the audit could not run or check from what the authors shared</span></summary>
-    <ol class="excl"><li id="gap-1"><span class="pnum">1</span>No code for Figure 1 is included. <span class="why">Instead: Figure 1 is not checked against code.</span></li></ol>
-  </details>  <details class="whole" id="exclusions">
-    <summary><h2>Passages not counted as claims</h2><span class="sec-n">1 passage with numbers or comparisons that the audit judged hold no separate claim; check that none should be one</span></summary>
-    <ol class="excl"><li><span class="pnum">R1.1</span><q>(4 and 8 kHz)</q> <span class="why">Describes the task, as the Methods do; it reports no result.</span></li></ol>
-  </details></main>
     <main class="view" id="graph"><h2 class="view-h">Claim graph</h2><section class="gsec" id="graph-1">
     <h3 class="sec-h">mira/tone-learning-example.graph.json</h3>
     <p class="sec-n">7 nodes of the paper's argument; 3 linked to claims; 5 edges; 1 with a quote not found</p>
@@ -373,8 +382,14 @@ trials = [t for t in trials if t[&quot;rt&quot;] &lt;= 2.5]</code></pre></li></u
         <span class="big"><b>2</b>traced to Methods, code, or data</span>
         <span class="big"><b>4</b>findings</span>
       </div>
+      <table class="by-section"><caption>Outcomes by section: claims, findings, and passages, counted as the buttons in Claims count them</caption><thead><tr><th></th><th scope=col>Claims</th><th scope=col>Consistent</th><th scope=col>Differs</th><th scope=col>Not a claim</th></tr></thead><tbody><tr><th scope=row>Results</th><td>2</td><td>2</td><td>2</td><td>1</td></tr></tbody><tfoot><tr><th scope=row>All</th><td>2</td><td>2</td><td>2</td><td>1</td></tr></tfoot></table>
       <p class="uncovered">Sections of the paper with no claims audited: Methods.</p>
-      <p class="uncovered">Coverage: all 8 numbers, comparison words, and test names in the audited text are inside a claim, a quoted piece of evidence, or one of the 1 <a href="#exclusions">exclusions</a> listed at the end, each with its reason.</p>
+      <p class="uncovered">Coverage: all 8 numbers, comparison words, and test names in the audited text are inside a claim, a quoted piece of evidence, or one of the 1 passage marked <em>Not a claim</em>, each with its reason.</p>
+      
+      <section id="gaps"><h3>What could not be checked</h3>
+    <p class="note">1 gap in the materials: what the audit could not run or check from what the authors shared.</p>
+    <ol class="excl"><li id="gap-1"><span class="pnum">1</span>No code for Figure 1 is included. <span class="why">Instead: Figure 1 is not checked against code.</span></li></ol>
+  </section>
       <p class="uncovered">2 claims, 4 findings. Drafted by Claude Opus 5.5 (Claude Code session), 2026-10-30. Mechanical checks pass: 10 anchors verified. Reviewed: 0 of 2 claims, 0 of 4 findings. Independent annotation: none. Authors: not contacted. Next: review 2 claims and 4 findings, claims first.</p>
       <footer>
         <p>Status labels describe agreement between sources: <em>consistent</em> (the sources compared agree), <em>differs</em> (two sources state different things), <em>not described</em> (one source does or states something another is silent on), <em>not verifiable</em> (could not be checked, with the reason given). Each comparison states how it was made: exact match, reported precision, stated design vs recorded trials, or direction, with the tolerance applied. Within a card, findings are ordered by their potential effect on the reported result; cards follow the paper unless ordered by potential effect. Text in grey is outside the sections this audit covers.</p>
@@ -385,7 +400,7 @@ trials = [t for t in trials if t[&quot;rt&quot;] &lt;= 2.5]</code></pre></li></u
 </div>
 <div id="hover" hidden></div>
 <script type="application/json" id="eq-pictures">[]</script>
-<script type="application/json" id="claims-data">{"R1.2.a": {"quote": "Twelve mice completed 3,600 trials over 10 sessions", "type": "New result", "state": "dif"}, "R1.2.b": {"quote": "Accuracy rose from 60% in session 1 to 87% in session 10", "type": "New result", "state": "dif"}}</script>
+<script type="application/json" id="claims-data">{"R1.2.a": {"quote": "Twelve mice completed 3,600 trials over 10 sessions", "type": "New result", "state": "dif"}, "R1.2.b": {"quote": "Accuracy rose from 60% in session 1 to 87% in session 10", "type": "New result", "state": "dif"}, "N1": {"quote": "(4 and 8 kHz)", "type": "Not a claim", "state": "nc"}}</script>
 <script type="application/json" id="nodes-data">{"1:Q1": {"type": "Question", "text": "Can mice learn to tell two tones apart?", "paragraphs": ["R1.1"], "claims": []}, "1:C1": {"type": "Claim", "text": "Mice learned the tone discrimination over training.", "paragraphs": ["R1.2"], "claims": ["R1.2.b"]}, "1:E1": {"type": "Evidence", "text": "The mice completed 3,600 trials.", "paragraphs": ["R1.2"], "claims": ["R1.2.a"]}, "1:E2": {"type": "Evidence", "text": "Accuracy was 87% in the last session.", "paragraphs": ["R1.2"], "claims": ["R1.2.b"]}, "1:E3": {"type": "Evidence", "text": "Training lasted ten sessions.", "paragraphs": [], "claims": []}, "1:P1": {"type": "Protocol", "text": "Slow responses were excluded.", "paragraphs": ["M1.2"], "claims": []}, "1:S1": {"type": "SourceDocument", "text": "Tone discrimination learning in mice (made-up example)", "paragraphs": [], "claims": []}}</script>
 <script>
 (() => {
@@ -460,6 +475,7 @@ trials = [t for t in trials if t[&quot;rt&quot;] &lt;= 2.5]</code></pre></li></u
   // --- Filters: outcome buttons select findings (and claims not traced); the menu selects claim types
   const cards = $$('details.card'), pills = $$('.pill'), types = $$('#typedd input');
   const markOf = new Map($$('a.mark').map(m => [m.dataset.cid, m]));
+  const idOf = card => card.id.slice(5);  // card-R1.2.b, card-N3, card-X2
   const forced = new Set();  // cards opened by a link while filtered out
   const dd = byId('typedd');
   dd.querySelector('button').addEventListener('click', () => dd.classList.toggle('open'));
@@ -488,7 +504,9 @@ trials = [t for t in trials if t[&quot;rt&quot;] &lt;= 2.5]</code></pre></li></u
       const fs = [...card.querySelectorAll('li.finding')];
       const match = fs.filter(f => O.has(f.dataset.status));
       const untraced = 'untraced' in card.dataset;
-      const ok = T.has(card.dataset.type) && (untraced ? O.has('untraced') : match.length > 0);
+      // a passage not counted as a claim has no type in the menu: only its button shows it
+      const ok = 'notclaim' in card.dataset ? O.has('notclaim')
+        : T.has(card.dataset.type) && (untraced ? O.has('untraced') : match.length > 0);
       card.hidden = !(ok || forced.has(card.id));
       const rest = ok ? fs.filter(f => !match.includes(f)) : [];
       const unfold = !!card.dataset.unfold;
@@ -503,8 +521,8 @@ trials = [t for t in trials if t[&quot;rt&quot;] &lt;= 2.5]</code></pre></li></u
         const s = rest.length === 1 ? '' : 's';
         t.textContent = unfold ? `Hide ${rest.length} other finding${s}` : `${rest.length} other finding${s} (${kinds})`;
       }
-      card.dataset.key = untraced ? 999 : Math.min(...(ok ? match : fs).map(f => +f.dataset.key));
-      const m = markOf.get(card.dataset.claimId);
+      card.dataset.key = untraced || !fs.length ? 999 : Math.min(...(ok ? match : fs).map(f => +f.dataset.key));
+      const m = markOf.get(idOf(card));
       if (m) m.classList.toggle('off', card.hidden);
       if (ok) n++;
     }
@@ -521,7 +539,7 @@ trials = [t for t in trials if t[&quot;rt&quot;] &lt;= 2.5]</code></pre></li></u
         h.hidden = !mine.some(c => !c.hidden);
       }
     }
-    byId('shown').textContent = n === cards.length ? `${n} claims` : `${n} of ${cards.length} claims`;
+    byId('shown').textContent = n === cards.length ? `${n} cards` : `${n} of ${cards.length} cards`;
     end.hidden = n > 0 || forced.size > 0;
     if (save) saveView();
   }
@@ -573,7 +591,7 @@ trials = [t for t in trials if t[&quot;rt&quot;] &lt;= 2.5]</code></pre></li></u
   };
   cards.forEach(card => card.addEventListener('toggle', () => {
     if (card.dataset.quiet) { delete card.dataset.quiet; return; }
-    if (card.open) toText(card.dataset.claimId, false);
+    if (card.open) toText(idOf(card), false);
   }));
   document.addEventListener('click', e => {
     const b = e.target.closest('button.to-text');
@@ -585,7 +603,7 @@ trials = [t for t in trials if t[&quot;rt&quot;] &lt;= 2.5]</code></pre></li></u
     if (id.startsWith('card-')) return openCard(id.slice(5), false);
     const el = byId(id);
     if (!el) return false;
-    if (['claims', 'paper', 'graph', 'about'].includes(id)) { show(id); return true; }
+    if (['claims', 'graph', 'about'].includes(id)) { show(id); return true; }
     const view = el.closest('main.view');
     if (view) show(view.id);
     for (let d = el.closest('details'); d; d = d.parentElement.closest('details')) d.open = true;

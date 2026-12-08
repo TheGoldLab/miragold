@@ -168,14 +168,14 @@ def gaps(ws, text):
     )
 
 
-def test_the_gaps_in_the_materials_head_the_whole_paper_tab(ws):
+def test_the_gaps_in_the_materials_are_in_about(ws):
     gaps(
         ws, "  - missing: No trial list.\n    instead: Rebuilt.\n    claims: [R1.2.b]\n"
     )
     html, _ = report.render(ws)
-    paper = html[html.index('<main class="view" id="paper">') :]
-    assert paper.index('id="gaps"') < paper.index("</main>")
-    assert "What could not be checked" in paper
+    about = html[html.index('<main class="view" id="about">') :]
+    assert about.index('id="gaps"') < about.index("</main>")
+    assert "What could not be checked" in about
     assert 'id="gap-1"' in html and "Instead: Rebuilt." in html
     assert 'href="#card-R1.2.b"' in html
     card = html[html.index('id="card-R1.2.b"') :]
@@ -211,13 +211,18 @@ def test_a_value_printed_in_two_claims_is_listed_and_on_both_cards(ws, monkeypat
     )
     monkeypatch.setattr(report.crosscheck, "current", lambda ws, rec: (x,))
     html, _ = report.render(ws)
-    assert '<details class="whole" id="cross" open>' in html
-    assert "1 of 1 value printed in more than one claim" in html
-    assert 'class="agree"' not in html
-    cards = re.findall(r'<details class="card.*?</div>\n</details>', html, re.DOTALL)
-    assert sum(x.summary in card for card in cards) == 2
-    assert "confirmed: Trials of all mice, over all sessions." in html
-    assert f'data-cross-id="{x.id}"' in html
+    # a card of its own, right after its first claim's, filtered like a finding
+    order = [html.index(f'id="card-{k}"') for k in (a.id, "X1", b.id)]
+    assert order == sorted(order)
+    card = html[order[1] : html.index("</details>", order[1])]
+    assert "Across claims" in card and 'data-type="across"' in card
+    assert 'class="finding dif"' in card and 'data-status="differs"' in card
+    assert "confirmed: Trials of all mice, over all sessions." in card
+    assert html.count(f'data-cross-id="{x.id}"') == 1
+    # each claim's card names the group and links to it
+    cards = re.findall(r'<details class="card st.*?</div>\n</details>', html, re.DOTALL)
+    assert sum('href="#card-X1">X1</a>' in c for c in cards) == 2
+    assert 'value="across" checked> Across claims' in html
     review.add(ws / review.LOG, review.Entry(
         operation=review.Operation.CONFIRM, target_kind=review.Target.CROSS,
         target=x.id, reason="The same trials.", reviewer="A. Reviewer",
@@ -227,12 +232,25 @@ def test_a_value_printed_in_two_claims_is_listed_and_on_both_cards(ws, monkeypat
     assert "Reviewer confirmed: The same trials." in html
     monkeypatch.setattr(report.crosscheck, "current", lambda ws, rec: None)
     html, _ = report.render(ws)
-    assert "not compared yet: the crosscheck step waits for an answer" in html
-    agree = x.model_copy(update={"status": Status.CONSISTENT})
-    monkeypatch.setattr(report.crosscheck, "current", lambda ws, rec: (agree,))
+    assert "not compared yet; the crosscheck step waits for an answer" in html
+    assert 'id="card-X1"' not in html
+
+
+def test_a_passage_not_counted_as_a_claim_is_a_card_marked_in_the_text(ws):
     html, _ = report.render(ws)
-    assert '<details class="whole" id="cross">' in html
-    assert "0 of 1 value printed" in html and "1 value that agrees</summary>" in html
+    assert 'id="card-N1"' in html and 'data-notclaim=""' in html
+    assert '<a class="mark st-nc" href="#card-N1" data-cid="N1">(4 and 8 kHz)' in html
+    assert 'data-out="notclaim"' in html and ">Not a claim <b>1</b>" in html
+    assert "Whole paper" not in html
+
+
+def test_outcomes_are_counted_by_section_in_about(ws):
+    html, _ = report.render(ws)
+    about = html[html.index('<main class="view" id="about">') :]
+    table = about[about.index('<table class="by-section">') : about.index("</table>")]
+    assert (
+        "<th scope=col>Not a claim</th>" in table and "<th scope=row>All</th>" in table
+    )
 
 
 def test_a_finding_that_differs_names_the_values_that_do_not_agree():

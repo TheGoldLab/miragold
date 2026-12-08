@@ -24,7 +24,7 @@ materials) and adds a small script with the review operations of decision
   its findings ticked and its decision and reason filled in. *Edit claim*
   confirms the claim, or edits, splits, merges, or removes it.
 - ``data-cross-id`` on each cross-claim finding in the list of them
-  (``#cross``): Confirm, Override.
+  (each on its own card, ``.xcard``): Confirm, Override.
 - ``data-section`` and ``data-paragraph`` on the element holding each
   manuscript paragraph's text, exactly as extracted. Selecting text there
   gives the quote for an Edit, the parts of a Split, or a new claim (Add).
@@ -291,7 +291,7 @@ SCRIPT = """
     });
   }
 
-  for (const el of document.querySelectorAll("#cross [data-cross-id]")) {
+  for (const el of document.querySelectorAll(".xcard [data-cross-id]")) {
     const id = el.dataset.crossId, b = bar(el);
     action(b, el, "Confirm…", "confirm", "cross", id);
     action(b, el, "Override…", "override", "cross", id, {

@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap">
 <style>
 /* Layout (decision 0019): the sections list (left), the whole paper as one text (middle), and one pane of tabs
-   (right): Claims, Whole paper, Claim graph, About. The columns and tabs need the script (class "js" on <html>);
+   (right): About, Claims, Claim graph. The columns and tabs need the script (class "js" on <html>);
    without it the page is one long column showing everything. */
 :root {
   --bg: #f6f7f9; --panel: #ffffff; --ink: #1b2230; --muted: #5b6474; --rule: #dde1e8; --soft: #eef1f5;
@@ -92,6 +92,8 @@ a.mark sup { font: 500 10px var(--mono); margin-left: 2px; color: var(--muted); 
 .st-nd { border-color: var(--nd); } a.mark.st-nd { background: var(--nd-bg); }
 .st-nv { border-color: var(--nv); }
 a.mark.st-nt, a.mark.st-ref, a.mark.st-int { border-bottom-style: dashed; border-color: var(--ref); }
+.st-nc { border-color: var(--rule); } a.mark.st-nc { border-bottom: 1px dotted var(--muted); }
+a.mark.st-nc sup { opacity: .7; }
 a.mark.active, a.mark:hover { background: var(--soft); outline: 1px solid var(--rule); }
 a.mark.flash { outline: 2px solid var(--link); outline-offset: 2px; }
 a.mark.off { background: none !important; border-bottom-color: transparent !important; }
@@ -106,7 +108,6 @@ img.eqpic.full { display: block; height: auto; margin: 6px 0; padding: 6px; curs
 .tabs button { font: 500 13.5px var(--sans); background: none; border: 1px solid transparent; border-radius: 6px; padding: 5px 11px; color: var(--muted); cursor: pointer; }
 .tabs button[aria-selected="true"] { background: var(--ink); color: var(--panel); }
 .tabs button:hover:not([aria-selected="true"]) { border-color: var(--rule); }
-.tabs .n { font: 11px var(--mono); opacity: .75; margin-left: 3px; }
 .tabs .follow { margin-left: auto; font-size: 12.5px; color: var(--muted); display: inline-flex; gap: 5px; align-items: center; cursor: pointer; }
 .pills { display: inline-flex; flex-wrap: wrap; gap: 4px; }
 .pill { font: 500 12.5px var(--sans); border-radius: 999px; padding: 3px 10px; cursor: pointer; border: 1px solid var(--rule); background: none; color: var(--muted); }
@@ -115,7 +116,7 @@ img.eqpic.full { display: block; height: auto; margin: 6px 0; padding: 6px; curs
 .pill[aria-pressed="true"].dif { background: var(--dif-bg); color: var(--dif); border-color: transparent; }
 .pill[aria-pressed="true"].nd { background: var(--nd-bg); color: var(--nd); border-color: transparent; }
 .pill[aria-pressed="true"].nv { background: var(--nv-bg); color: var(--nv); border-color: transparent; }
-.pill[aria-pressed="true"].nt { background: var(--soft); color: var(--ink); border-color: transparent; }
+.pill[aria-pressed="true"].nt, .pill[aria-pressed="true"].nc { background: var(--soft); color: var(--ink); border-color: transparent; }
 .pill[aria-pressed="false"] { text-decoration: line-through; opacity: .7; }
 .dd { position: relative; }
 .dd > button { font: 13px var(--sans); background: none; border: 1px solid var(--rule); border-radius: 6px; padding: 3px 9px; color: var(--ink); cursor: pointer; }
@@ -143,6 +144,7 @@ main.view { padding: 12px 0 24px; display: grid; gap: 10px; align-content: start
 .chip.nd { color: var(--nd); background: var(--nd-bg); }
 .chip.nv { color: var(--nv); background: var(--nv-bg); }
 .chip.nt { color: var(--muted); border: 1px dashed var(--rule); }
+.chip.nc { color: var(--muted); border: 1px dotted var(--muted); }
 .chip.ref, .chip.int { color: var(--ref); background: var(--soft); }
 .effect { font-size: 12px; color: var(--muted); }
 .idlink { font: 500 13px var(--mono); text-decoration: none; }
@@ -201,7 +203,6 @@ li.finding.folded { display: none; }
 .reviews { display: grid; gap: 6px; border-top: 1px solid var(--rule); padding-top: 8px; }
 .reviews:empty { display: none; }
 .reviews .rv { margin: 0; }
-details.agree > summary { cursor: pointer; font-size: 13px; color: var(--link); margin-top: 10px; width: max-content; }
 .f-head { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
 .f-sum { margin: 0; font-size: 14px; max-width: 80ch; }
 .basis { margin: 0; font-size: 12.5px; color: var(--muted); }
@@ -224,13 +225,7 @@ dl.dq { margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: 2
 dl.dq dt { color: var(--muted); }
 dl.dq dd { margin: 0; font-family: var(--mono); font-size: 12.5px; overflow-wrap: anywhere; }
 
-/* --- Whole paper -------------------------------------------------------------------------------------- */
-details.whole { border-top: 1px solid var(--rule); padding-top: 10px; }
-details.whole > summary { cursor: pointer; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; list-style: none; }
-details.whole > summary::-webkit-details-marker { display: none; }
-details.whole > summary::before { content: "▸"; color: var(--muted); font-size: 18px; width: 14px; transition: transform .15s; }
-details.whole[open] > summary::before { transform: rotate(90deg); }
-details.whole > summary h2 { display: inline; font: 600 18px/1.25 var(--serif); }
+/* --- Lists: gaps (About), values across claims (cards) --------------------------------------------------- */
 .sec-n { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; margin: 0; }
 ol.excl { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 8px; font-size: 14px; max-width: 100ch; }
 ol.excl q { font: italic 14.5px/1.5 var(--serif); }
@@ -271,6 +266,13 @@ header.top h1 { font: 600 26px/1.15 var(--serif); }
 .counts { display: flex; flex-wrap: wrap; gap: 8px 28px; align-items: baseline; }
 .counts .big { font: 600 15px var(--sans); }
 .counts .big b { font: 600 24px/1 var(--serif); font-variant-numeric: tabular-nums; margin-right: 4px; }
+table.by-section { border-collapse: collapse; font: 13.5px/1.3 var(--sans); font-variant-numeric: tabular-nums; }
+table.by-section caption { text-align: left; color: var(--muted); padding-bottom: 6px; }
+table.by-section th, table.by-section td { padding: 4px 10px; border-bottom: 1px solid var(--rule); text-align: right; }
+table.by-section th[scope=row] { text-align: left; font-weight: 500; }
+table.by-section thead th { font-weight: 600; font-size: 12px; color: var(--muted); }
+table.by-section tfoot th, table.by-section tfoot td { font-weight: 600; border-bottom: none; }
+#gaps h3 { font: 600 16px/1.25 var(--serif); margin: 0; }
 footer { color: var(--muted); font-size: 13px; max-width: 80ch; display: grid; gap: 6px; border-top: 1px solid var(--rule); padding-top: 16px; }
 footer p { margin: 0; }
 
@@ -293,7 +295,6 @@ footer p { margin: 0; }
       <div class="tabs" role="tablist">
         <button role="tab" type="button" data-tab="about" aria-selected="false">About</button>
         <button role="tab" type="button" data-tab="claims" aria-selected="true">Claims</button>
-        <button role="tab" type="button" data-tab="paper" aria-selected="false" title="What could not be checked, values that differ between claims, and passages not counted as claims">Whole paper <span class="n">{{N_ISSUES}}</span></button>
         {{GRAPH_TAB}}
         <label class="follow" title="As you read, the cards move to the section in view"><input type="checkbox" id="follow" checked> follow the text</label>
       </div>
@@ -306,7 +307,6 @@ footer p { margin: 0; }
       </div>
     </div>
     <main class="view on" id="claims"><h2 class="view-h">Claims</h2>{{CARDS}}<p class="fempty" id="fempty" hidden>No claims match these choices.</p></main>
-    <main class="view" id="paper"><h2 class="view-h">Whole paper</h2>{{GAPS}}{{CROSS}}{{EXCLUSIONS}}</main>
     {{GRAPH}}
     <main class="view" id="about"><h2 class="view-h">About this audit</h2>
       {{HEADER}}
@@ -315,8 +315,11 @@ footer p { margin: 0; }
         <span class="big"><b>{{N_TRACED}}</b>traced to Methods, code, or data</span>
         <span class="big"><b>{{N_FINDINGS}}</b>findings</span>
       </div>
+      {{BY_SECTION}}
       <p class="uncovered">Sections of the paper with no claims audited: {{UNCOVERED}}.</p>
       {{COVERAGE}}
+      {{CROSS_PENDING}}
+      {{GAPS}}
       {{REVIEW_LINE}}
       <footer>
         <p>Status labels describe agreement between sources: <em>consistent</em> (the sources compared agree), <em>differs</em> (two sources state different things), <em>not described</em> (one source does or states something another is silent on), <em>not verifiable</em> (could not be checked, with the reason given). Each comparison states how it was made: exact match, reported precision, stated design vs recorded trials, or direction, with the tolerance applied. Within a card, findings are ordered by their potential effect on the reported result; cards follow the paper unless ordered by potential effect. Text in grey is outside the sections this audit covers.</p>
@@ -402,6 +405,7 @@ footer p { margin: 0; }
   // --- Filters: outcome buttons select findings (and claims not traced); the menu selects claim types
   const cards = $$('details.card'), pills = $$('.pill'), types = $$('#typedd input');
   const markOf = new Map($$('a.mark').map(m => [m.dataset.cid, m]));
+  const idOf = card => card.id.slice(5);  // card-R1.2.b, card-N3, card-X2
   const forced = new Set();  // cards opened by a link while filtered out
   const dd = byId('typedd');
   dd.querySelector('button').addEventListener('click', () => dd.classList.toggle('open'));
@@ -430,7 +434,9 @@ footer p { margin: 0; }
       const fs = [...card.querySelectorAll('li.finding')];
       const match = fs.filter(f => O.has(f.dataset.status));
       const untraced = 'untraced' in card.dataset;
-      const ok = T.has(card.dataset.type) && (untraced ? O.has('untraced') : match.length > 0);
+      // a passage not counted as a claim has no type in the menu: only its button shows it
+      const ok = 'notclaim' in card.dataset ? O.has('notclaim')
+        : T.has(card.dataset.type) && (untraced ? O.has('untraced') : match.length > 0);
       card.hidden = !(ok || forced.has(card.id));
       const rest = ok ? fs.filter(f => !match.includes(f)) : [];
       const unfold = !!card.dataset.unfold;
@@ -445,8 +451,8 @@ footer p { margin: 0; }
         const s = rest.length === 1 ? '' : 's';
         t.textContent = unfold ? `Hide ${rest.length} other finding${s}` : `${rest.length} other finding${s} (${kinds})`;
       }
-      card.dataset.key = untraced ? 999 : Math.min(...(ok ? match : fs).map(f => +f.dataset.key));
-      const m = markOf.get(card.dataset.claimId);
+      card.dataset.key = untraced || !fs.length ? 999 : Math.min(...(ok ? match : fs).map(f => +f.dataset.key));
+      const m = markOf.get(idOf(card));
       if (m) m.classList.toggle('off', card.hidden);
       if (ok) n++;
     }
@@ -463,7 +469,7 @@ footer p { margin: 0; }
         h.hidden = !mine.some(c => !c.hidden);
       }
     }
-    byId('shown').textContent = n === cards.length ? `${n} claims` : `${n} of ${cards.length} claims`;
+    byId('shown').textContent = n === cards.length ? `${n} cards` : `${n} of ${cards.length} cards`;
     end.hidden = n > 0 || forced.size > 0;
     if (save) saveView();
   }
@@ -515,7 +521,7 @@ footer p { margin: 0; }
   };
   cards.forEach(card => card.addEventListener('toggle', () => {
     if (card.dataset.quiet) { delete card.dataset.quiet; return; }
-    if (card.open) toText(card.dataset.claimId, false);
+    if (card.open) toText(idOf(card), false);
   }));
   document.addEventListener('click', e => {
     const b = e.target.closest('button.to-text');
@@ -527,7 +533,7 @@ footer p { margin: 0; }
     if (id.startsWith('card-')) return openCard(id.slice(5), false);
     const el = byId(id);
     if (!el) return false;
-    if (['claims', 'paper', 'graph', 'about'].includes(id)) { show(id); return true; }
+    if (['claims', 'graph', 'about'].includes(id)) { show(id); return true; }
     const view = el.closest('main.view');
     if (view) show(view.id);
     for (let d = el.closest('details'); d; d = d.parentElement.closest('details')) d.open = true;
