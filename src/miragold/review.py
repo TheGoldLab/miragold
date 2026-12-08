@@ -65,7 +65,8 @@ class Operation(StrEnum):
     """A finding's anchors or observations."""
     OVERRIDE = "override"
     RESPOND = "respond"
-    """A note on a claim, such as what the authors changed; its reason is the note."""
+    """A note on a claim, such as what the authors changed; its reason is the
+    note, so it is the one operation whose reason is required."""
 
 
 class Target(StrEnum):
@@ -106,7 +107,8 @@ class Entry(BaseModel):
     target: FindingId
     """The claim, finding, or cross-claim finding acted on; for an Add, the
     new item's ID."""
-    reason: NonEmptyStr
+    reason: NonEmptyStr | None = None
+    """Why the reviewer did it; optional, but a Respond's reason is its note."""
     reviewer: NonEmptyStr
     date: datetime.date
     fingerprint: str | None = None
@@ -129,6 +131,8 @@ class Entry(BaseModel):
         op = self.operation
         if op not in OPERATIONS_ON[self.target_kind]:
             raise ValueError(f"{op} is not an operation on a {self.target_kind}")
+        if op is Operation.RESPOND and self.reason is None:
+            raise ValueError("a Respond's reason is its note, so it is required")
         if (self.fingerprint is None) != (op is Operation.ADD):
             raise ValueError("every entry but an Add records the target's fingerprint")
         given = {

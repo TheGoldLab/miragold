@@ -192,7 +192,7 @@ def render(workspace: Path, claim_id: str) -> str:
                 else ""
             )
             out.append(
-                f"- {e.date}, {e.reviewer}: {e.operation}{status} `{e.target}`: "
-                f"{e.reason}{flag}"
+                f"- {e.date}, {e.reviewer}: {e.operation}{status} `{e.target}`"
+                f"{f': {e.reason}' if e.reason else ''}{flag}"
             )
     return "\n".join(out) + "\n"

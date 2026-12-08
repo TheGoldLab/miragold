@@ -813,7 +813,7 @@ ends the card
 
 - *Review claim*: is the audit of this claim right? Tick the findings (those
   that differ or are not described, and not yet reviewed, are ticked for
-  you), choose one decision, and write the reason once. The decision is
+  you), choose one decision, and, if you like, write the reason once. The decision is
   Confirm, a new status, Edit the evidence (one finding ticked), Remove, or
   Add a finding the audit missed. The optional *Response* box is a note on
   the whole claim, such as what was changed in a later version of the paper;
@@ -846,7 +846,7 @@ numbers. A finding that compares numbers, or rests on data, names the
 derivation behind it, so it is added in the record, not the page. A change that would
 leave a finding invalid is refused, with the reason.
 
-Each action needs a reason, and is saved in the review log,
+A reason is optional; each action is saved in the review log,
 `review/log.json`; the report then shows the reviewed record. The record
 itself is never edited by the review: if the record is rebuilt with changes,
 an action whose claim or finding changed is marked as needing re-review

@@ -121,7 +121,7 @@ buttons per claim ([0023](decisions/0023-two-buttons-per-claim.md)), Edit
 claim beside Show in text and Review claim heading the card's Review
 section ([0024](decisions/0024-review-section-and-whole-paper.md)):
 Review claim gives the findings ticked one Confirm, Override, Remove, or
-(one finding) Edit trace, with one reason and one entry each, or adds a
+(one finding) Edit trace, with one optional reason and one entry each, or adds a
 finding, and saves an optional Respond with it (only if changed: the box
 holds the response in force); each note in the Review section has an Edit
 button that opens Review claim filled in with it; Edit claim gives Confirm,
@@ -137,7 +137,8 @@ passage or lines of code, read from the local copy at the record's commit;
 evidence from data or outputs, and numeric comparisons, name a derivation,
 so they are added in the record. Every review action is an entry in one
 log, `review/log.json` (`miragold.review`): the operation, its target,
-reviewer, date, a required reason, and a fingerprint of the target as the
+reviewer, date, an optional reason (a Respond's is its note, so it is
+required), and a fingerprint of the target as the
 reviewer saw it (for a claim: type, quote, and what it cites or rests on;
 for a finding: status, comparisons, and evidence; for a cross-claim
 finding: status and values). The operations are those

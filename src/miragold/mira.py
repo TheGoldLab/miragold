@@ -108,8 +108,9 @@ def _review(r: review.Review | None) -> dict[str, Any] | None:
         "action": str(e.operation),
         "reviewer": {"@type": "Person", "name": e.reviewer},
         "date": e.date.isoformat(),
-        "reason": e.reason,
     }
+    if e.reason is not None:
+        out["reason"] = e.reason
     if e.status is not None:
         out["status"] = str(e.status)
     if r.stale:

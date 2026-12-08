@@ -34,7 +34,7 @@ This tool has been designed and tested primarily using neuroscience studies and 
    comparisons in the paper that no claim covers.
 7. **Report and review.** The tool writes the report; a person reviews it in
    the browser, confirming or correcting each claim and finding, with a
-   reason for each change.
+   reason if they choose to give one.
 
 The tool guides every step (`miragold audit`), with whichever AI
 assistant you have; the review in step 7 is yours. The

@@ -383,22 +383,25 @@ class _Page:
             return ""
         o = r.entry
         who = f'<span class="who">({escape(o.reviewer)}, {o.date.isoformat()})</span>'
+        why = f" {escape(o.reason)}" if o.reason else ""
+        earlier = f" Earlier reason: {escape(o.reason)}" if o.reason else ""
         if o.operation is review.Operation.CONFIRM:
             if r.stale:
                 return (
                     '<p class="rv stale">Confirmation needs re-review: the values '
                     f"have changed since {escape(o.reviewer)} confirmed them on "
-                    f"{o.date.isoformat()}. Earlier reason: {escape(o.reason)}</p>"
+                    f"{o.date.isoformat()}.{earlier}</p>"
                 )
-            return f'<p class="rv">Reviewer confirmed: {escape(o.reason)} {who}</p>'
+            return (
+                f'<p class="rv">Reviewer confirmed{":" if why else "."}{why} {who}</p>'
+            )
         if r.stale:
             return (
                 '<p class="rv stale">Reviewer override needs re-review: the finding '
                 f"has changed since {escape(o.reviewer)} gave it "
-                f"{STATUS_LABEL[o.status]} on {o.date.isoformat()}. Earlier reason: "
-                f"{escape(o.reason)}</p>"
+                f"{STATUS_LABEL[o.status]} on {o.date.isoformat()}.{earlier}</p>"
             )
-        return f'<p class="rv">Reviewer: {chip(o.status)} {escape(o.reason)} {who}</p>'
+        return f'<p class="rv">Reviewer: {chip(o.status)}{why} {who}</p>'
 
     def review_state(self, f: Finding) -> str:
         """A finding's key in :data:`REVIEW_MARK`."""
@@ -431,14 +434,14 @@ class _Page:
                 f'data-findings="{escape(" ".join(f.id for f in g))}" '
                 f'data-decision="{"confirm" if confirm else f"status:{st.value}"}"'
             )
-            text = f'<span class="rv-text">{escape(reason)}</span>'
+            text = f'<span class="rv-text">{escape(reason or "")}</span>'
             who = f'<span class="who">({escape(reviewer)}, {date.isoformat()})</span>'
             if stale:
                 did = "confirmed it" if confirm else f"gave it {STATUS_LABEL[st]}"
                 html = (
                     f'<p class="rv stale" {data}>Needs re-review: {names} changed '
                     f"since {escape(reviewer)} {did} on {date.isoformat()}. "
-                    f"Earlier reason: {text}</p>"
+                    f"{'Earlier reason: ' if reason else ''}{text}</p>"
                 )
             else:
                 done = "confirmed" if confirm else chip(st)

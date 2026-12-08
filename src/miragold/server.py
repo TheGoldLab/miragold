@@ -13,7 +13,7 @@ materials) and adds a small script with the review operations of decision
   findings in the claim's table (``.frows``; each finding
   ``data-finding-id``, its row's name in ``.fname``, ``data-review`` for
   whether it has been reviewed, ``data-status`` its outcome) to tick, and
-  gives the ones ticked one decision with one reason: Confirm, a status
+  gives the ones ticked one decision with one reason (optional): Confirm, a status
   (Override), Remove, or, for one finding, Edit trace (its evidence read
   from the elements marked ``.ev``, with ``.stmt`` and ``.where``, in the
   record's order); or adds a finding. An optional response to the claim
@@ -191,10 +191,10 @@ SCRIPT = """
     else { err.textContent = out.error || "Could not save."; err.scrollIntoView({block: "nearest"}); }
   }
 
-  // A form with a reason and reviewer. collect(form) gives the operation's own fields, or
+  // A form with a reason (optional) and reviewer. collect(form) gives the operation's own fields, or
   // {entries: [...]} for several requests saved together (each takes the form's reason unless
   // it has its own). The form checks its own fields, so a missing one is named beside Save.
-  function makeForm(fields, reason, collect, base, onClose, reasonLabel = "Reason", after = "") {
+  function makeForm(fields, reason, collect, base, onClose, reasonLabel = "Reason (optional)", after = "") {
     const form = document.createElement("form");
     form.className = "rv-form"; form.hidden = true; form.noValidate = true;
     form.innerHTML = `${fields}
@@ -215,8 +215,6 @@ SCRIPT = """
       if (!reviewer) { fail("Give the reviewer's name, then Save."); return; }
       const reqs = (extra.entries || [{...base(), ...extra}])
         .map((r) => ({reason: form.reason.value.trim(), reviewer, ...r}));
-      if (reqs.some((r) => !String(r.reason).trim())) {
-        fail(`Not saved: write the ${reasonLabel.toLowerCase()}, then Save.`); return; }
       const at = form.closest("[id]");
       await send(extra.entries ? {entries: reqs} : reqs[0], err, {text: savedLine(reqs), at: at ? at.id : null});
     });
@@ -309,8 +307,7 @@ SCRIPT = """
 
   for (const el of document.querySelectorAll("#cross [data-cross-id]")) {
     const id = el.dataset.crossId, b = bar(el);
-    action(b, el, "Confirm…", "confirm", "cross", id,
-      {reason: "The values are about the same thing, and the status is right."});
+    action(b, el, "Confirm…", "confirm", "cross", id);
     action(b, el, "Override…", "override", "cross", id, {
       fields: `<label>Status you would give <select name="status">${options(STATUSES.filter(([v]) =>
         v === "consistent" || v === "differs"))}</select></label>`,
@@ -343,7 +340,6 @@ SCRIPT = """
   // One decision for the findings ticked, and an optional response. Edit claim: is the claim the
   // right text and type? Confirm it, or change, split, merge, or remove it.
   const REVIEWED = {none: "", part: "", ok: " (confirmed)", over: " (status changed)", stale: " (needs re-review)"};
-  const CLAIM_DEFAULT = "Boundaries and type are right.";
   // Edit claim sits beside Show in text, its form under that line; Review claim heads the card's
   // Review section, its form between the button and the notes (decision 0024). Each note there
   // has an Edit button that opens Review claim filled in with it; the response box holds the
@@ -363,7 +359,7 @@ SCRIPT = """
     const current = respEl ? respEl.querySelector(".rv-text").textContent : "";
 
     const openReview = action(reviewBar, reviewHost, "Review claim…", "", "finding", id, {
-      reasonLabel: "Reason for the decision",
+      reasonLabel: "Reason for the decision (optional)",
       after: () => `<label>Response (optional): what was done about this claim, for example what was changed
         in a later version. It replaces the response shown below.
         <textarea name="response">${esc(current)}</textarea></label>`,
@@ -468,7 +464,6 @@ SCRIPT = """
     }
 
     action(editBar, editHost, "Edit claim…", "", "claim", id, {
-      reason: CLAIM_DEFAULT,
       fields: `<label>What to change <select name="change">${options([
           ["confirm", "Nothing: the claim is right as drafted (Confirm)"],
           ["edit", "Its type or quote"], ["split", "Split it into parts"],
@@ -494,11 +489,7 @@ SCRIPT = """
             f.querySelector("[data-parts]").append(row);
           } catch (x) { f.querySelector(".rv-err").textContent = x.message; }
         });
-        const show = () => {
-          showWhen(f, f.change.value);
-          const r = f.reason.value.trim();
-          if (!r || r === CLAIM_DEFAULT) f.reason.value = f.change.value === "confirm" ? CLAIM_DEFAULT : "";
-        };
+        const show = () => showWhen(f, f.change.value);
         f.change.addEventListener("change", show); show();
       },
       collect: (f) => {
@@ -864,9 +855,9 @@ def _checked(
 ) -> review.Entry:
     """The entry a request asks for, checked against the reviewed record."""
     current = applied.record
-    reviewer, reason = _text(payload, "reviewer"), _text(payload, "reason")
-    if not reviewer or not reason:
-        raise ReviewError("A reason and a reviewer are both required.")
+    reviewer, reason = _text(payload, "reviewer"), _text(payload, "reason") or None
+    if not reviewer:
+        raise ReviewError("Give the reviewer's name, then Save.")
     try:
         op = review.Operation(payload.get("operation"))
         kind = review.Target(payload.get("target_kind"))

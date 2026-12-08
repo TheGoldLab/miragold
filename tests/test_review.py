@@ -203,7 +203,7 @@ def test_override_is_saved_with_fingerprint_and_rerendered(served):
     ("payload", "message"),
     [
         ({**OVERRIDE, "target": "R9.9/claim"}, "No finding"),
-        ({**OVERRIDE, "reason": "  "}, "required"),
+        ({**OVERRIDE, "reviewer": "  "}, "reviewer's name"),
         ({**OVERRIDE, "status": "wrong"}, "not a valid"),
         ({**OVERRIDE, "operation": "split"}, "not an operation on a finding"),
     ],
@@ -344,6 +344,19 @@ def test_the_latest_response_is_shown_and_reviews_nothing():
     assert "Reviewed: 0 of 1 claim" in text and "1 claim with a response" in text
     with pytest.raises(ValueError, match="takes nothing else"):
         entry(operation=review.Operation.RESPOND, status=Status.DIFFERS)
+    with pytest.raises(ValueError, match="its note, so it is required"):
+        entry(operation=review.Operation.RESPOND, reason=None)
+
+
+def test_a_reason_is_optional_but_for_a_response(served):
+    url, root, _ = served
+    status, _ = post(url, {**OVERRIDE, "reason": ""})
+    assert status == 200
+    (saved,) = review.load(root / review.LOG)
+    assert saved.reason is None
+    status, body = post(url, {"operation": "respond", "target_kind": "claim",
+                              "target": "F3.B.a", "reason": " ", "reviewer": "y"})  # fmt: skip
+    assert status == 400 and "required" in body["error"]
 
 
 # --- Applying the log -------------------------------------------------------------

@@ -163,3 +163,7 @@ tracing, keeps tracing effort from being spent on claims that change.
   finding's Confirm as well as its Override, and lets one Confirm or
   Override, with one reason, be given to several findings at once (still
   one entry each).
+- 2026-12-08: Rule 4's reason is now optional: a reviewer can confirm, or
+  make any other change, without writing one. Only a Respond needs it,
+  since its reason is the note. A required reason had made reviewers type
+  filler, and an empty one stopped a save.
