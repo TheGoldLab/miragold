@@ -7,8 +7,8 @@ materials) and adds a small script with the review operations of decision
 0010. The page marks up four things for it:
 
 - ``data-claim-id`` (and optionally ``data-claim-type``) on each claim,
-  which gets two buttons (decision 0023): *Edit claim* on the line that
-  says where the claim is (``.where-line``), and *Review claim* at the top
+  which gets two buttons (decision 0023): *Edit claim* beside *Show in
+  text* under the claim (``.where-line``), and *Review claim* at the top
   of the card's Review section (``.reviews``; decision 0024). *Review claim* lists the
   findings in the claim's table (``.frows``; each finding
   ``data-finding-id``, its row's name in ``.fname``, ``data-review`` for
@@ -38,7 +38,7 @@ once, the forms of a long paper keep the page from responding for most
 of a minute) and opens it in place. The form checks its own fields and
 names what is missing beside Save. Saving appends the entries to the
 review log (``review/log.json``), writes the report again, and reloads the
-page, which then says what was saved.
+page where it was, with the card saved from open.
 Requests are checked against the reviewed record and refused, with the
 reason shown, if they would not apply.
 """
@@ -108,12 +108,6 @@ SCRIPT = """
 .rv-err { color: var(--dif, #a65d12); font-size: 13px; margin: 0; }
 .rv-add { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); z-index: 10;
   max-width: min(32rem, calc(100vw - 32px)); }
-.rv-saved { margin: 0 0 8px; padding: 6px 10px; border-radius: 5px; background: var(--soft, #f4f4f4);
-  font: 13px/1.4 var(--sans, sans-serif); color: var(--ink, #111); }
-.rv-note { position: fixed; left: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); z-index: 10;
-  max-width: min(32rem, calc(100vw - 32px)); padding: 10px 14px; border-radius: 6px; cursor: pointer;
-  background: var(--ink, #111); color: var(--panel, #fff); font: 13px/1.4 var(--sans, sans-serif);
-  box-shadow: 0 4px 16px rgb(0 0 0 / .15); }
 .rv-add .rv-form { margin: 0; box-shadow: 0 4px 16px rgb(0 0 0 / .15); }
 </style>
 <script>
@@ -173,21 +167,13 @@ SCRIPT = """
     return lastSelection;
   };
 
-  // What was saved, in a line shown after the page reloads.
-  const STATUS_LABEL = Object.fromEntries(STATUSES);
-  const DONE = {confirm: "confirmed", remove: "removed", edit_trace: "evidence edited", edit: "edited",
-                split: "split", merge: "merged", respond: "response saved"};
-  const savedLine = (reqs) => reqs.map((r) =>
-    r.operation === "override" ? `${r.target} given the status ${STATUS_LABEL[r.status] || r.status}`
-    : r.operation === "add" ? `${r.target_kind === "finding" ? `finding added to ${r.claim}` : `claim ${r.target} added`}`
-    : `${r.target} ${DONE[r.operation] || r.operation}`).join("; ");
-
-  async function send(payload, err, saved) {
+  // Save, then reload the page with the card saved from (the element ``at``) kept open.
+  async function send(payload, err, at) {
     err.textContent = "Saving…";
     const res = await fetch("/api/review", {method: "POST", headers: {"Content-Type": "application/json"},
       body: JSON.stringify(payload)});
     const out = await res.json().catch(() => ({error: res.statusText}));
-    if (res.ok) { remember(saved); location.reload(); }
+    if (res.ok) { remember(at); location.reload(); }
     else { err.textContent = out.error || "Could not save."; err.scrollIntoView({block: "nearest"}); }
   }
 
@@ -216,7 +202,7 @@ SCRIPT = """
       const reqs = (extra.entries || [{...base(), ...extra}])
         .map((r) => ({reason: form.reason.value.trim(), reviewer, ...r}));
       const at = form.closest("[id]");
-      await send(extra.entries ? {entries: reqs} : reqs[0], err, {text: savedLine(reqs), at: at ? at.id : null});
+      await send(extra.entries ? {entries: reqs} : reqs[0], err, at ? at.id : null);
     });
     return form;
   }
@@ -533,16 +519,15 @@ SCRIPT = """
   addPanel.append(addBtn, addForm);
   if (document.querySelector("[data-paragraph]")) document.body.append(addPanel);
 
-  // Keep the reviewer's place across the reload: which cards and lists are open, and where each
-  // pane (and the page) is scrolled. The report keeps the tab and filters in the URL itself.
-  // After a save, say what was saved: at the top of its card (kept open), and in a note at the
-  // foot of the page, which also says when the filters now hide the card.
-  function remember(saved = null) {
+  // Keep the reviewer's place across the reload: which cards and lists are open (the card saved
+  // from, ``at``, among them), and where each pane (and the page) is scrolled. The report keeps
+  // the tab and filters in the URL itself.
+  function remember(at = null) {
     const open = {}, panes = {};
     for (const d of document.querySelectorAll("details[id]")) open[d.id] = d.open;
     for (const p of document.querySelectorAll(".pane[id]")) panes[p.id] = p.scrollTop;
-    if (saved && saved.at) open[saved.at] = true;
-    try { sessionStorage.setItem("rv-view", JSON.stringify({open, panes, y: scrollY, saved})); } catch {}
+    if (at) open[at] = true;
+    try { sessionStorage.setItem("rv-view", JSON.stringify({open, panes, y: scrollY})); } catch {}
   }
   let view = null;
   try { view = JSON.parse(sessionStorage.getItem("rv-view")); sessionStorage.removeItem("rv-view"); } catch {}
@@ -556,21 +541,6 @@ SCRIPT = """
       if (p) p.scrollTop = Number(top) || 0;
     }
     scrollTo(0, Number(view.y) || 0);
-  }
-  if (view && view.saved) {
-    const host = view.saved.at && document.getElementById(view.saved.at);
-    if (host) {
-      const line = document.createElement("p");
-      line.className = "rv-saved"; line.textContent = `Saved: ${view.saved.text}.`;
-      (host.querySelector(".card-body") || host).prepend(line);
-    }
-    const note = document.createElement("div");
-    note.className = "rv-note"; note.setAttribute("role", "status");
-    note.textContent = `Saved: ${view.saved.text}.` +
-      (host && !host.getClientRects().length ? " The current filters hide its card." : "");
-    note.addEventListener("click", () => note.remove());
-    document.body.append(note);
-    setTimeout(() => note.remove(), 10000);
   }
 })();
 </script>

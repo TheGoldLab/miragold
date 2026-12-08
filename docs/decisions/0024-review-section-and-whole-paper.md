@@ -49,3 +49,9 @@ A reviewer looks for what has been said about a claim in one place, and
 changes it there. The log keeps every entry, so editing a note loses no
 history. The tab's name and headings now say what each list is for, and a
 long list of values that agree no longer hides the few that differ.
+
+## Notes
+
+- 2026-12-08: The line under the claim no longer says where it is: it
+  holds only *Show in text* and *Edit claim*, since *Show in text* shows
+  the place.

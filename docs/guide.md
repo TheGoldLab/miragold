@@ -836,8 +836,8 @@ A card's table has a row for each facet of the claim, with what each source
 says; click a row to see its findings and their evidence. The mark at the
 left of each row says whether it has been reviewed (the key is above the
 cards). If something needed is missing, the form says so beside Save. After
-a save, the card says what was saved, and so does a note at the foot of the
-page, which also says if the filters now hide the card.
+a save, the page reloads where it was, with the card open; the change shows
+on the card.
 
 Selecting text in a paragraph gives the quote for an edited claim or a
 split's parts, and offers *Add claim from selection*. Editing the evidence

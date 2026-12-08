@@ -62,3 +62,6 @@ that makes a finding acceptable is usually the response.
   *Review claim* at the top of a Review section that ends the card and
   holds the response and the reviews, each with an Edit button
   ([0024](0024-review-section-and-whole-paper.md)).
+- 2026-12-08: Item 6 changed: after a save the page reloads where it was,
+  with the card open, and no longer adds a line or a note saying what was
+  saved; the change itself shows on the card.

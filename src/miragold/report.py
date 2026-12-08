@@ -618,7 +618,7 @@ class _Page:
     <span class="cquote">{self.quoted(a)}</span>
   </summary>
   <div class="card-body">
-    <p class="where-line">{escape(loc(a, self.text))} · <button type="button" class="to-text" data-cid="{cid}">Show in text</button></p>
+    <p class="where-line"><button type="button" class="to-text" data-cid="{cid}">Show in text</button></p>
     {tests}
     {self.finding_rows(fs)}
     {extra}
