@@ -53,7 +53,8 @@ class Outcome(StrEnum):
     """Found as quoted (ignoring whitespace), at the stated location."""
     VERIFIED_NORMALIZED = "verified_normalized"
     """Found only after normalizing Unicode forms, dashes, and quote marks, or
-    only as two parts split across a page break."""
+    only as two parts split across a page break or by a figure or table
+    legend placed mid-sentence."""
     WRONG_PAGE = "wrong_page"
     """Found, but not on the page the anchor states."""
     MISMATCH = "mismatch"
@@ -137,6 +138,17 @@ def _normalize(text: str, *, loose: bool) -> str:
 EQUATION_GAP = 3000
 """Characters (whitespace removed) an equation's text can take in the text
 layer, between the parts of a quote around its mark."""
+_LEGEND_LABEL = re.compile(r"(?:Figure|Fig\.|Table)S?\d+[:.|]")
+"""The label that opens a figure or table legend, whitespace removed
+("Figure 2:", "Fig. S1.", "Table 1."). A colon or full stop after the
+number tells it from a mention in the text ("Figure 2 shows")."""
+LEGEND_GAP = 5000
+"""Characters (whitespace removed) a figure's legend and the text in its
+picture can take in the text layer, between the parts of a quote."""
+LEGEND_HEAD = 5
+"""Fewest characters (whitespace removed) of a quote before a legend."""
+LEGEND_TAIL = 10
+"""Fewest characters (whitespace removed) of a quote after a legend."""
 MAX_EXTRA = 3
 """Characters (whitespace removed) found in only one of the quote and the
 page that a mismatch's detail names, or :meth:`ManuscriptText.filled`
@@ -267,6 +279,36 @@ class ManuscriptText:
                         found.add(p)
         return sorted(found)
 
+    def find_around_legend(self, quote: str) -> list[int]:
+        """Return pages where ``quote`` is split by a figure or table legend.
+
+        A figure placed in the middle of a paragraph puts its legend
+        ("Figure 2: …", "Table 1. …") into the text layer between two words
+        of a sentence. The quote's first part must end just before the
+        legend's label, and the rest must follow within :data:`LEGEND_GAP`
+        characters, on the same page or, where the legend fills the rest of
+        the page, on the next. Matches loosely; the first part must
+        be at least :data:`LEGEND_HEAD` characters and the rest at least
+        :data:`LEGEND_TAIL` (whitespace removed).
+        """
+        text, starts = self._levels[True]
+        needle = _normalize(quote, loose=True)
+        bounds = [*starts, len(text)]
+        found = set()
+        for label in _LEGEND_LABEL.finditer(text):
+            at = label.start()
+            page = bisect_right(starts, at)
+            same_file = (
+                page < len(starts) and self._files[page] == self._files[page - 1]
+            )
+            end = bounds[page + 1 if same_file else page]  # end of the next page
+            for cut in range(LEGEND_HEAD, len(needle) - LEGEND_TAIL + 1):
+                if text[at - cut : at] != needle[:cut]:
+                    continue
+                if text.find(needle[cut:], label.end(), min(end, at + LEGEND_GAP)) >= 0:
+                    found.add(bisect_right(starts, at - cut))
+        return sorted(found)
+
     def filled(self, quote: str, formulas: Sequence[int] = ()) -> str | None:
         """``quote`` with the few characters it leaves out put back, as the
         text has them, or ``None``.
@@ -392,6 +434,11 @@ def check_manuscript_anchor(
             Outcome.VERIFIED_NORMALIZED,
             "found split across a page break starting",
             lambda: text.find_split(anchor.quote),
+        ),
+        (
+            Outcome.VERIFIED_NORMALIZED,
+            "found split by a figure or table legend starting",
+            lambda: text.find_around_legend(anchor.quote),
         ),
     ]
     elsewhere = set()

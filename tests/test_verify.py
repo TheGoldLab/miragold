@@ -649,6 +649,26 @@ def test_symbol_font_codes_match_the_characters_they_print():
     assert text.find("A fit with t ≥ 40 trials and a = 0.05.", loose=True) == []
 
 
+def test_a_quote_split_by_a_legend_on_its_page_is_found():
+    quote = "At first the subjects guessed before the evidence was in."
+    page = (
+        "Some earlier text. At first the "
+        "Figure 3: Choices and times. (A) Mean choice per block. (B) Times. "
+        "subjects guessed before the evidence was in. Later they waited."
+    )
+    text = ManuscriptText(["Title page.", page])
+    assert text.find(quote, loose=True) == []
+    assert text.find_around_legend(quote) == [2]
+    # a mention in the text is not a legend
+    mention = page.replace("Figure 3:", "Figure 3 shows")
+    assert ManuscriptText(["Title page.", mention]).find_around_legend(quote) == []
+    # the rest may be on the next page, but no further
+    head, tail = page.split("subjects")
+    assert ManuscriptText([head, "subjects" + tail]).find_around_legend(quote) == [1]
+    three = ManuscriptText([head, "Figure page.", "subjects" + tail])
+    assert three.find_around_legend(quote) == []
+
+
 def test_a_quote_is_filled_in_only_where_the_page_has_a_few_characters_more():
     text = ManuscriptText(
         ["When the likelihood point ˆθ is on the boundary, we stop here."]
