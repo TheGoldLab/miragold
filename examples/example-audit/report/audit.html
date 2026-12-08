@@ -291,14 +291,14 @@ footer p { margin: 0; }
   <section class="pane right" id="right">
     <div class="bar" id="bar">
       <div class="tabs" role="tablist">
+        <button role="tab" type="button" data-tab="about" aria-selected="false">About</button>
         <button role="tab" type="button" data-tab="claims" aria-selected="true">Claims</button>
         <button role="tab" type="button" data-tab="paper" aria-selected="false" title="What could not be checked, values that differ between claims, and passages not counted as claims">Whole paper <span class="n">1</span></button>
         <button role="tab" type="button" data-tab="graph" aria-selected="false">Claim graph</button>
-        <button role="tab" type="button" data-tab="about" aria-selected="false">About</button>
         <label class="follow" title="As you read, the cards move to the section in view"><input type="checkbox" id="follow" checked> follow the text</label>
       </div>
       <div class="tools" id="tools">
-        <span class="pills" title="Findings with each outcome; click to show or hide"><button type="button" class="pill dif" data-out="differs" aria-pressed="true">Differs <b>2</b></button><button type="button" class="pill ok" data-out="consistent" aria-pressed="true">Consistent <b>2</b></button></span><span class="dd" id="typedd"><button type="button" aria-haspopup="true">Claim types ▾</button><span class="menu"><label><input type="checkbox" name="type" value="new_result" checked> New result <span class="fn">2</span></label></span></span>
+        <span class="pills" title="Findings with each outcome; click to show or hide"><button type="button" class="pill ok" data-out="consistent" aria-pressed="true">Consistent <b>2</b></button><button type="button" class="pill dif" data-out="differs" aria-pressed="true">Differs <b>2</b></button></span><span class="dd" id="typedd"><button type="button" aria-haspopup="true">Claim types ▾</button><span class="menu"><label><input type="checkbox" name="type" value="new_result" checked> New result <span class="fn">2</span></label></span></span>
         <label>Order <select id="order"><option value="text">as in the text</option><option value="effect">by potential effect</option></select></label>
         <label>Go to <input id="go" autocomplete="off" spellcheck="false" title="Type a claim ID and press Enter (shortcut: /)"></label>
         <span id="go-msg" aria-live="polite"></span>
@@ -312,7 +312,7 @@ footer p { margin: 0; }
   <summary>
     <span class="cid">R1.2.a</span>
     <span class="ctype">New result</span>
-    <span class="chips"><span class="chip dif">1 differs</span> <span class="chip ok">1 consistent</span></span>
+    <span class="chips"><span class="chip ok">1 consistent</span> <span class="chip dif">1 differs</span></span>
     <span class="cquote">Twelve mice completed 3,600 trials over 10 sessions</span>
   </summary>
   <div class="card-body">
@@ -329,7 +329,7 @@ footer p { margin: 0; }
   <summary>
     <span class="cid">R1.2.b</span>
     <span class="ctype">New result</span>
-    <span class="chips"><span class="chip dif">1 differs</span> <span class="chip ok">1 consistent</span></span>
+    <span class="chips"><span class="chip ok">1 consistent</span> <span class="chip dif">1 differs</span></span>
     <span class="cquote">Accuracy rose from 60% in session 1 to 87% in session 10</span>
   </summary>
   <div class="card-body">

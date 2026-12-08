@@ -128,7 +128,7 @@ SUPPLEMENT = re.compile(
 """A figure supplement's section ("Figure 3—figure supplement 2 legend"), for
 its number."""
 
-STATUS_LABEL = {
+STATUS_LABEL = {  # in the order outcomes are always listed
     Status.CONSISTENT: "Consistent",
     Status.DIFFERS: "Differs",
     Status.NOT_DESCRIBED: "Not described",
@@ -543,7 +543,7 @@ class _Page:
         counts = Counter(f.status for f in fs)
         chips = " ".join(
             chip(s, f"{n} {STATUS_LABEL[s].lower()}")
-            for s, n in sorted(counts.items(), key=lambda kv: RANK[kv[0]])
+            for s, n in ((s, counts[s]) for s in STATUS_LABEL if counts[s])
         )
         if c.trace is Trace.DEFERRED:
             chips = '<span class="chip ref">Citation tracing deferred</span>'
@@ -803,7 +803,7 @@ class _Page:
         )
         buttons = [
             (st.value, STATUS_CLASS[st], STATUS_LABEL[st], by_status[st], "")
-            for st in sorted(STATUS_LABEL, key=RANK.get)
+            for st in STATUS_LABEL  # in a fixed order, not by count or severity
             if by_status.get(st)
         ]
         if untraced:

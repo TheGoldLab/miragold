@@ -769,11 +769,15 @@ prints the file's full path to open in your browser
   claim marked in the colour of its outcome. Text outside the audited sections (`settings: scope`) is
   grey, and a heading with nothing audited under it says *not audited*;
 - on the right, four tabs:
+  - **About**: the audit's header and footer, the counts, the status
+    paragraph, and coverage;
   - **Claims**: a card for each claim, setting out what the Results,
     Methods, code, and data say, with the evidence behind each statement.
     A finding that differs names, in bold, the printed values that do not
     agree with what was found (`miragold show` marks those comparisons in
-    bold too). The buttons above the cards show or hide each outcome, the
+    bold too). The buttons above the cards show or hide each outcome
+    (always in the order Consistent, Differs, Not described, Not
+    verifiable, Not traced), the
     menu picks claim types, and *Go to* finds a claim by its ID (press
     `/` to get there). With *follow the text* on, the cards move to the
     section you are reading;
@@ -782,9 +786,7 @@ prints the file's full path to open in your browser
     agree are folded away under them), and *Passages not counted as
     claims*, to check that none should be one. Each gap and value is also
     noted on the cards of the claims it involves;
-  - **Claim graph**, if the audit has one ([below](#for-mira-claim-graphs));
-  - **About**: the audit's header and footer, the counts, the status
-    paragraph, and coverage.
+  - **Claim graph**, if the audit has one ([below](#for-mira-claim-graphs)).
 
 Click a marked claim to open its card; open a card, or click *Show in
 text*, to see its place in the paper. Pointing at any claim ID shows its

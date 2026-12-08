@@ -198,10 +198,11 @@ The report (`miragold report`, `miragold.report`) is three columns
 ([0019](decisions/0019-report-layout.md)): the paper's major sections,
 named and ordered as in the PDF outline (`miragold.sections`); the whole
 paper as one text, subsections as headings, with paragraphs outside the
-audited sections greyed; and a pane of tabs: Claims (the cards, in reading
-order under their section's name), Whole paper (gaps, values that differ
-between claims with those that agree folded, exclusions), Claim graph (a tree from the graph's own edges), and About
-(header, counts, status, coverage, footer). Figure legends and panel text
+audited sections greyed; and a pane of tabs: About (header, counts,
+status, coverage, footer), Claims (the cards, in reading order under their
+section's name), Whole paper (gaps, values that differ between claims with
+those that agree folded, exclusions), and Claim graph (a tree from the
+graph's own edges). Figure legends and panel text
 go with the subsection that cites the figure most often; the front matter
 (title, authors) comes first, before every section. Python writes all
 the content; the page's script only arranges and filters it, using a small
