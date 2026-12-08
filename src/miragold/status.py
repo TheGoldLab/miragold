@@ -187,10 +187,14 @@ def _reviewed(applied: review.Applied) -> tuple[str, int, int]:
     """The sentence on review, and how many claims and findings are unreviewed.
 
     A claim or finding counts as reviewed once an applied entry has touched
-    it, which includes the claims a reviewer adds or splits off.
+    it, which includes the claims a reviewer adds or splits off. A response
+    is a note on a claim, not a review of it: it is counted apart.
     """
     record = applied.record
-    touched = set().union(*(_touched(e) for e in applied.applied))
+    reviews = [
+        e for e in applied.applied if e.operation is not review.Operation.RESPOND
+    ]
+    touched = set().union(*(_touched(e) for e in reviews))
     claims = {c.id for c in record.claims} & touched
     findings = {f.id for f in record.findings} & touched
     actions = Counter(e.operation for e in applied.applied)
@@ -204,6 +208,11 @@ def _reviewed(applied: review.Applied) -> tuple[str, int, int]:
         details.append(f"{actions[review.Operation.ADD]} added")
     if details:
         text += f" ({', '.join(details)})"
+    responded = {
+        e.target for e in applied.applied if e.operation is review.Operation.RESPOND
+    }
+    if responded:
+        text += f"; {plural(len(responded), 'claim')} with a response"
     if stale := len(applied.stale):
         text += f"; {plural(stale, 'review action')} {'needs' if stale == 1 else 'need'} re-review"
     if refused := len(applied.refused):

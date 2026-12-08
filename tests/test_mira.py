@@ -49,6 +49,12 @@ def test_the_table_has_a_term_for_every_key_and_every_value():
     terms = mira.terms()
     for kind in (Status, ClaimType, Facet, Basis, Effect, Source, Obtained, Kind):
         assert {str(v) for v in kind} <= set(terms), kind.__name__
+    shown = {
+        review.Operation.CONFIRM,
+        review.Operation.OVERRIDE,
+        review.Operation.RESPOND,
+    }
+    assert {str(op) for op in shown} <= set(terms)
 
 
 def test_one_verification_record_for_each_checked_claim(ws):
@@ -68,7 +74,7 @@ def test_one_verification_record_for_each_checked_claim(ws):
     assert first["claim"]["quote"] == rec.claims[0].anchor.quote
 
 
-def test_an_override_is_given_beside_the_computed_status(ws):
+def test_a_review_is_given_beside_the_computed_status(ws):
     rec = AuditRecord.model_validate_json((ws / RECORD).read_text(encoding="utf-8"))
     finding = rec.findings[0]
     review.add(ws / review.LOG, review.Entry(
@@ -82,12 +88,23 @@ def test_an_override_is_given_beside_the_computed_status(ws):
         f for r in records for f in r["findings"] if f["@id"] == f"{URN}:{finding.id}"
     ]
     assert f["status"] == str(finding.status)
-    assert f["override"] == {
+    assert f["review"] == {
+        "action": "override",
         "reviewer": {"@type": "Person", "name": "A. Reviewer"},
         "date": "2026-12-01",
         "reason": "A made-up reason.",
         "status": "not_verifiable",
     }
+    claim = next(c for c in rec.claims if c.id == finding.claim_id)
+    review.add(ws / review.LOG, review.Entry(
+        operation=review.Operation.RESPOND, target_kind=review.Target.CLAIM,
+        target=claim.id, reason="A made-up response.", reviewer="A. Author",
+        date=datetime.date(2026, 12, 2), fingerprint=review.fingerprint(claim),
+    ))  # fmt: skip
+    [r] = [r for r in mira.export(ws)["@graph"][1:]
+           if r["claim"]["@id"] == f"{URN}:{claim.id}"]  # fmt: skip
+    assert r["response"]["action"] == "respond"
+    assert r["response"]["reason"] == "A made-up response."
 
 
 def test_the_export_needs_the_audits_short_name(ws):

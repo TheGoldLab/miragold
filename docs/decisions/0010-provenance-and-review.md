@@ -158,3 +158,8 @@ tracing, keeps tracing effort from being spent on claims that change.
   worked out from the reviewed record rather than kept in it, so these
   entries change nothing in it; the report shows the latest one beside
   the computed status.
+- 2026-12-08: [0022](0022-card-rows-and-responses.md) adds Respond on
+  claims (rule 2's authors' response, as a note on a claim), shows a
+  finding's Confirm as well as its Override, and lets one Confirm or
+  Override, with one reason, be given to several findings at once (still
+  one entry each).

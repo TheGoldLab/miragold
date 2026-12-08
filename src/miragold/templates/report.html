@@ -144,7 +144,6 @@ main.view { padding: 12px 0 24px; display: grid; gap: 10px; align-content: start
 .chip.nv { color: var(--nv); background: var(--nv-bg); }
 .chip.nt { color: var(--muted); border: 1px dashed var(--rule); }
 .chip.ref, .chip.int { color: var(--ref); background: var(--soft); }
-.facet { font: 500 12px var(--mono); color: var(--muted); }
 .effect { font-size: 12px; color: var(--muted); }
 .idlink { font: 500 13px var(--mono); text-decoration: none; }
 .idlink:hover { text-decoration: underline; }
@@ -170,10 +169,26 @@ ul.tests { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 6p
 ul.tests .tnum { font-weight: 600; margin-right: 4px; }
 ul.tests .why { color: var(--muted); }
 .tbl-wrap { overflow-x: auto; }
-table.facets { border-collapse: collapse; font-size: 13px; width: 100%; min-width: 420px; }
-table.facets th, table.facets td { border-bottom: 1px solid var(--rule); padding: 6px 8px; text-align: left; white-space: nowrap; }
-table.facets thead th { font-weight: 600; color: var(--muted); font-size: 12px; letter-spacing: .04em; text-transform: uppercase; }
-table.facets tbody th { font: 500 12.5px var(--mono); }
+/* A card's findings: one row per facet, opening to its findings */
+.frows { font-size: 13px; overflow-x: auto; }
+.frows-h, details.frow > summary { display: grid; grid-template-columns: 1.6em 1.6em minmax(6.5em, 1.2fr) repeat(4, minmax(4.5em, 1fr)); gap: 0 8px; align-items: baseline; padding: 6px 4px; }
+.frows-h { font-weight: 600; color: var(--muted); font-size: 12px; letter-spacing: .04em; text-transform: uppercase; border-bottom: 1px solid var(--rule); }
+.frows-h::before { content: ""; }
+details.frow { border-bottom: 1px solid var(--rule); }
+details.frow > summary { cursor: pointer; list-style: none; }
+details.frow > summary::-webkit-details-marker { display: none; }
+details.frow > summary::before { content: "▸"; color: var(--muted); }
+details.frow[open] > summary::before { content: "▾"; }
+details.frow > summary:hover { background: var(--soft); }
+details.frow.folded { display: none; }
+.fname { font: 500 12.5px var(--mono); overflow-wrap: anywhere; }
+.frow-body { padding: 4px 0 12px 3.2em; display: grid; gap: 8px; }
+.scope-line { margin: 0; font-size: 13px; color: var(--muted); }
+.rvm { font: 600 13px/1 var(--sans); color: var(--muted); text-align: center; }
+.rvm.rv-ok, .rvm.rv-over { color: var(--link); }
+.rvm.rv-stale { color: var(--dif); }
+.rv-key { margin: 0 0 8px; font-size: 12px; color: var(--muted); }
+.rv-key .rvm { display: inline-block; width: 1.1em; }
 .cell { font-size: 12.5px; }
 .cell.ok { color: var(--ok); } .cell.dif { color: var(--dif); font-weight: 600; } .cell.nd { color: var(--nd); }
 .cell.nd-silent { color: var(--nd); font-style: italic; } .cell.nv { color: var(--nv); } .cell.none { color: var(--rule); }
@@ -182,6 +197,7 @@ li.finding { border: 1px solid var(--rule); border-radius: 6px; padding: 10px 12
 li.finding.dif { background: color-mix(in srgb, var(--dif-bg) 45%, var(--panel)); }
 li.finding.nd { background: color-mix(in srgb, var(--nd-bg) 40%, var(--panel)); }
 li.finding.folded { display: none; }
+.rv.resp { border-left-color: var(--ink); }
 .f-head { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
 .f-sum { margin: 0; font-size: 14px; max-width: 80ch; }
 .basis { margin: 0; font-size: 12.5px; color: var(--muted); }
@@ -393,7 +409,7 @@ footer p { margin: 0; }
   byId('order').addEventListener('change', () => apply());
 
   for (const card of cards) {  // a line to unfold the findings a filter hides
-    const ol = card.querySelector('ol.findings');
+    const ol = card.querySelector('.frows');
     if (!ol) continue;
     const t = document.createElement('button');
     t.type = 'button'; t.className = 'folded-toggle'; t.hidden = true;
@@ -415,6 +431,9 @@ footer p { margin: 0; }
       const rest = ok ? fs.filter(f => !match.includes(f)) : [];
       const unfold = !!card.dataset.unfold;
       fs.forEach(f => f.classList.toggle('folded', rest.includes(f) && !unfold));
+      // a row whose findings are all folded is folded too
+      card.querySelectorAll('details.frow').forEach(r => r.classList.toggle('folded',
+        [...r.querySelectorAll('li.finding')].every(f => f.classList.contains('folded'))));
       const t = card.querySelector('button.folded-toggle');
       if (t) {
         t.hidden = rest.length === 0;

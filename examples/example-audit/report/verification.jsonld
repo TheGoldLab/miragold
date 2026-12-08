@@ -89,7 +89,12 @@
    "@type": "@vocab",
    "@container": "@set"
   },
-  "override": "miragold:override",
+  "review": "miragold:review",
+  "response": "miragold:response",
+  "action": {
+   "@id": "miragold:action",
+   "@type": "@vocab"
+  },
   "reviewer": "miragold:reviewer",
   "stale": "miragold:stale",
   "evidence": {
@@ -153,6 +158,9 @@
   "presentation": "miragold:presentation",
   "none_observed": "miragold:none_observed",
   "unknown": "miragold:unknown",
+  "confirm": "miragold:confirm",
+  "override": "miragold:override",
+  "respond": "miragold:respond",
   "methods": "miragold:methods",
   "results": "miragold:results",
   "code": "miragold:code",

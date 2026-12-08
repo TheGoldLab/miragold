@@ -9,11 +9,14 @@ why, and a fingerprint of the target as the reviewer saw it. Nothing is
 deleted from the log. If a rebuild changes the target, its entries are
 stale: they are shown for re-review and not applied.
 
-On claims: Confirm, Edit, Remove, Split, Merge, Add. On findings: Confirm,
-Edit trace, Add, Remove, Override. On cross-claim findings (decision 0016),
-which the tool works out from the record: Confirm and Override. An Override
-(decision 0007, rule 5) gives the status the reviewer would give; the latest
-one for a finding is in force.
+On claims: Confirm, Edit, Remove, Split, Merge, Add, and Respond. On
+findings: Confirm, Edit trace, Add, Remove, Override. On cross-claim findings
+(decision 0016), which the tool works out from the record: Confirm and
+Override. An Override (decision 0007, rule 5) gives the status the reviewer
+would give; a Confirm says the finding is right as it stands. The latest of
+the two for a finding is in force. A Respond is a note on a whole claim, such
+as what the authors changed in a later version (decision 0022); the latest
+one for a claim is shown.
 """
 
 from __future__ import annotations
@@ -61,6 +64,8 @@ class Operation(StrEnum):
     EDIT_TRACE = "edit_trace"
     """A finding's anchors or observations."""
     OVERRIDE = "override"
+    RESPOND = "respond"
+    """A note on a claim, such as what the authors changed; its reason is the note."""
 
 
 class Target(StrEnum):
@@ -78,6 +83,7 @@ OPERATIONS_ON = {
         Operation.SPLIT,
         Operation.MERGE,
         Operation.ADD,
+        Operation.RESPOND,
     },
     Target.FINDING: {
         Operation.CONFIRM,
@@ -241,17 +247,17 @@ def _write(path: Path, entries: tuple[Entry, ...]) -> None:
     os.replace(tmp, path)
 
 
-def add(path: Path, entry: Entry) -> None:
-    """Append an entry to the log, writing the file atomically."""
-    _write(path, (*load(path), entry))
+def add(path: Path, *entries: Entry) -> None:
+    """Append entries to the log, writing the file once, atomically."""
+    _write(path, (*load(path), *entries))
 
 
 @dataclass(frozen=True)
 class Review:
-    """The override in force for one finding; for a cross-claim finding, the
-    latest Confirm or Override."""
+    """The review in force for one item: for a finding or cross-claim finding,
+    the latest Confirm or Override; for a claim, the latest Respond."""
 
-    override: Entry
+    entry: Entry
     stale: bool
     """The finding has changed since the entry was made."""
 
@@ -263,17 +269,20 @@ class Review:
 def current(
     record: AuditRecord, entries: tuple[Entry, ...]
 ) -> tuple[dict[str, Review], tuple[Entry, ...]]:
-    """The latest override per finding, and overrides of findings not in the record.
+    """The latest Confirm or Override per finding, and those of findings not
+    in the record.
 
-    An override whose finding no longer exists is returned separately so it
-    can be reported, not silently dropped. Entries other than overrides are
-    not applied here.
+    An entry whose finding no longer exists is returned separately so it
+    can be reported, not silently dropped. Other entries are not read here.
     """
     findings = {f.id: f for f in record.findings}
     latest: dict[str, Entry] = {}
     orphans = []
     for e in entries:
-        if e.operation is not Operation.OVERRIDE or e.target_kind is Target.CROSS:
+        if e.target_kind is not Target.FINDING or e.operation not in (
+            Operation.CONFIRM,
+            Operation.OVERRIDE,
+        ):
             continue
         if e.target in findings:
             latest[e.target] = e
@@ -284,6 +293,28 @@ def current(
         for fid, e in latest.items()
     }
     return reviews, tuple(orphans)
+
+
+def responses(
+    record: AuditRecord, entries: tuple[Entry, ...]
+) -> tuple[dict[str, Review], tuple[Entry, ...]]:
+    """The latest Respond per claim, and those on claims not in the record,
+    as :func:`current` does for findings."""
+    claims = {c.id: c for c in record.claims}
+    latest: dict[str, Entry] = {}
+    orphans = []
+    for e in entries:
+        if e.operation is not Operation.RESPOND:
+            continue
+        if e.target in claims:
+            latest[e.target] = e
+        else:
+            orphans.append(e)
+    found = {
+        cid: Review(e, stale=e.fingerprint != fingerprint(claims[cid]))
+        for cid, e in latest.items()
+    }
+    return found, tuple(orphans)
 
 
 def current_cross(
@@ -355,8 +386,8 @@ def apply(record: AuditRecord, entries: tuple[Entry, ...]) -> Applied:
     before it. Edit, Split, and Merge reset the claims they touch to pending
     and drop their findings (rule 7); the old findings remain only in the
     log. Claims that depended on a split or merged claim are pointed at what
-    replaced it. Confirm and Override change nothing here (overrides apply
-    through :func:`current`). Entries on cross-claim findings, which are
+    replaced it. Confirm, Override, and Respond change nothing here (they
+    are read by :func:`current` and :func:`responses`). Entries on cross-claim findings, which are
     not in the record, are left to :func:`current_cross`.
     """
     applied, stale, refused = [], [], []
@@ -408,7 +439,7 @@ def _apply_one(
     new_ids = [c.id for c in e.claims]
     if reused := [i for i in new_ids if i in retired or i in by_id]:
         raise ValueError(f"IDs are never reused: {', '.join(reused)}")
-    if op in (Operation.CONFIRM, Operation.OVERRIDE):
+    if op in (Operation.CONFIRM, Operation.OVERRIDE, Operation.RESPOND):
         return claims, findings
     if not on_claim:
         assert e.finding is not None or op is Operation.REMOVE

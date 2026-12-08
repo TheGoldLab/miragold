@@ -98,7 +98,7 @@ def test_latest_override_applies_until_the_finding_changes():
         override(rec, Status.DIFFERS, 2),
     )
     reviews, orphans = review.current(rec, (first, second))
-    assert reviews["F3.B.a/population/sessions"].override is second
+    assert reviews["F3.B.a/population/sessions"].entry is second
     assert reviews["F3.B.a/population/sessions"].applies
     assert orphans == ()
 
@@ -215,6 +215,27 @@ def test_bad_requests_are_refused(served, payload, message):
     assert renders == []
 
 
+def test_several_findings_get_one_reason_each_saved_together(served):
+    url, root, renders = served
+    ask = {"operation": "confirm", "target_kind": "finding", "target": "F3.B.a",
+           "reason": "Fixed in the next version.", "reviewer": "A. Reviewer"}  # fmt: skip
+    status, body = post(
+        url, {**ask, "targets": ["F3.B.a/population/sessions", "R9.9/x"]}
+    )
+    assert status == 400 and "No finding" in body["error"]
+    assert review.load(root / review.LOG) == () and renders == []
+    status, body = post(url, {**ask, "targets": ["F3.B.a/population/sessions"]})
+    assert status == 200 and len(body["entries"]) == 1
+    [saved] = review.load(root / review.LOG)
+    assert saved.operation is review.Operation.CONFIRM
+    assert saved.target == "F3.B.a/population/sessions"
+    status, body = post(url, {**ask, "operation": "remove",
+                              "targets": ["F3.B.a/population/sessions"]})  # fmt: skip
+    assert status == 400 and "Only Confirm and Override" in body["error"]
+    status, body = post(url, {**ask, "targets": []})
+    assert status == 400 and "Tick at least one" in body["error"]
+
+
 # --- Log entries ----------------------------------------------------------------
 
 
@@ -281,7 +302,7 @@ def test_merge_and_add_rules():
         entry(**added | {"fingerprint": "abc"}, claims=(part("F3.C.a"),))
 
 
-def test_only_overrides_are_applied():
+def test_a_confirm_is_in_force_like_an_override():
     rec = record()
     confirm = entry(
         operation=review.Operation.CONFIRM,
@@ -289,7 +310,29 @@ def test_only_overrides_are_applied():
         target=rec.findings[0].id,
         fingerprint=review.fingerprint(rec.findings[0]),
     )
-    assert review.current(rec, (confirm,)) == ({}, ())
+    reviews, _ = review.current(rec, (override(rec), confirm))
+    assert reviews[rec.findings[0].id].entry is confirm
+    reviews, _ = review.current(rec, (confirm, override(rec)))
+    assert reviews[rec.findings[0].id].entry.status is Status.CONSISTENT
+
+
+def test_the_latest_response_is_shown_and_reviews_nothing():
+    rec = record()
+    first = entry(
+        operation=review.Operation.RESPOND, reason="Fixed in the next version."
+    )
+    second = entry(operation=review.Operation.RESPOND, reason="Fixed in version 3.")
+    found, orphans = review.responses(rec, (first, second))
+    assert found["F3.B.a"].entry is second and not found["F3.B.a"].stale
+    assert orphans == () and review.current(rec, (first,)) == ({}, ())
+    applied = review.apply(rec, (first,))
+    assert applied.record == rec and applied.applied == (first,)
+    from miragold import status
+
+    text = status.paragraph(rec, (first,))
+    assert "Reviewed: 0 of 1 claim" in text and "1 claim with a response" in text
+    with pytest.raises(ValueError, match="takes nothing else"):
+        entry(operation=review.Operation.RESPOND, status=Status.DIFFERS)
 
 
 # --- Applying the log -------------------------------------------------------------
@@ -516,7 +559,7 @@ def test_a_cross_claim_finding_is_confirmed_or_overridden(tmp_path):
     applied = review.apply(record(), entries)
     assert applied.record == record() and not applied.stale and not applied.applied
     reviews, orphans = review.current_cross((cross(),), entries)
-    assert reviews[cross().id].override.status is Status.CONSISTENT and not orphans
+    assert reviews[cross().id].entry.status is Status.CONSISTENT and not orphans
     assert review.current(record(), entries) == ({}, ())
     # a change in a value makes it stale; a finding no longer found, an orphan
     assert review.current_cross((cross(other=51),), entries)[0][cross().id].stale

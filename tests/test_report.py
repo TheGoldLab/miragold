@@ -5,6 +5,7 @@ import datetime
 import json
 import re
 import shutil
+from collections import Counter
 from html import unescape
 from pathlib import Path
 from types import SimpleNamespace
@@ -211,7 +212,7 @@ def test_a_value_printed_in_two_claims_is_listed_and_on_both_cards(ws, monkeypat
     html, _ = report.render(ws)
     assert '<details class="issues" id="cross" open>' in html
     assert "1 value printed in more than one claim; 1 differs" in html
-    cards = re.findall(r'<details class="card.*?</details>', html, re.DOTALL)
+    cards = re.findall(r'<details class="card.*?</div>\n</details>', html, re.DOTALL)
     assert sum(x.summary in card for card in cards) == 2
     assert "confirmed: Trials of all mice, over all sessions." in html
     assert f'data-cross-id="{x.id}"' in html
@@ -286,17 +287,72 @@ def test_a_claim_with_no_stated_support_is_not_waiting_to_be_traced(ws):
     (ws / RECORD).write_text(rec.model_dump_json(indent=1), encoding="utf-8")
     html, _ = report.render(ws)
     card = re.search(
-        r'<details class="card[^>]*data-claim-id="Z1".*?</details>', html, re.DOTALL
+        r'<details class="card[^>]*data-claim-id="Z1".*?</div>\n</details>',
+        html,
+        re.DOTALL,
     )
     assert "No stated support</span>" in card[0]
     assert "Not traced yet" not in card[0]
     assert "not traced yet" not in html
 
 
-def test_a_claim_compared_whole_has_no_table_of_facets(ws):
-    f = next(f for f in draft(ws).findings if f.facet)
-    assert "<table" in report.facet_table([f])
-    assert report.facet_table([f.model_copy(update={"facet": None})]) == ""
+def card_of(html: str, cid: str) -> str:
+    [card] = re.findall(
+        rf'<details class="card[^>]*data-claim-id="{re.escape(cid)}".*?</div>\n</details>',
+        html, re.DOTALL,
+    )  # fmt: skip
+    return card
+
+
+def test_each_facet_is_a_row_that_opens_to_its_findings(ws):
+    rec = draft(ws)
+    html, _ = report.render(ws)
+    for c in rec.claims:
+        fs = [f for f in rec.findings if f.claim_id == c.id]
+        if not fs:
+            continue
+        rows = re.findall(r'<details class="frow.*?</ol></div></details>',
+                          card_of(html, c.id), re.DOTALL)  # fmt: skip
+        assert sum(r.count("data-finding-id=") for r in rows) == len(fs)
+        assert len(rows) == len({report.row_key(f) for f in fs})
+    assert 'aria-label="Not reviewed"' in html and "Review: " in html
+
+
+def test_a_facet_with_several_scopes_is_numbered():
+    f = next(f for f in draft(EXAMPLE).findings if f.facet)
+    two = [f.model_copy(update={"scope": s}) for s in ("left tail", "right tail")]
+    labels = report.row_labels(
+        [*two, f.model_copy(update={"facet": None, "scope": None})]
+    )
+    assert list(labels.values()) == [
+        (f"{f.facet} 1", "left tail"), (f"{f.facet} 2", "right tail"), ("whole claim", ""),
+    ]  # fmt: skip
+
+
+def test_a_reason_given_to_several_findings_is_shown_once(ws):
+    rec = draft(ws)
+    cid = next(c for c, n in Counter(f.claim_id for f in rec.findings).items() if n > 1)
+    fs = [f for f in rec.findings if f.claim_id == cid]
+    for f in fs:
+        review.add(ws / review.LOG, review.Entry(
+            operation=review.Operation.CONFIRM, target_kind=review.Target.FINDING,
+            target=f.id, reason="Checked against the code.", reviewer="A. Reviewer",
+            date=datetime.date(2026, 1, 1), fingerprint=review.fingerprint(f),
+        ))  # fmt: skip
+    claim = next(c for c in rec.claims if c.id == cid)
+    review.add(ws / review.LOG, review.Entry(
+        operation=review.Operation.RESPOND, target_kind=review.Target.CLAIM,
+        target=cid, reason="Changed in the next version.", reviewer="A. Author",
+        date=datetime.date(2026, 1, 2), fingerprint=review.fingerprint(claim),
+    ))  # fmt: skip
+    html, standing = report.render(ws)
+    card = card_of(html, cid)
+    assert card.count("Checked against the code.") == 1
+    assert "Reviewer on " in card and "Reviewer confirmed" not in card
+    assert 'aria-label="Confirmed by a reviewer"' in card
+    assert "<b>Response:</b> Changed in the next version." in card
+    assert f"{len(fs)} findings confirmed" in html and "1 claim with a response" in html
+    assert "1 claim with a response" in standing
 
 
 def test_a_claim_with_several_tests_lists_them_by_number(ws):
@@ -315,7 +371,9 @@ def test_a_claim_with_several_tests_lists_them_by_number(ws):
     )
     html, _ = report.render(ws)
     card = re.search(
-        rf'<details class="card[^>]*data-claim-id="{cid}".*?</details>', html, re.DOTALL
+        rf'<details class="card[^>]*data-claim-id="{cid}".*?</div>\n</details>',
+        html,
+        re.DOTALL,
     )[0]
     legend = card.index('<ul class="tests">')
     assert card.index("Show in text") < legend < card.index('<ol class="findings">')

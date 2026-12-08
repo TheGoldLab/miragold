@@ -82,3 +82,9 @@ clear what was checked.
 
 - A view of a graph with no audit (text and graph tab only).
 - Whether the claim cards' own layout changes.
+
+## Notes
+
+- 2026-12-08: The claim cards' layout is decided in
+  [0022](0022-card-rows-and-responses.md): one table, a row per facet,
+  each opening to its findings.

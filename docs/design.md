@@ -117,10 +117,12 @@ plain prose, or paragraphs that were never extracted.
 ## Review
 
 `miragold review` serves the report locally with the review operations
-on each claim and finding (`miragold.server`): Confirm, Edit, Split,
-Merge, Remove, Add finding on claims; Confirm, Override, Edit trace, Remove
-on findings; Confirm and Override on cross-claim findings; and Add claim from a text selection in a manuscript
-paragraph. Selections give the quotes for Edit, Split, and Add; the server
+on each claim and finding (`miragold.server`): Response, Confirm, Edit,
+Split, Merge, Remove, Add finding on claims; Confirm, Override, Edit trace,
+Remove on findings, and Review findings to give one Confirm or Override,
+with one reason, to several findings of a claim (one entry each); Confirm
+and Override on cross-claim findings; and Add claim from a text selection in a manuscript
+paragraph. Each form is built when its button is first clicked. Selections give the quotes for Edit, Split, and Add; the server
 takes the quote from the extracted paragraph and refuses a selection that
 does not match it. New evidence for a finding is a selected manuscript
 passage or lines of code, read from the local copy at the record's commit;
@@ -132,8 +134,8 @@ reviewer saw it (for a claim: type, quote, and what it cites or rests on;
 for a finding: status, comparisons, and evidence; for a cross-claim
 finding: status and values). The operations are those
 of [0010](decisions/0010-provenance-and-review.md): Confirm, Edit, Remove,
-Split, Merge, Add on claims; Confirm, Edit trace, Add, Remove, Override on
-findings. Each entry is checked for the payload its operation takes (a
+Split, Merge, Add, and Respond on claims; Confirm, Edit trace, Add,
+Remove, Override on findings. Each entry is checked for the payload its operation takes (a
 Split's parts get IDs that start with the original's, an Add carries the new
 item). `review.apply` gives the reviewed record: the draft with the log's
 entries applied in order, each checked against its target as it stands
@@ -141,11 +143,14 @@ after the ones before. An entry whose target has changed is stale and not
 applied; one that would leave the record invalid, or reuse a retired ID,
 is refused with the reason. Edit, Split, and Merge reset the claims they
 touch to pending and drop their findings; claims that depended on a split
-or merged claim are pointed at what replaced it. Overrides apply through
-`review.current`: the latest per finding is in force unless its
-fingerprint no longer matches, in which case it is shown as needing
-re-review. Overrides of findings no longer in the record are
-counted, not dropped. Cross-claim findings are worked out from the
+or merged claim are pointed at what replaced it. Confirms and overrides
+of findings are read through `review.current`: the latest per finding is
+in force unless its fingerprint no longer matches, in which case it is
+shown as needing re-review. A Respond is a note on a claim (its reason is
+the note), read through `review.responses`, latest per claim; it changes
+nothing in the record and does not count as reviewing it
+([0022](decisions/0022-card-rows-and-responses.md)). Entries on items no
+longer in the record are counted, not dropped. Cross-claim findings are worked out from the
 reviewed record, not stored in it, so their entries are left out of
 `review.apply`; `review.current_cross` gives the latest Confirm or
 Override of each, stale in the same way.
@@ -301,10 +306,12 @@ and [0004](decisions/0004-neutral-language.md).
 
 - The manuscript itself is the backbone: every claim is marked in place with a
   stable ID; selecting it opens its claim card.
-- Claim cards use a fixed template: the quoted claim, its type, the tests
-  it reports when there are several (numbered, as its findings name them),
-  a facet × source table (Methods / Code / Data / Results), and any
-  differences, each with quoted evidence and its location.
+- Claim cards use a fixed template: the quoted claim, its type, its
+  latest response, the tests it reports when there are several (numbered,
+  as its findings name them), and a facet × source table (Methods /
+  Results / Code / Data) with a review mark on each row; each row opens to
+  its findings, each with quoted evidence and its location
+  ([0022](decisions/0022-card-rows-and-responses.md)).
 - Layered: summary → claim cards → raw evidence. Consistent claims are shown
   but collapsed.
 - Every claim gets a card, not only those with differences; the complete

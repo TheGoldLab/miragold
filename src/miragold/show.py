@@ -80,7 +80,7 @@ def render(workspace: Path, claim_id: str) -> str:
             f"there is no claim {claim_id} in the record; claim IDs look like {first}"
         )
     findings = [f for f in record.findings if f.claim_id == claim_id]
-    overrides, _ = review.current(record, entries)
+    reviews, _ = review.current(record, entries)
 
     a = claim.anchor
     page = f", page {a.page}" if a.page else ""
@@ -150,12 +150,11 @@ def render(workspace: Path, claim_id: str) -> str:
             out.append(f"- Why it cannot be compared: {f.reason}")
         if effect := EFFECT_LABEL[f.effect]:
             out.append(f"- Possible effect: {effect}")
-        if r := overrides.get(f.id):
+        if r := reviews.get(f.id):
+            e = r.entry
             stale = ", made before the finding last changed" if r.stale else ""
-            out.append(
-                f"- Reviewer's status: {r.override.status} "
-                f"({r.override.reviewer}{stale})"
-            )
+            done = f"status {e.status}" if e.status else "confirmed"
+            out.append(f"- Reviewer: {done} ({e.reviewer}{stale})")
 
     gaps = [g for g in s.gaps if claim_id in g.claims]
     if gaps:

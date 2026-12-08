@@ -144,7 +144,6 @@ main.view { padding: 12px 0 24px; display: grid; gap: 10px; align-content: start
 .chip.nv { color: var(--nv); background: var(--nv-bg); }
 .chip.nt { color: var(--muted); border: 1px dashed var(--rule); }
 .chip.ref, .chip.int { color: var(--ref); background: var(--soft); }
-.facet { font: 500 12px var(--mono); color: var(--muted); }
 .effect { font-size: 12px; color: var(--muted); }
 .idlink { font: 500 13px var(--mono); text-decoration: none; }
 .idlink:hover { text-decoration: underline; }
@@ -170,10 +169,26 @@ ul.tests { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 6p
 ul.tests .tnum { font-weight: 600; margin-right: 4px; }
 ul.tests .why { color: var(--muted); }
 .tbl-wrap { overflow-x: auto; }
-table.facets { border-collapse: collapse; font-size: 13px; width: 100%; min-width: 420px; }
-table.facets th, table.facets td { border-bottom: 1px solid var(--rule); padding: 6px 8px; text-align: left; white-space: nowrap; }
-table.facets thead th { font-weight: 600; color: var(--muted); font-size: 12px; letter-spacing: .04em; text-transform: uppercase; }
-table.facets tbody th { font: 500 12.5px var(--mono); }
+/* A card's findings: one row per facet, opening to its findings */
+.frows { font-size: 13px; overflow-x: auto; }
+.frows-h, details.frow > summary { display: grid; grid-template-columns: 1.6em 1.6em minmax(6.5em, 1.2fr) repeat(4, minmax(4.5em, 1fr)); gap: 0 8px; align-items: baseline; padding: 6px 4px; }
+.frows-h { font-weight: 600; color: var(--muted); font-size: 12px; letter-spacing: .04em; text-transform: uppercase; border-bottom: 1px solid var(--rule); }
+.frows-h::before { content: ""; }
+details.frow { border-bottom: 1px solid var(--rule); }
+details.frow > summary { cursor: pointer; list-style: none; }
+details.frow > summary::-webkit-details-marker { display: none; }
+details.frow > summary::before { content: "▸"; color: var(--muted); }
+details.frow[open] > summary::before { content: "▾"; }
+details.frow > summary:hover { background: var(--soft); }
+details.frow.folded { display: none; }
+.fname { font: 500 12.5px var(--mono); overflow-wrap: anywhere; }
+.frow-body { padding: 4px 0 12px 3.2em; display: grid; gap: 8px; }
+.scope-line { margin: 0; font-size: 13px; color: var(--muted); }
+.rvm { font: 600 13px/1 var(--sans); color: var(--muted); text-align: center; }
+.rvm.rv-ok, .rvm.rv-over { color: var(--link); }
+.rvm.rv-stale { color: var(--dif); }
+.rv-key { margin: 0 0 8px; font-size: 12px; color: var(--muted); }
+.rv-key .rvm { display: inline-block; width: 1.1em; }
 .cell { font-size: 12.5px; }
 .cell.ok { color: var(--ok); } .cell.dif { color: var(--dif); font-weight: 600; } .cell.nd { color: var(--nd); }
 .cell.nd-silent { color: var(--nd); font-style: italic; } .cell.nv { color: var(--nv); } .cell.none { color: var(--rule); }
@@ -182,6 +197,7 @@ li.finding { border: 1px solid var(--rule); border-radius: 6px; padding: 10px 12
 li.finding.dif { background: color-mix(in srgb, var(--dif-bg) 45%, var(--panel)); }
 li.finding.nd { background: color-mix(in srgb, var(--nd-bg) 40%, var(--panel)); }
 li.finding.folded { display: none; }
+.rv.resp { border-left-color: var(--ink); }
 .f-head { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
 .f-sum { margin: 0; font-size: 14px; max-width: 80ch; }
 .basis { margin: 0; font-size: 12.5px; color: var(--muted); }
@@ -285,7 +301,7 @@ footer p { margin: 0; }
         <span id="shown" aria-live="polite"></span>
       </div>
     </div>
-    <main class="view on" id="claims"><h2 class="view-h">Claims</h2><h3 class="sec-h" data-sec="1">Results</h3>
+    <main class="view on" id="claims"><h2 class="view-h">Claims</h2><p class="rv-key">Review: <span class="rvm rv-none" aria-hidden="true">○</span> not reviewed · <span class="rvm rv-part" aria-hidden="true">◐</span> partly reviewed · <span class="rvm rv-ok" aria-hidden="true">✓</span> confirmed by a reviewer · <span class="rvm rv-over" aria-hidden="true">✎</span> status changed by a reviewer · <span class="rvm rv-stale" aria-hidden="true">!</span> needs re-review</p><h3 class="sec-h" data-sec="1">Results</h3>
 <details class="card st-dif" id="card-R1.2.a" open data-type="new_result"
   data-section="1" data-order="300000"
   data-claim-id="R1.2.a" data-claim-type="new_result">
@@ -298,9 +314,9 @@ footer p { margin: 0; }
   <div class="card-body">
     <p class="where-line">Results › Learning ¶2 · p. 2 · <button type="button" class="to-text" data-cid="R1.2.a">Show in text</button></p>
     
-    <div class="tbl-wrap"><table class="facets"><thead><tr><th>Facet</th><th>Methods</th><th>Results</th><th>Code</th><th>Data</th></tr></thead><tbody><tr><th scope="row">quantity</th><td><span class="cell none">·</span></td><td><span class="cell dif">differs</span></td><td><span class="cell none">·</span></td><td><span class="cell dif">differs</span></td></tr><tr><th scope="row">population</th><td><span class="cell none">·</span></td><td><span class="cell ok">consistent</span></td><td><span class="cell none">·</span></td><td><span class="cell ok">consistent</span></td></tr></tbody></table></div>
     
-    <ol class="findings"><li class="finding dif" data-finding-id="R1.2.a/quantity" data-status="differs" data-key="10"><div class="f-head"><span class="chip dif">Differs</span><span class="facet">quantity</span><span class=effect>bears on the sample or analysis</span></div><p class="f-sum">The Results state 3,600 trials; the data contain 3,540, which is 60 fewer than 12 mice × 10 sessions × 30 trials.</p><p class="off">Do not agree: <b>trials 3600 vs 3540</b></p><p class="basis">Compared by exact match</p><details class="ev-box"><summary>Evidence (2)</summary><ul class="evs"><li class="ev"><div class="ev-head"><span class="src src-results">Results / legend</span><span class="where">Results › Learning ¶2 · p. 2 · quoted</span></div><p class="stmt">Twelve mice completed 3,600 trials over 10 sessions.</p><blockquote class="msq">Twelve mice completed 3,600 trials over 10 sessions</blockquote></li><li class="ev"><div class="ev-head"><span class="src src-data">Data</span><span class="where">trials.json · recomputed by the audit</span></div><p class="stmt">The data contain 3,540 trials.</p><dl class="dq"><dt>Value</dt><dd>3,540 trials</dd><dt>How obtained</dt><dd>count of all trials, none excluded</dd><dt>Derivation</dt><dd>derivations/values_trials.py</dd></dl></li></ul></details></li><li class="finding ok" data-finding-id="R1.2.a/population" data-status="consistent" data-key="143"><div class="f-head"><span class="chip ok">Consistent</span><span class="facet">population</span></div><p class="f-sum">The Results state 12 mice and 10 sessions; the data contain 12 mice and 10 sessions.</p><p class="basis">Compared by exact match</p><details class="ev-box"><summary>Evidence (2)</summary><ul class="evs"><li class="ev"><div class="ev-head"><span class="src src-results">Results / legend</span><span class="where">Results › Learning ¶2 · p. 2 · quoted</span></div><p class="stmt">Twelve mice completed 3,600 trials over 10 sessions.</p><blockquote class="msq">Twelve mice completed 3,600 trials over 10 sessions</blockquote></li><li class="ev"><div class="ev-head"><span class="src src-data">Data</span><span class="where">trials.json · recomputed by the audit</span></div><p class="stmt">The data contain 12 mice and 10 sessions.</p><dl class="dq"><dt>Value</dt><dd>12 mice; 10 sessions</dd><dt>How obtained</dt><dd>count of distinct mouse and session IDs</dd><dt>Derivation</dt><dd>derivations/values_trials.py</dd></dl></li></ul></details></li></ol>
+    <div class="frows"><div class="frows-h"><span></span><span>Facet</span><span>Methods</span><span>Results</span><span>Code</span><span>Data</span></div><details class="frow st-dif"><summary><span class="rvm rv-none" title="Not reviewed" role="img" aria-label="Not reviewed">○</span><span class="fname">quantity</span><span class="cell none">·</span><span class="cell dif">differs</span><span class="cell none">·</span><span class="cell dif">differs</span></summary><div class="frow-body"><ol class="findings"><li class="finding dif" data-finding-id="R1.2.a/quantity" data-status="differs" data-key="10" data-review="none"><div class="f-head"><span class="chip dif">Differs</span><span class=effect>bears on the sample or analysis</span></div><p class="f-sum">The Results state 3,600 trials; the data contain 3,540, which is 60 fewer than 12 mice × 10 sessions × 30 trials.</p><p class="off">Do not agree: <b>trials 3600 vs 3540</b></p><p class="basis">Compared by exact match</p><details class="ev-box"><summary>Evidence (2)</summary><ul class="evs"><li class="ev"><div class="ev-head"><span class="src src-results">Results / legend</span><span class="where">Results › Learning ¶2 · p. 2 · quoted</span></div><p class="stmt">Twelve mice completed 3,600 trials over 10 sessions.</p><blockquote class="msq">Twelve mice completed 3,600 trials over 10 sessions</blockquote></li><li class="ev"><div class="ev-head"><span class="src src-data">Data</span><span class="where">trials.json · recomputed by the audit</span></div><p class="stmt">The data contain 3,540 trials.</p><dl class="dq"><dt>Value</dt><dd>3,540 trials</dd><dt>How obtained</dt><dd>count of all trials, none excluded</dd><dt>Derivation</dt><dd>derivations/values_trials.py</dd></dl></li></ul></details></li></ol></div></details><details class="frow st-ok"><summary><span class="rvm rv-none" title="Not reviewed" role="img" aria-label="Not reviewed">○</span><span class="fname">population</span><span class="cell none">·</span><span class="cell ok">consistent</span><span class="cell none">·</span><span class="cell ok">consistent</span></summary><div class="frow-body"><ol class="findings"><li class="finding ok" data-finding-id="R1.2.a/population" data-status="consistent" data-key="143" data-review="none"><div class="f-head"><span class="chip ok">Consistent</span></div><p class="f-sum">The Results state 12 mice and 10 sessions; the data contain 12 mice and 10 sessions.</p><p class="basis">Compared by exact match</p><details class="ev-box"><summary>Evidence (2)</summary><ul class="evs"><li class="ev"><div class="ev-head"><span class="src src-results">Results / legend</span><span class="where">Results › Learning ¶2 · p. 2 · quoted</span></div><p class="stmt">Twelve mice completed 3,600 trials over 10 sessions.</p><blockquote class="msq">Twelve mice completed 3,600 trials over 10 sessions</blockquote></li><li class="ev"><div class="ev-head"><span class="src src-data">Data</span><span class="where">trials.json · recomputed by the audit</span></div><p class="stmt">The data contain 12 mice and 10 sessions.</p><dl class="dq"><dt>Value</dt><dd>12 mice; 10 sessions</dd><dt>How obtained</dt><dd>count of distinct mouse and session IDs</dd><dt>Derivation</dt><dd>derivations/values_trials.py</dd></dl></li></ul></details></li></ol></div></details></div>
+    
   </div>
 </details>
 <details class="card st-dif" id="card-R1.2.b" open data-type="new_result"
@@ -315,10 +331,10 @@ footer p { margin: 0; }
   <div class="card-body">
     <p class="where-line">Results › Learning ¶2 · p. 2 · <button type="button" class="to-text" data-cid="R1.2.b">Show in text</button></p>
     
-    <div class="tbl-wrap"><table class="facets"><thead><tr><th>Facet</th><th>Methods</th><th>Results</th><th>Code</th><th>Data</th></tr></thead><tbody><tr><th scope="row">analysis</th><td><span class="cell dif">differs</span></td><td><span class="cell none">·</span></td><td><span class="cell dif">differs</span></td><td><span class="cell none">·</span></td></tr><tr><th scope="row">quantity</th><td><span class="cell none">·</span></td><td><span class="cell ok">consistent</span></td><td><span class="cell none">·</span></td><td><span class="cell ok">consistent</span></td></tr></tbody></table></div>
     
-    <ol class="findings"><li class="finding dif" data-finding-id="R1.2.b/analysis" data-status="differs" data-key="40"><div class="f-head"><span class="chip dif">Differs</span><span class="facet">analysis</span><span class=effect>no effect on reported values</span></div><p class="f-sum">The Methods exclude trials with response times longer than 2 s; the code excludes those longer than 2.5 s. With the code&#x27;s cutoff, accuracy is 60.2% and 87.3%, which also round to the stated 60% and 87%.</p><p class="off">Do not agree: <b>response-time cutoff 2 s vs 2.5</b></p><p class="basis">Compared by exact match</p><details class="ev-box"><summary>Evidence (2)</summary><ul class="evs"><li class="ev"><div class="ev-head"><span class="src src-methods">Methods</span><span class="where">Methods › Subjects and task ¶2 · p. 1 · quoted</span></div><p class="stmt">Trials with response times longer than 2 s are excluded.</p><blockquote class="msq">Trials with response times longer than 2 s were excluded from analysis.</blockquote></li><li class="ev"><div class="ev-head"><span class="src src-code">Code</span><span class="where">analysis.py:8–9 · code read, not run</span></div><p class="stmt">The code keeps trials with response times up to 2.5 s.</p><pre class="code"><code># Exclude slow responses
-trials = [t for t in trials if t[&quot;rt&quot;] &lt;= 2.5]</code></pre></li></ul></details></li><li class="finding ok" data-finding-id="R1.2.b/quantity" data-status="consistent" data-key="143"><div class="f-head"><span class="chip ok">Consistent</span><span class="facet">quantity</span></div><p class="f-sum">The Results state 60% and 87% correct in sessions 1 and 10; recomputed from the data as the Methods describe, they are 60.1% and 87.3%.</p><p class="basis">Compared by reported precision · tolerance: to the 0 decimals shown</p><details class="ev-box"><summary>Evidence (2)</summary><ul class="evs"><li class="ev"><div class="ev-head"><span class="src src-results">Results / legend</span><span class="where">Results › Learning ¶2 · p. 2 · quoted</span></div><p class="stmt">Accuracy was 60% in session 1 and 87% in session 10.</p><blockquote class="msq">Accuracy rose from 60% in session 1 to 87% in session 10</blockquote></li><li class="ev"><div class="ev-head"><span class="src src-data">Data</span><span class="where">trials.json · recomputed by the audit</span></div><p class="stmt">Recomputed accuracy is 60.1% in session 1 and 87.3% in session 10.</p><dl class="dq"><dt>Value</dt><dd>session 1: 60.1%; session 10: 87.3%</dd><dt>How obtained</dt><dd>percentage correct per session, excluding response times &gt; 2 s</dd><dt>Derivation</dt><dd>derivations/values_trials.py</dd></dl></li></ul></details></li></ol>
+    <div class="frows"><div class="frows-h"><span></span><span>Facet</span><span>Methods</span><span>Results</span><span>Code</span><span>Data</span></div><details class="frow st-dif"><summary><span class="rvm rv-none" title="Not reviewed" role="img" aria-label="Not reviewed">○</span><span class="fname">analysis</span><span class="cell dif">differs</span><span class="cell none">·</span><span class="cell dif">differs</span><span class="cell none">·</span></summary><div class="frow-body"><ol class="findings"><li class="finding dif" data-finding-id="R1.2.b/analysis" data-status="differs" data-key="40" data-review="none"><div class="f-head"><span class="chip dif">Differs</span><span class=effect>no effect on reported values</span></div><p class="f-sum">The Methods exclude trials with response times longer than 2 s; the code excludes those longer than 2.5 s. With the code&#x27;s cutoff, accuracy is 60.2% and 87.3%, which also round to the stated 60% and 87%.</p><p class="off">Do not agree: <b>response-time cutoff 2 s vs 2.5</b></p><p class="basis">Compared by exact match</p><details class="ev-box"><summary>Evidence (2)</summary><ul class="evs"><li class="ev"><div class="ev-head"><span class="src src-methods">Methods</span><span class="where">Methods › Subjects and task ¶2 · p. 1 · quoted</span></div><p class="stmt">Trials with response times longer than 2 s are excluded.</p><blockquote class="msq">Trials with response times longer than 2 s were excluded from analysis.</blockquote></li><li class="ev"><div class="ev-head"><span class="src src-code">Code</span><span class="where">analysis.py:8–9 · code read, not run</span></div><p class="stmt">The code keeps trials with response times up to 2.5 s.</p><pre class="code"><code># Exclude slow responses
+trials = [t for t in trials if t[&quot;rt&quot;] &lt;= 2.5]</code></pre></li></ul></details></li></ol></div></details><details class="frow st-ok"><summary><span class="rvm rv-none" title="Not reviewed" role="img" aria-label="Not reviewed">○</span><span class="fname">quantity</span><span class="cell none">·</span><span class="cell ok">consistent</span><span class="cell none">·</span><span class="cell ok">consistent</span></summary><div class="frow-body"><ol class="findings"><li class="finding ok" data-finding-id="R1.2.b/quantity" data-status="consistent" data-key="143" data-review="none"><div class="f-head"><span class="chip ok">Consistent</span></div><p class="f-sum">The Results state 60% and 87% correct in sessions 1 and 10; recomputed from the data as the Methods describe, they are 60.1% and 87.3%.</p><p class="basis">Compared by reported precision · tolerance: to the 0 decimals shown</p><details class="ev-box"><summary>Evidence (2)</summary><ul class="evs"><li class="ev"><div class="ev-head"><span class="src src-results">Results / legend</span><span class="where">Results › Learning ¶2 · p. 2 · quoted</span></div><p class="stmt">Accuracy was 60% in session 1 and 87% in session 10.</p><blockquote class="msq">Accuracy rose from 60% in session 1 to 87% in session 10</blockquote></li><li class="ev"><div class="ev-head"><span class="src src-data">Data</span><span class="where">trials.json · recomputed by the audit</span></div><p class="stmt">Recomputed accuracy is 60.1% in session 1 and 87.3% in session 10.</p><dl class="dq"><dt>Value</dt><dd>session 1: 60.1%; session 10: 87.3%</dd><dt>How obtained</dt><dd>percentage correct per session, excluding response times &gt; 2 s</dd><dt>Derivation</dt><dd>derivations/values_trials.py</dd></dl></li></ul></details></li></ol></div></details></div>
+    
   </div>
 </details><p class="fempty" id="fempty" hidden>No claims match these choices.</p></main>
     <main class="view" id="issues"><h2 class="view-h">Issues</h2><details class="issues" id="gaps" open>
@@ -451,7 +467,7 @@ trials = [t for t in trials if t[&quot;rt&quot;] &lt;= 2.5]</code></pre></li></u
   byId('order').addEventListener('change', () => apply());
 
   for (const card of cards) {  // a line to unfold the findings a filter hides
-    const ol = card.querySelector('ol.findings');
+    const ol = card.querySelector('.frows');
     if (!ol) continue;
     const t = document.createElement('button');
     t.type = 'button'; t.className = 'folded-toggle'; t.hidden = true;
@@ -473,6 +489,9 @@ trials = [t for t in trials if t[&quot;rt&quot;] &lt;= 2.5]</code></pre></li></u
       const rest = ok ? fs.filter(f => !match.includes(f)) : [];
       const unfold = !!card.dataset.unfold;
       fs.forEach(f => f.classList.toggle('folded', rest.includes(f) && !unfold));
+      // a row whose findings are all folded is folded too
+      card.querySelectorAll('details.frow').forEach(r => r.classList.toggle('folded',
+        [...r.querySelectorAll('li.finding')].every(f => f.classList.contains('folded'))));
       const t = card.querySelector('button.folded-toggle');
       if (t) {
         t.hidden = rest.length === 0;

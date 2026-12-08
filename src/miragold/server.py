@@ -10,7 +10,11 @@ materials) and adds a small script with the review operations of decision
   Remove. Edit trace lists the finding's evidence from the elements marked
   ``.ev`` inside it (with ``.stmt`` and ``.where``), in the record's order.
 - ``data-claim-id`` (and optionally ``data-claim-type``) on each claim:
-  Confirm, Edit, Split, Merge, Remove, Add finding.
+  Response, Confirm, Edit, Split, Merge, Remove, Add finding. Under the
+  claim's table of findings (``.frows``, each row's name in ``.fname``),
+  Review findings gives one Confirm or Override, with one reason, to each
+  finding ticked (decision 0022); a finding's ``data-review`` says whether
+  it has been reviewed, and ``data-status`` its outcome.
 - ``data-cross-id`` on each cross-claim finding in the list of them
   (``#cross``): Confirm, Override.
 - ``data-section`` and ``data-paragraph`` on the element holding each
@@ -21,8 +25,10 @@ materials) and adds a small script with the review operations of decision
 
 :mod:`miragold.report` writes the page with all of these.
 
-Each button opens a form in place; saving appends an entry to the review
-log (``review/log.json``), writes the report again, and reloads the page.
+Each button builds its form when first clicked (built for every item at
+once, the forms of a long paper keep the page from responding for most
+of a minute) and opens it in place; saving appends an entry to the review log
+(``review/log.json``), writes the report again, and reloads the page.
 Requests are checked against the reviewed record and refused, with the
 reason shown, if they would not apply.
 """
@@ -160,11 +166,11 @@ SCRIPT = """
   }
 
   // A form with a reason and reviewer; collect(form) gives the operation's own fields.
-  function makeForm(fields, reason, collect, base, onClose) {
+  function makeForm(fields, reason, collect, base, onClose, reasonLabel = "Reason") {
     const form = document.createElement("form");
     form.className = "rv-form"; form.hidden = true;
     form.innerHTML = `${fields}
-      <label>Reason <textarea name="reason" required>${esc(reason)}</textarea></label>
+      <label>${esc(reasonLabel)} <textarea name="reason" required>${esc(reason)}</textarea></label>
       <label>Reviewer <input name="reviewer" required></label>
       <div><button class="rv-btn" type="submit">Save</button>
         <button class="rv-btn" type="button" data-cancel>Cancel</button></div>
@@ -183,14 +189,16 @@ SCRIPT = """
 
   // A button in the item's bar that opens its form in place of the bar. The form is built on the
   // first click: built for every item up front, the forms of a long paper freeze the page.
-  function action(bar, host, label, op, kind, target, {fields = "", reason = "", collect = () => ({}), open} = {}) {
+  function action(bar, host, label, op, kind, target,
+                  {fields = "", reason = "", collect = () => ({}), open, reasonLabel} = {}) {
     const btn = document.createElement("button");
     btn.type = "button"; btn.className = "rv-btn"; btn.textContent = label;
     let form = null;
     btn.addEventListener("click", () => {
       if (!form) {
         form = makeForm(typeof fields === "function" ? fields() : fields, reason, collect,
-          () => ({operation: op, target_kind: kind, target}), () => { bar.hidden = false; btn.focus(); });
+          () => ({operation: op, target_kind: kind, target}), () => { bar.hidden = false; btn.focus(); },
+          reasonLabel);
         host.append(form);
       }
       bar.hidden = true; form.hidden = false;
@@ -290,8 +298,37 @@ SCRIPT = """
       collect: (f) => ({status: f.status.value})});
   }
 
+  // Several findings of a claim at once: one decision and one reason, saved for each finding ticked
+  const REVIEWED = {none: "", part: "", ok: " (confirmed)", over: " (status changed)", stale: " (needs re-review)"};
+  for (const el of document.querySelectorAll("[data-claim-id]")) {
+    const rows = el.querySelector(".frows");
+    if (!rows || !rows.querySelector("[data-finding-id]")) continue;
+    const box = document.createElement("div"), b = bar(box);
+    rows.after(box);
+    action(b, box, "Review findings…", "confirm", "finding", el.dataset.claimId, {
+      fields: () => {
+        const picks = [...rows.querySelectorAll("[data-finding-id]")].map((f) => {
+          const name = f.closest("details.frow").querySelector(".fname").textContent;
+          const st = f.querySelector(".chip").textContent, done = f.dataset.review || "none";
+          const tick = done === "none" && f.dataset.status !== "consistent" ? " checked" : "";
+          return `<label class="rv-keep"><input type="checkbox" name="pick" value="${esc(f.dataset.findingId)}"${tick}>
+            ${esc(name)} · ${esc(st)}${REVIEWED[done] || ""}</label>`;
+        }).join("");
+        return `<div><b>Findings</b>${picks}</div>
+          <label>Decision <select name="verdict">${options([["confirm", "The findings are right (Confirm)"],
+            ...STATUSES.map(([v, l]) => [v, `Give each the status: ${l}`])], "confirm")}</select></label>`;
+      },
+      collect: (f) => {
+        const targets = [...f.querySelectorAll("[name=pick]:checked")].map((x) => x.value);
+        if (!targets.length) throw new Error("Tick at least one finding.");
+        const v = f.verdict.value;
+        return v === "confirm" ? {operation: "confirm", targets} : {operation: "override", status: v, targets};
+      }});
+  }
+
   for (const el of document.querySelectorAll("[data-claim-id]")) {
     const id = el.dataset.claimId, type = el.dataset.claimType || TYPES[0], b = bar(el);
+    action(b, el, "Response…", "respond", "claim", id, {reasonLabel: "Response (for example, what was changed in a later version)"});
     action(b, el, "Confirm…", "confirm", "claim", id, {reason: "Boundaries and type are right."});
     action(b, el, "Edit…", "edit", "claim", id, {
       fields: `<label>Type <select name="type"><option value="">(unchanged)</option>${typeOptions()}</select></label>
@@ -634,6 +671,51 @@ def save_entry(
     """
     draft = AuditRecord.model_validate_json(record_path.read_text(encoding="utf-8"))
     applied = review.apply(draft, review.load(log_path))
+    entry = _checked(applied, payload, paragraphs, materials, cross)
+    review.add(log_path, entry)
+    return entry
+
+
+def save_entries(
+    record_path: Path,
+    log_path: Path,
+    payload: dict,
+    paragraphs: dict[tuple[str, int], Paragraph] | None = None,
+    materials: Path | None = None,
+    cross: Callable[[AuditRecord], tuple[CrossFinding, ...] | None] = lambda r: (),
+) -> tuple[review.Entry, ...]:
+    """One Confirm or Override, with one reason, for each finding in the
+    request's ``targets``: saved together only if each one can be."""
+    targets = payload.get("targets")
+    if (
+        not isinstance(targets, list)
+        or not targets
+        or not all(isinstance(t, str) for t in targets)
+    ):
+        raise ReviewError("Tick at least one finding.")
+    if payload.get("target_kind") != "finding" or payload.get("operation") not in (
+        "confirm",
+        "override",
+    ):
+        raise ReviewError("Only Confirm and Override can be given to several findings.")
+    draft = AuditRecord.model_validate_json(record_path.read_text(encoding="utf-8"))
+    applied = review.apply(draft, review.load(log_path))
+    entries = tuple(
+        _checked(applied, {**payload, "target": t}, paragraphs, materials, cross)
+        for t in dict.fromkeys(targets)
+    )
+    review.add(log_path, *entries)
+    return entries
+
+
+def _checked(
+    applied: review.Applied,
+    payload: dict,
+    paragraphs: dict[tuple[str, int], Paragraph] | None,
+    materials: Path | None,
+    cross: Callable[[AuditRecord], tuple[CrossFinding, ...] | None],
+) -> review.Entry:
+    """The entry a request asks for, checked against the reviewed record."""
     current = applied.record
     reviewer, reason = _text(payload, "reviewer"), _text(payload, "reason")
     if not reviewer or not reason:
@@ -719,7 +801,6 @@ def save_entry(
         raise ReviewError(str(e)) from e
     if refused := review.apply(current, (entry,)).refused:
         raise ReviewError(f"Not saved: {refused[0][1]}")
-    review.add(log_path, entry)
     return entry
 
 
@@ -787,7 +868,8 @@ def make_handler(
                 payload = json.loads(self.rfile.read(length))
                 if not isinstance(payload, dict):
                     raise ReviewError("Malformed request.")
-                entry = save_entry(
+                save = save_entries if "targets" in payload else save_entry
+                saved = save(
                     record_path, log_path, payload, paragraphs(), materials, cross
                 )
                 rerender()
@@ -801,7 +883,11 @@ def make_handler(
                     {"error": f"Saved, but writing the report failed: {e}"},
                 )
             else:
-                self._json(HTTPStatus.OK, entry.model_dump(mode="json"))
+                if isinstance(saved, tuple):
+                    out = {"entries": [e.model_dump(mode="json") for e in saved]}
+                else:
+                    out = saved.model_dump(mode="json")
+                self._json(HTTPStatus.OK, out)
 
         def log_message(self, format: str, *args) -> None:
             sys.stderr.write(f"review: {format % args}\n")

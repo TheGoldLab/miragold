@@ -804,9 +804,20 @@ miragold review
 shows the report at http://127.0.0.1:8765/ (on this computer only), with
 review buttons:
 
-- on each claim: Confirm, Edit, Split, Merge, Remove, Add finding;
+- on each claim: Response, Confirm, Edit, Split, Merge, Remove, Add finding;
 - on each finding: Confirm, Override, Edit trace, Remove;
+- under each claim's table of findings: Review findings;
 - on each value in the Cross-claim checks list: Confirm, Override.
+
+A card's table has a row for each facet of the claim, with what each source
+says; click a row to see its findings and their buttons. The mark at the
+left of each row says whether it has been reviewed (the key is above the
+cards). *Review findings* gives one decision and one reason to several
+findings at once: tick the findings (those that differ or are not
+described, and not yet reviewed, are ticked for you), choose Confirm or a
+status, and write the reason once. *Response* is a note on the whole
+claim, such as what was changed in a later version of the paper; it is
+shown at the top of the card and does not count as reviewing the claim.
 
 Selecting text in a paragraph gives the quote for an Edit or a Split's
 parts, and offers *Add claim from selection*. *Edit trace* keeps or drops

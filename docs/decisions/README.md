@@ -32,6 +32,7 @@ explain how it got there.
 | [0019](0019-report-layout.md) | Report layout: the paper beside one pane of tabs |
 | [0020](0020-ai-use-kept-small.md) | AI use kept small: instructions sent once, read only what is needed |
 | [0021](0021-pickles-approved-once.md) | Pickles: each file approved once, and what it holds listed |
+| [0022](0022-card-rows-and-responses.md) | Claim cards: a row per facet, review marks, and responses |
 
 2026-11-04: The tool was renamed from rigoraudit to miragold. The name
 was replaced in the records above, and nothing else in them was changed.

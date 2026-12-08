@@ -7,7 +7,7 @@ argument a paper makes, as a graph of nodes. It has no node that says
 whether a result was checked. :func:`write` exports one **Verification
 record** per checked claim to :data:`EXPORT`, in JSON-LD: the claim's
 quote, its findings with the evidence each cites, who drafted them, and
-any reviewer's override. When the audit has a claim graph
+any reviewer's confirmation, override, or response. When the audit has a claim graph
 (:mod:`miragold.graph`), each claim also names the graph's nodes it is
 linked to, and how. It writes the content of the reviewed record in other
 terms and adds nothing to it.
@@ -99,11 +99,13 @@ def _evidence(o: Observation) -> dict[str, Any]:
     return out
 
 
-def _override(r: review.Review | None) -> dict[str, Any] | None:
+def _review(r: review.Review | None) -> dict[str, Any] | None:
+    """The review in force on an item: what was done, by whom, when, and why."""
     if r is None:
         return None
-    e = r.override
+    e = r.entry
     out: dict[str, Any] = {
+        "action": str(e.operation),
         "reviewer": {"@type": "Person", "name": e.reviewer},
         "date": e.date.isoformat(),
         "reason": e.reason,
@@ -136,8 +138,8 @@ def _finding(
         out["notDescribedIn"] = [str(s) for s in f.not_described_in]
     out["evidence"] = [_evidence(o) for o in f.observations]
     out["draftedBy"] = _agent(record.drafter_of(f))
-    if (o := _override(r)) is not None:
-        out["override"] = o
+    if (o := _review(r)) is not None:
+        out["review"] = o
     return out
 
 
@@ -149,8 +151,8 @@ def _cross(x: CrossFinding, audit_id: str, r: review.Review | None) -> dict[str,
         "reason": x.reason,
         "claims": [claim_urn(audit_id, c) for c in x.claim_ids],
     }
-    if (o := _override(r)) is not None:
-        out["override"] = o
+    if (o := _review(r)) is not None:
+        out["review"] = o
     return out
 
 
@@ -160,6 +162,7 @@ def _verification(
     audit_id: str,
     findings: list[Finding],
     reviews: dict[str, review.Review],
+    response: review.Review | None,
     cross: list[dict[str, Any]],
     nodes: list[tuple[graph.Graph, graph.Node, graph.Kind]],
 ) -> dict[str, Any]:
@@ -194,6 +197,8 @@ def _verification(
             _finding(f, record, audit_id, reviews.get(f.id)) for f in findings
         ],
     }
+    if (o := _review(response)) is not None:
+        out["response"] = o
     if cross:
         out["crossChecks"] = cross
     return out
@@ -203,8 +208,9 @@ def export(workspace: Path) -> dict[str, Any]:
     """The workspace's Verification records, as a JSON-LD document.
 
     One record for each claim with findings, from the reviewed record (the
-    draft with the review log applied). A reviewer's override is given
-    beside the computed status, as the report gives it.
+    draft with the review log applied). A reviewer's confirmation or
+    override is given beside the computed status, as the report gives it,
+    and a claim's latest response beside the claim.
     """
     manifest = settings.load(workspace)
     if manifest.audit_id is None:
@@ -222,6 +228,7 @@ def export(workspace: Path) -> dict[str, Any]:
     entries = review.load(workspace / review.LOG)
     record = review.apply(draft, entries).record
     reviews, _ = review.current(record, entries)
+    responses, _ = review.responses(record, entries)
     found = crosscheck.current(workspace, record) or ()
     linked = graph.by_claim(graph.links(workspace, record))
     cross_reviews, _ = review.current_cross(found, entries)
@@ -264,6 +271,7 @@ def export(workspace: Path) -> dict[str, Any]:
                 audit_id,
                 by_claim[c.id],
                 reviews,
+                responses.get(c.id),
                 cross.get(c.id, []),
                 linked.get(c.id, []),
             )

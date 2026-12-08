@@ -7,11 +7,14 @@ applied, decision 0010) into one HTML page, ``miragold report``, in
 three columns (decision 0019): the manuscript's major sections, named and
 ordered as in the PDF's outline (:mod:`miragold.sections`); the whole
 paper, every claim marked and the text outside the audited sections
-greyed; and a pane of tabs. Its Claims tab holds a card for each claim,
+greyed; and a pane of tabs. Its Claims tab holds a card for each claim:
+its latest response, then a table with a row per facet (decision 0022)
 setting what Results, Methods, the code, and the data say side by side,
-with the exact text, line, or value behind each statement, and any
-reviewer override beside the computed status; buttons pick findings by
-outcome and a menu picks claims by type. Issues, Claim graph, and About
+with a mark for how far review has covered it. Each row opens to its
+findings, with the exact text, line, or value behind each statement, and
+any reviewer's confirmation or override beside the computed status; a
+reason given to several findings at once is shown once, under the table.
+Buttons pick findings by outcome and a menu picks claims by type. Issues, Claim graph, and About
 hold the rest.
 
 It reads, from the workspace:
@@ -186,6 +189,22 @@ BASIS_LABEL = {
     "design_vs_realization": "stated design vs recorded trials",
     "direction": "direction",
 }
+REVIEW_MARK = {
+    "none": ("○", "not reviewed"),
+    "part": ("◐", "partly reviewed"),
+    "ok": ("✓", "confirmed by a reviewer"),
+    "over": ("✎", "status changed by a reviewer"),
+    "stale": ("!", "needs re-review: changed since it was reviewed"),
+}
+"""The mark on each row of a card's findings, and what it means."""
+REVIEW_KEY = (
+    '<p class="rv-key">Review: '
+    + " · ".join(
+        f'<span class="rvm rv-{k}" aria-hidden="true">{sym}</span> {label.split(":")[0]}'
+        for k, (sym, label) in REVIEW_MARK.items()
+    )
+    + "</p>"
+)
 KEY = (
     '<div class="key">'
     '<span><span class="sw" style="border-color:var(--ok)"></span>consistent</span>'
@@ -213,6 +232,7 @@ class _Page:
         self.gaps = gaps
         self.text = text
         self.reviews, self.orphans = review.current(self.rec, entries)
+        self.responses, self.response_orphans = review.responses(self.rec, entries)
         self.cross_reviews: dict[str, review.Review] = {}
         self.sections = sections
         self.claims = {c.id: c for c in self.rec.claims}
@@ -354,13 +374,13 @@ class _Page:
     # --- Cards --------------------------------------------------------------
 
     def reviewer_line(self, f: Finding | CrossFinding) -> str:
-        """The reviewer's override, beside (never instead of) the computed
-        status; for a cross-claim finding, a confirmation too."""
+        """The reviewer's confirmation or override, beside (never instead of)
+        the computed status."""
         cross = isinstance(f, CrossFinding)
         r = (self.cross_reviews if cross else self.reviews).get(f.id)
         if r is None:
             return ""
-        o = r.override
+        o = r.entry
         who = f'<span class="who">({escape(o.reviewer)}, {o.date.isoformat()})</span>'
         if o.operation is review.Operation.CONFIRM:
             if r.stale:
@@ -378,6 +398,118 @@ class _Page:
                 f"{escape(o.reason)}</p>"
             )
         return f'<p class="rv">Reviewer: {chip(o.status)} {escape(o.reason)} {who}</p>'
+
+    def review_state(self, f: Finding) -> str:
+        """A finding's key in :data:`REVIEW_MARK`."""
+        r = self.reviews.get(f.id)
+        if r is None:
+            return "none"
+        if r.stale:
+            return "stale"
+        return "ok" if r.entry.operation is review.Operation.CONFIRM else "over"
+
+    def response_line(self, cid: str) -> str:
+        """The claim's latest response, such as what the authors changed."""
+        r = self.responses.get(cid)
+        if r is None:
+            return ""
+        e = r.entry
+        who = f'<span class="who">({escape(e.reviewer)}, {e.date.isoformat()})</span>'
+        if r.stale:
+            return (
+                '<p class="rv resp stale">Response written before the claim last '
+                f"changed; it needs re-review: {escape(e.reason)} {who}</p>"
+            )
+        return f'<p class="rv resp"><b>Response:</b> {escape(e.reason)} {who}</p>'
+
+    def finding_rows(self, fs: list[Finding]) -> str:
+        """The claim's findings as one table, a row per facet.
+
+        Each row gives what each source says, at a glance, with a mark for
+        how far review has covered it, and opens to its findings and their
+        evidence. A reason a reviewer gave several findings at once is shown
+        once, under the table, naming the rows it covers.
+        """
+        if not fs:
+            return ""
+        keys = list(dict.fromkeys(row_key(f) for f in fs))
+        label = row_labels(fs)
+        # Reviews shared by several findings, keyed by what the reviewer did
+        groups: dict[tuple, list[Finding]] = {}
+        for f in fs:
+            r = self.reviews.get(f.id)
+            if r and not r.stale:
+                e = r.entry
+                groups.setdefault(
+                    (e.operation, e.status, e.reason, e.reviewer, e.date), []
+                ).append(f)
+        shared = {f.id for g in groups.values() if len(g) > 1 for f in g}
+        head = "".join(
+            f"<span>{SOURCE_LABEL[s].split(' /')[0]}</span>" for s in TABLE_SOURCES
+        )
+        rows = []
+        for key in keys:
+            mine = [f for f in fs if row_key(f) == key]
+            name, scope = label[key]
+            mark = row_review([self.review_state(f) for f in mine])
+            sym, what = REVIEW_MARK[mark]
+            tip = f' title="{escape(scope)}"' if scope else ""
+            state = STATUS_CLASS[min((f.status for f in mine), key=RANK.get)]
+            items = "".join(self.finding_item(f, f.id not in shared) for f in mine)
+            scope_line = (
+                f'<p class="scope-line">{escape(name)}: {escape(scope)}</p>'
+                if scope
+                else ""
+            )
+            rows.append(
+                f'<details class="frow st-{state}"><summary>'
+                f'<span class="rvm rv-{mark}" title="{what.capitalize()}" role="img" '
+                f'aria-label="{what.capitalize()}">{sym}</span>'
+                f'<span class="fname"{tip}>{escape(name)}</span>{cells(mine)}</summary>'
+                f'<div class="frow-body">{scope_line}<ol class="findings">{items}</ol>'
+                "</div></details>"
+            )
+        notes = []
+        for (op, st, reason, reviewer, date), g in groups.items():
+            if len(g) < 2:
+                continue
+            names = ", ".join(dict.fromkeys(label[row_key(f)][0] for f in g))
+            done = "confirmed" if op is review.Operation.CONFIRM else chip(st)
+            notes.append(
+                f'<p class="rv">Reviewer on {escape(names)}: {done}. {escape(reason)} '
+                f'<span class="who">({escape(reviewer)}, {date.isoformat()})</span></p>'
+            )
+        return (
+            f'<div class="frows"><div class="frows-h"><span></span><span>Facet</span>'
+            f"{head}</div>{''.join(rows)}</div>{''.join(notes)}"
+        )
+
+    def finding_item(self, f: Finding, own_review: bool) -> str:
+        """One finding: its status and possible effect, summary, the values
+        that disagree, how it was compared, and its evidence. Its reviewer's
+        line is left out when the reason is shown once for several findings."""
+        effect = (
+            EFFECT_LABEL[f.effect.value] if f.status is not Status.CONSISTENT else ""
+        )
+        silent = ""
+        if f.not_described_in:
+            silent = (
+                '<p class="silent">Silent: '
+                + ", ".join(SOURCE_LABEL[s] for s in f.not_described_in)
+                + "</p>"
+            )
+        return (
+            f'<li class="finding {STATUS_CLASS[f.status]}" data-finding-id="{escape(f.id)}" '
+            f'data-status="{f.status.value}" data-key="{effect_key(f)}" '
+            f'data-review="{self.review_state(f)}">'
+            f'<div class="f-head">{chip(f.status)}'
+            f"{f'<span class=effect>{effect}</span>' if effect else ''}</div>"
+            f'<p class="f-sum">{escape(f.summary)}</p>{off_line(f)}{basis_line(f)}{silent}'
+            f"{self.reviewer_line(f) if own_review else ''}"
+            f'<details class="ev-box"><summary>Evidence ({len(f.observations)})</summary>'
+            f'<ul class="evs">{"".join(evidence(o, self) for o in f.observations)}</ul>'
+            "</details></li>"
+        )
 
     def card(self, cid: str) -> str:
         c = self.claims[cid]
@@ -449,34 +581,6 @@ class _Page:
                     f"the materials: {escape(g.missing)}</p>"
                 )
 
-        items = []
-        for f in fs:
-            facet = f.facet.value if f.facet else "whole claim"
-            effect = (
-                EFFECT_LABEL[f.effect.value]
-                if f.status is not Status.CONSISTENT
-                else ""
-            )
-            silent = ""
-            if f.not_described_in:
-                silent = (
-                    '<p class="silent">Silent: '
-                    + ", ".join(SOURCE_LABEL[s] for s in f.not_described_in)
-                    + "</p>"
-                )
-            items.append(
-                f'<li class="finding {STATUS_CLASS[f.status]}" data-finding-id="{escape(f.id)}" '
-                f'data-status="{f.status.value}" data-key="{effect_key(f)}">'
-                f'<div class="f-head">{chip(f.status)}'
-                f'<span class="facet">{facet}{f" · {escape(f.scope)}" if f.scope else ""}</span>'
-                f"{f'<span class=effect>{effect}</span>' if effect else ''}</div>"
-                f'<p class="f-sum">{escape(f.summary)}</p>{off_line(f)}{basis_line(f)}{silent}'
-                f"{self.reviewer_line(f)}"
-                f'<details class="ev-box"><summary>Evidence ({len(f.observations)})</summary>'
-                f'<ul class="evs">{"".join(evidence(o, self) for o in f.observations)}</ul>'
-                "</details></li>"
-            )
-
         cross = [x for x in self.cross or () if cid in x.claim_ids]
         if cross:
             extra += (
@@ -501,10 +605,10 @@ class _Page:
   </summary>
   <div class="card-body">
     <p class="where-line">{escape(loc(a, self.text))} · <button type="button" class="to-text" data-cid="{cid}">Show in text</button></p>
+    {self.response_line(cid)}
     {tests}
-    {facet_table(fs)}
+    {self.finding_rows(fs)}
     {extra}
-    {f'<ol class="findings">{"".join(items)}</ol>' if items else ""}
   </div>
 </details>"""
 
@@ -614,8 +718,9 @@ class _Page:
         return "".join(rail), "".join(text)
 
     def claims_pane(self) -> str:
-        """Every claim's card, in reading order, under its section's name."""
-        out, last = [], None
+        """Every claim's card, in reading order, under its section's name,
+        after the key to the review marks."""
+        out, last = [REVIEW_KEY], None
         for cid in sorted(self.claims, key=self.reading_order):
             m = self.section_of(cid)
             if m != last:
@@ -630,21 +735,34 @@ class _Page:
     # --- Summary and filters ------------------------------------------------
 
     def review_line(self) -> str:
-        """Overrides, counted apart: the filters use the computed statuses."""
-        if not (self.reviews or self.orphans):
+        """Reviews and responses, counted apart: the filters use the computed
+        statuses."""
+        rs = self.reviews.values()
+        if not (
+            self.reviews or self.orphans or self.responses or self.response_orphans
+        ):
             return ""
-        n_applied = sum(r.applies for r in self.reviews.values())
-        n_stale = sum(r.stale for r in self.reviews.values())
-        parts = [f"{plural(n_applied, 'finding')} with a reviewer override"]
-        if n_stale:
-            parts.append(f"{plural(n_stale, 'override')} needing re-review")
-        if self.orphans:
-            parts.append(
-                f"{plural(len(self.orphans), 'override')} of findings no longer in the record"
-            )
+        confirmed = sum(
+            r.applies and r.entry.operation is review.Operation.CONFIRM for r in rs
+        )
+        changed = sum(
+            r.applies and r.entry.operation is review.Operation.OVERRIDE for r in rs
+        )
+        stale = sum(r.stale for r in rs) + sum(r.stale for r in self.responses.values())
+        parts = []
+        if confirmed:
+            parts.append(f"{plural(confirmed, 'finding')} confirmed")
+        if changed:
+            parts.append(f"{plural(changed, 'finding')} given another status")
+        if self.responses:
+            parts.append(f"{plural(len(self.responses), 'claim')} with a response")
+        if stale:
+            parts.append(f"{plural(stale, 'review')} needing re-review")
+        if gone := len(self.orphans) + len(self.response_orphans):
+            parts.append(f"{plural(gone, 'review')} of items no longer in the record")
         return (
-            f'<p class="uncovered">Reviewer overrides: {"; ".join(parts)}. Filters '
-            "use the computed outcome.</p>"
+            f'<p class="uncovered">Review: {"; ".join(parts)}. Filters use the '
+            "computed outcome.</p>"
         )
 
     def filters(self) -> str:
@@ -772,40 +890,54 @@ def row_key(f: Finding) -> str:
     return f"{name} · {f.scope}" if f.scope else name
 
 
-def facet_table(fs: list[Finding]) -> str:
-    """Each facet against each source: what the sources say, at a glance.
-    None for a claim compared whole, whose findings say it already."""
-    facets = list(dict.fromkeys(row_key(f) for f in fs))
-    if not any(f.facet for f in fs):
-        return ""
-    head = "".join(f"<th>{SOURCE_LABEL[s].split(' /')[0]}</th>" for s in TABLE_SOURCES)
-    body = []
-    for name in facets:
-        cells = []
-        for s in TABLE_SOURCES:
-            states = []
-            for f in fs:
-                if row_key(f) != name:
-                    continue
-                if s in {o.source for o in f.observations}:
-                    states.append(f.status)
-                elif s in f.not_described_in:
-                    states.append("silent")
-            if "silent" in states:
-                cells.append('<td><span class="cell nd-silent">silent</span></td>')
-            elif states:
-                st = min(states, key=RANK.get)
-                cells.append(
-                    f'<td><span class="cell {STATUS_CLASS[st]}">'
-                    f"{STATUS_LABEL[st].lower()}</span></td>"
-                )
-            else:
-                cells.append('<td><span class="cell none">·</span></td>')
-        body.append(f'<tr><th scope="row">{escape(name)}</th>{"".join(cells)}</tr>')
-    return (
-        '<div class="tbl-wrap"><table class="facets"><thead><tr><th>Facet</th>'
-        f"{head}</tr></thead><tbody>{''.join(body)}</tbody></table></div>"
-    )
+def row_labels(fs: list[Finding]) -> dict[str, tuple[str, str]]:
+    """Each row's short name and its scope: the facet's name, numbered when
+    the facet has several scopes (quantity 1, quantity 2)."""
+    keys = list(dict.fromkeys(row_key(f) for f in fs))
+    scope = {row_key(f): f.scope or "" for f in fs}
+    facet = {row_key(f): f.facet.value if f.facet else "whole claim" for f in fs}
+    n = Counter(facet.values())
+    seen: Counter[str] = Counter()
+    out = {}
+    for k in keys:
+        seen[facet[k]] += 1
+        name = f"{facet[k]} {seen[facet[k]]}" if n[facet[k]] > 1 else facet[k]
+        out[k] = (name, scope[k])
+    return out
+
+
+def row_review(states: list[str]) -> str:
+    """A row's review mark from its findings' (:data:`REVIEW_MARK` keys)."""
+    if "stale" in states:
+        return "stale"
+    if all(s == "none" for s in states):
+        return "none"
+    if "none" in states:
+        return "part"
+    return "over" if "over" in states else "ok"
+
+
+def cells(fs: list[Finding]) -> str:
+    """What each source says across a row's findings: the least consistent
+    status among those that cite it, or silent, or nothing."""
+    out = []
+    for s in TABLE_SOURCES:
+        states = []
+        for f in fs:
+            if s in {o.source for o in f.observations}:
+                states.append(f.status)
+            elif s in f.not_described_in:
+                states.append("silent")
+        if "silent" in states:
+            out.append('<span class="cell nd-silent">silent</span>')
+        elif states:
+            st = min(states, key=RANK.get)
+            out.append(
+                f'<span class="cell {STATUS_CLASS[st]}">{STATUS_LABEL[st].lower()}</span>'
+            )
+        else:
+            out.append('<span class="cell none">·</span>')
+    return "".join(out)
 
 
 def off_line(f: Finding) -> str:
