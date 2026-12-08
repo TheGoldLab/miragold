@@ -42,7 +42,7 @@ from collections import Counter
 from pathlib import Path
 
 from miragold.paragraphs import equation_mark
-from miragold.sections import SEPARATOR, compact, standard_kind
+from miragold.sections import FRONT, SEPARATOR, compact, standard_kind
 
 W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
 M = "{http://schemas.openxmlformats.org/officeDocument/2006/math}"
@@ -169,7 +169,7 @@ class _Reader:
 
     def where(self) -> str:
         if not self.major:
-            return "Front matter"
+            return FRONT
         return self.major + (SEPARATOR + self.minor if self.minor else "")
 
     def add(self, section: str, text: str) -> None:

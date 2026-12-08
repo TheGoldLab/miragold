@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: BSD-2-Clause
 
 import datetime
+import json
 import re
 import shutil
 from html import unescape
@@ -93,6 +94,20 @@ def test_the_whole_paper_is_shown_and_what_is_not_audited_is_greyed(ws):
     scope(ws, "Results", "Methods")
     html, _ = report.render(ws)
     assert '<p class="ms-p" id="p-M1.1">' in html and "class=unaudited" not in html
+
+
+def test_the_title_and_authors_come_before_the_first_section(ws):
+    # the Word route puts them in "Front matter", on the first section's page
+    path = ws / "work/extract/paragraphs.json"
+    paragraphs = json.loads(path.read_text(encoding="utf-8"))
+    front = [{"section": "Front matter", "paragraph": n, "page": 1, "text": text}
+             for n, text in [(1, "Tone learning in mice"), (2, "A. Author, B. Author")]]  # fmt: skip
+    path.write_text(json.dumps(front + paragraphs), encoding="utf-8")
+    html, _ = report.render(ws)
+    text = html[html.index('id="sec--1"') :]
+    assert text.startswith('id="sec--1" data-sec="-1">Front matter')
+    order = [text.index(f'id="p-{k}"') for k in ("F1.1", "F1.2", "M1.1")]
+    assert order == sorted(order) and text.index('id="sec-0"') < order[2]
 
 
 def test_the_page_shows_the_reviewed_record(ws):

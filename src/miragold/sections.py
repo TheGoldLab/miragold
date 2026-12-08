@@ -19,8 +19,9 @@ on a tie), found in the PDF text layer. An Introduction that previews
 Figure 2 once does not take it from the Results subsection built on it, and
 when Results cites a figure at all, only Results subsections count, so
 Methods describing how the figure was made do not take it either.
-Anything that cannot be placed by name falls back to the section in which
-its page starts.
+Text before the first section (``"Front matter"``: the title, the
+authors) comes before them all. Anything else that cannot be placed by name
+falls back to the section in which its page starts.
 
 A PDF without an outline falls back to :data:`STANDARD` headings found as
 lines of their own in the text layer (:func:`headings_from_text`). Each is
@@ -40,6 +41,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 SEPARATOR = " › "
+FRONT = "Front matter"
+"""The section of text before the first heading: the title, the authors."""
 FIGURE = re.compile(r"^Figure\s+(\d+)")
 CITATION = re.compile(r"\bFig(?:ure)?s?\.?\s*(\d+)(?!\d)")
 MAX_HEADING_LINES = 4
@@ -121,7 +124,7 @@ class Place:
     """Where a piece of text sits: its major section and subsection.
 
     ``major`` and ``sub`` are indices in reading order; ``sub`` is 0 for text
-    before the first subsection.
+    before the first subsection. ``major`` is -1 for the front matter.
     """
 
     major: int
@@ -324,8 +327,13 @@ class Sections:
             subs = [compact(s) for s in self.subsections[m]]
             sub = rest.split(SEPARATOR)[0]
             return Place(m, subs.index(compact(sub)) + 1 if compact(sub) in subs else 0)
+        if compact(head) == compact(FRONT):
+            return Place(-1, 0)
         return self.at(page) if page else Place(len(self.majors), 0)
 
     def title(self, place: Place) -> str:
-        """The major section's name, or "Other" for text placed after them all."""
+        """The major section's name; "Front matter" for text placed before
+        them all, "Other" for text placed after."""
+        if place.major < 0:
+            return FRONT
         return self.majors[place.major] if place.major < len(self.majors) else "Other"

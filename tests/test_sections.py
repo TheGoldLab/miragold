@@ -114,6 +114,12 @@ def test_figures_cited_in_results_stay_in_results():
     assert s.place("Figure 4 legend") == Place(3, 0)
 
 
+def test_front_matter_comes_before_every_section():
+    s = sections()
+    assert s.place("Front matter", page=1) == Place(-1, 0)
+    assert s.title(s.place("Front matter")) == "Front matter"
+
+
 def test_unknown_sections_fall_back_to_their_page():
     s = sections()
     assert s.place("Supplementary note", page=3) == Place(1, 1)

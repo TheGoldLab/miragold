@@ -79,6 +79,7 @@ from miragold.paragraphs import (
     split_page_starts,
 )
 from miragold.sections import (
+    FRONT,
     SEPARATOR,
     Heading,
     Place,
@@ -99,7 +100,6 @@ PICTURES = FOLDER / "equations"
 PAGE = re.compile(r"\n=== PAGE \d+(?: \(([^\n)]*)\))? ===\n")
 """A page's first line; a supplement's pages name their file in brackets."""
 SENTENCE = re.compile(r"(?<=[.!?])\s+(?=[A-Z(\u0391-\u03a9\u03b1-\u03c9])")
-FRONT = "Front matter"
 RUN_IN = re.compile(r"(abstract|summary)\b[.:]?\s+", re.IGNORECASE)
 """A heading printed at the start of the abstract's first line."""
 READ_ERRORS = (OSError, ValueError, ET.ParseError, PyPdfError)

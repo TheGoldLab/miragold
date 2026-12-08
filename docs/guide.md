@@ -752,8 +752,8 @@ prints the file's full path to open in your browser
 ([0019](decisions/0019-report-layout.md)). It has three columns:
 
 - on the left, the paper's sections; click one to go to it;
-- in the middle, the whole paper, with each claim marked in the colour of
-  its outcome. Text outside the audited sections (`settings: scope`) is
+- in the middle, the whole paper, from its title and authors, with each
+  claim marked in the colour of its outcome. Text outside the audited sections (`settings: scope`) is
   grey, and a heading with nothing audited under it says *not audited*;
 - on the right, four tabs:
   - **Claims**: a card for each claim, setting out what the Results,

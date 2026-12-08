@@ -184,7 +184,8 @@ audited sections greyed; and a pane of tabs: Claims (the cards, in reading
 order under their section's name), Issues (gaps, cross-claim checks,
 exclusions), Claim graph (a tree from the graph's own edges), and About
 (header, counts, status, coverage, footer). Figure legends and panel text
-go with the subsection that cites the figure most often. Python writes all
+go with the subsection that cites the figure most often; the front matter
+(title, authors) comes first, before every section. Python writes all
 the content; the page's script only arranges and filters it, using a small
 JSON block (each claim's quote, type, and outcome; each node's text,
 paragraphs, and claims), so the page shows everything without it. A PDF without an outline falls
