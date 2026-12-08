@@ -84,9 +84,33 @@ _HYPHENATION = re.compile(r"(?<=[^\W\d_])\s*-(?:\s+|(?=[^\W\d_]))")
 """A hyphen after a letter that ends a line or joins another letter.
 
 Extraction can put a space before it ("perfor -\\nmance")."""
-_LOOKALIKES = str.maketrans({"’": "'", "‘": "'", "“": '"', "”": '"', "∆": "Δ"})
-"""Characters that print alike: curly and straight quote marks, and the
-increment sign and Greek capital delta."""
+_SYMBOL_FONT = dict(
+    zip(
+        "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz",
+        "ΑΒΧΔΕΦΓΗΙϑΚΛΜΝΟΠΘΡΣΤΥςΩΞΨΖαβχδεφγηιϕκλμνοπθρστυϖωξψζ",
+        strict=True,
+    )
+)
+"""Letters of the Symbol font and the Greek letters they print as."""
+_SYMBOL_SIGNS = {
+    0x2D: "−", 0x7E: "∼", 0xA3: "≤", 0xA5: "∞", 0xB0: "°", 0xB1: "±",
+    0xB3: "≥", 0xB4: "×", 0xB5: "∝", 0xB9: "≠", 0xBB: "≈", 0xD7: "⋅",
+}  # fmt: skip
+"""Signs of the Symbol font that differ from the plain letters at that code."""
+_LOOKALIKES = str.maketrans(
+    {"’": "'", "‘": "'", "“": '"', "”": '"', "∆": "Δ"}
+    | {0xF000 + ord(a): g for a, g in _SYMBOL_FONT.items()}
+    | {0xF000 + code: s for code, s in _SYMBOL_SIGNS.items()}
+    | {
+        c: chr(c - 0xF000)
+        for c in range(0xF020, 0xF07F)
+        if chr(c - 0xF000) not in _SYMBOL_FONT and c - 0xF000 not in _SYMBOL_SIGNS
+    }
+)
+"""Characters that print alike: curly and straight quote marks, the
+increment sign and Greek capital delta, and the private codes (U+F020 to
+U+F0FF) a PDF can give for the Symbol font's characters, such as U+F074
+for τ."""
 _LETTER_TILDE = re.compile(r"(?<=[^\W\d_])[~˜]")
 """A tilde typed after a letter as its accent ("S~" for S with a tilde)."""
 

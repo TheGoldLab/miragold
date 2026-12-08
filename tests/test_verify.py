@@ -643,6 +643,12 @@ def test_the_increment_sign_matches_a_capital_delta():
     assert text.find("The change Δt was 2 ms.", loose=True) == [1]
 
 
+def test_symbol_font_codes_match_the_characters_they_print():
+    text = ManuscriptText(["A fit with \uf074 \uf0b3 40 trials and \uf061 = 0.05."])
+    assert text.find("A fit with τ ≥ 40 trials and α = 0.05.", loose=True) == [1]
+    assert text.find("A fit with t ≥ 40 trials and a = 0.05.", loose=True) == []
+
+
 def test_a_quote_is_filled_in_only_where_the_page_has_a_few_characters_more():
     text = ManuscriptText(
         ["When the likelihood point ˆθ is on the boundary, we stop here."]
