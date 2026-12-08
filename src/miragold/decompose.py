@@ -12,7 +12,9 @@ reports is also copied, part by part, as a :class:`ReportedTest`, which
 its printed text (:func:`read_printed`); the assistant never supplies a
 value itself (decision 0009, item 3).
 
-:func:`check_answer` lists every problem in words that can be pasted back.
+:func:`check_answer` lists every problem in words that can be pasted back,
+including a claim that cites a figure but has no display facet;
+:func:`legends_cited` gives the legends each claim cites (decision 0029).
 Accepted answers are kept in ``work/decompose/answers/``, and
 :func:`results_observations` turns them into the record's Results
 observations, one per facet, anchored to the manuscript.
@@ -35,7 +37,13 @@ from pydantic import Field
 from miragold import handoffs, instructions, segment
 from miragold.coverage import items
 from miragold.handoffs import AnswerError, Problem, Problems
-from miragold.paragraphs import PARAGRAPHS, read_paragraphs
+from miragold.paragraphs import (
+    PARAGRAPHS,
+    cited_just_after,
+    cited_legends,
+    figures_named,
+    read_paragraphs,
+)
 from miragold.schema import (
     ClaimId,
     ClaimType,
@@ -384,6 +392,14 @@ def check_answer(
         claim_start = text.find(claims[c.id])
         if claim_start < 0:
             continue
+        cites = cited_just_after(text, claim_start + len(claims[c.id]))
+        if Facet.DISPLAY not in names and (cites or figures_named(claims[c.id])):
+            problems.add(
+                "display-missing",
+                f"Claim {c.id} cites a figure or table"
+                + (f" ({cites!r}, just after it)" if cites else "")
+                + "; give its display facet, quoting the reference.",
+            )
         loose = [
             i.text
             for i in items(claims[c.id])
@@ -500,6 +516,29 @@ def pending_handoffs(workspace: Path) -> list[Handoff]:
 def to_decompose(workspace: Path) -> list[segment.SegmentClaim]:
     """New-result claims from accepted segment answers, in reading order."""
     return segment.claims_of(workspace, ClaimType.NEW_RESULT)
+
+
+def legends_cited(workspace: Path) -> dict[str, tuple[str, ...]]:
+    """The labels of the legend paragraphs each claim cites
+    (:func:`~miragold.paragraphs.cited_legends`, with its display facet's
+    quote once decomposed), by claim ID; a claim that cites none is left
+    out. What such a legend says about a claim is the paper's text about it
+    (decision 0029)."""
+    paragraphs = read_paragraphs(workspace / PARAGRAPHS)
+    by_label = {p.label: p for p in paragraphs}
+    display = {
+        c.id: tuple(f.quote for f in c.facets if f.facet is Facet.DISPLAY)
+        for a in read_accepted(workspace)
+        for c in a.answer.claims
+    }
+    out = {}
+    for c in segment.claims_of(workspace, *ClaimType):
+        found = cited_legends(
+            paragraphs, by_label[c.paragraph], c.quote, display.get(c.id, ())
+        )
+        if found:
+            out[c.id] = tuple(p.label for p in found)
+    return out
 
 
 def plan_handoffs(workspace: Path, max_chars: int = MAX_CHARS) -> list[Handoff]:

@@ -1,6 +1,6 @@
 ---
 step: compare
-version: 6
+version: 7
 ---
 
 # Compare what each source says about each claim
@@ -91,7 +91,9 @@ give that prediction as `predicted`. Never set a status by a p-value.
     `tolerance` saying what had to match ("same exclusion rule");
   - `not_described`, when a source is silent on what another states or
     does: give the silent sources in `not_described_in` (`methods`,
-    `code`, `data`, `output`, `results`);
+    `code`, `data`, `output`, `results`). The legend of a figure the claim
+    cites is part of the Results: a Results item from it means the Results
+    are not silent;
   - `not_verifiable`, when the comparison cannot be made: give the
     `reason`, without implying fault ("The data for block B are not in
     the materials.").
@@ -127,7 +129,7 @@ nothing else, in this form:
 
 ```json
 {
-  "instructions": "compare v6",
+  "instructions": "compare v7",
   "claims": [
     {"claim": "R1.2.a",
      "findings": [

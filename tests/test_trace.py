@@ -66,11 +66,12 @@ def ws(tmp_path):
     seg = {"instructions": "segment v5", "claims": [claim]}
     assert segment.import_answer(tmp_path, json.dumps(seg), "t")[1] == []
     decompose.write_handoffs(tmp_path)
-    dec = {"instructions": "decompose v4", "claims": [{"id": "R1.1.a", "facets": [
+    dec = {"instructions": "decompose v5", "claims": [{"id": "R1.1.a", "facets": [
         {"facet": "quantity", "quote": "80%", "states": "Accuracy was 80%.",
          "values": [{"name": "accuracy", "printed": "80%"}]},
         {"facet": "analysis", "quote": "above chance (t(9) = 3.10, p = 0.013)",
          "states": "The measure is accuracy."},
+        {"facet": "display", "quote": "(Figure 1)", "states": "Shown in Figure 1."},
     ]}]}  # fmt: skip
     assert decompose.import_answer(tmp_path, json.dumps(dec), "t")[1] == []
     return tmp_path
@@ -83,10 +84,11 @@ def reply(analysis_code, analysis_methods=None, extra=()):
     facets = [
         {"facet": "quantity", "methods": [], "code": []},
         {"facet": "analysis", "methods": methods, "code": analysis_code},
+        {"facet": "display", "methods": [], "code": []},
         *extra,
     ]
     return json.dumps(
-        {"instructions": "trace v6", "claims": [{"id": "R1.1.a", "facets": facets}]}
+        {"instructions": "trace v7", "claims": [{"id": "R1.1.a", "facets": facets}]}
     )
 
 
@@ -244,16 +246,16 @@ def test_facets_and_methods_are_checked(ws):
     extra = [{"facet": "population", "methods": [], "code": []}]
     problems = trace.import_answer(ws, s, reply([], bad_methods, extra), "t")[1]
     assert problems == [
-        "Claim R1.1.a has no population facet; give only its facets (quantity, analysis).",
+        "Claim R1.1.a has no population facet; give only its facets (quantity, analysis, display).",
         (
-            "In claim R1.1.a, analysis: the Methods quote is not in paragraph M1.1 "
+            "In claim R1.1.a, analysis: the quote is not in paragraph M1.1 "
             "word for word: 'Accuracy is percent correct.'"
         ),
     ]
 
 
 def ask(ws, s, **answer):
-    text = json.dumps({"instructions": "trace v6", **answer})
+    text = json.dumps({"instructions": "trace v7", **answer})
     return trace.import_answer(ws, s, text, "t")
 
 
@@ -520,7 +522,7 @@ def procedure_reply(claim_values=None, code_values=None, **extra):
     claim = {"id": "M1.1.a", "code": [code],
              "values": claim_values if claim_values is not None
              else [{"name": "RT limit", "printed": "2 s"}], **extra}  # fmt: skip
-    return json.dumps({"instructions": "trace v6", "claims": [claim]})
+    return json.dumps({"instructions": "trace v7", "claims": [claim]})
 
 
 def test_a_procedure_about_other_things_is_traced_whole_in_a_task_of_its_own(pws):
@@ -616,7 +618,7 @@ WHOLE = {"observations": ["O1", "O2"], "basis": "exact",
 
 
 def whole_answer(*findings):
-    return json.dumps({"instructions": "compare v6", "claims": [
+    return json.dumps({"instructions": "compare v7", "claims": [
         {"claim": "M1.1.a", "findings": list(findings)}]})  # fmt: skip
 
 
@@ -701,3 +703,43 @@ def test_a_paired_test_run_on_the_differences_is_not_a_difference(tested):
     found = {f.scope: f for f in stats.traced_test_findings(tested, s)}
     assert found["design"].status is Status.CONSISTENT
     assert "per-pair differences" in found["design"].summary
+
+
+def test_the_legend_a_claim_cites_counts_as_its_text(ws):
+    extract = ws / "work" / "extract" / "paragraphs.json"
+    entries = json.loads(extract.read_text(encoding="utf-8"))
+    entries += [
+        {
+            "section": "Figure 1 legend",
+            "paragraph": 1,
+            "text": "Each point is one rat.",
+        },
+        {
+            "section": "Figure 2 legend",
+            "paragraph": 1,
+            "text": "Each point is one cell.",
+        },
+    ]
+    extract.write_text(json.dumps(entries), encoding="utf-8")
+    s = settings.load(ws)
+    [md] = trace.write_handoffs(ws, s)
+    text = md.read_text(encoding="utf-8")
+    assert "  - cites the legend: `F1.1`" in text
+    assert "## The legends these claims cite" in text and "one rat" in text
+    assert "one cell" not in text
+
+    def cite(paragraph, quote):
+        return [
+            {"paragraph": paragraph, "quote": quote, "states": "One value per rat."}
+        ]
+
+    refused = trace.import_answer(ws, s, reply([], cite("F2.1", "one cell")), "t")[1]
+    assert refused == [
+        (
+            "In claim R1.1.a, analysis: F2.1 is not a Methods paragraph given, nor a "
+            "legend paragraph listed with this claim."
+        )
+    ]
+    assert trace.import_answer(ws, s, reply([], cite("F1.1", "one rat")), "t")[1] == []
+    [o] = trace.trace_observations(ws, s)["R1.1.a"][Facet.ANALYSIS]
+    assert o.source is Source.RESULTS and o.anchor.section == "Figure 1 legend"

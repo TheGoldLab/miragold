@@ -428,7 +428,9 @@ its file in `work/<step>/answers/` and run `miragold audit` again.
   comparison word, and test name must be in a claim or left out with a
   reason; the left-out items are the coverage check's exclusions (step 6).
 - **decompose.** Each new-result claim is split into facets: quantity,
-  population, analysis, condition, and display. The assistant copies each
+  population, analysis, condition, and display. A claim that names a
+  figure or table, or is followed directly by a reference to one
+  ("(Figure 3A)"), must have a display facet. The assistant copies each
   number as printed; the tool reads the value from it, including powers
   of ten whose superscript the PDF's text flattens (`p<10−5`). A number
   printed without a unit takes the unit of the next one when the two are
@@ -447,8 +449,12 @@ its file in `work/<step>/answers/` and run `miragold audit` again.
   (a rank test, say, or one printed without its degrees of freedom) is
   *not verifiable*, with the reason
   ([0015](decisions/0015-statistical-tests.md)).
-- **trace.** For each facet, the assistant finds the Methods passages that
-  describe it and the code lines that compute it. A coding assistant reads
+- **trace.** For each facet, the assistant finds the passages that
+  describe it and the code lines that compute it. The passages come from
+  the Methods, or from the legend of a figure the claim cites, which the
+  task lists with the claim. A passage from a legend counts as the
+  Results', so a finding can't call the Results silent on what the legend
+  says ([0029](decisions/0029-cited-legends-are-text.md)). A coding assistant reads
   the code in `materials/` itself. Any other browses the authors'
   public repository at the manifest's commit; when it cannot (or when the
   manifest says `settings: trace: code_access: index`), the handoff carries
@@ -498,7 +504,7 @@ miragold import derive reply.txt --by "<assistant>"
 ```
 
 Each handoff covers up to ten claims. It gives the numbers each claim
-prints, the Methods passages and code lines the trace found, the notes on
+prints, the legends it cites, the passages and code lines the trace found, the notes on
 the authors' documentation, and a list of the materials (for a coding
 assistant, written once: the notes in `work/derive/docs.md`, the list in
 `work/materials/files.md`). The reply says,
@@ -516,7 +522,8 @@ whose lines do not show its value.
 For each statistical test a claim reports that the script recomputes, the
 reply also says where the script saves the N behind it and what one of
 those values is, in fixed words (a trial, a block, a session, a cell, an
-animal, a participant), with the words of the text that state it, if any.
+animal, a participant), with the words of the text that state it, if any:
+in the claim's paragraph, a legend it cites, or the Methods.
 It may also save the values in each group, and, if the script reruns
 the test, the p it gets. The tool compares that p with the printed p, to
 3 decimal places. A bootstrap or permutation test draws at random, so for

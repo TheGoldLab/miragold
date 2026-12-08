@@ -9,8 +9,10 @@ trace.md``). A coding assistant, which reads the workspace itself, gets the
 code's folder instead, and what every task shares once: the Methods in
 :data:`METHODS`, a map of the code in :data:`CODE_MAP`, and each notebook's
 code cells, numbered as citations count them, in :data:`NOTEBOOKS`. For
-each facet the answer cites the Methods passages that describe it and the
-code lines that compute it, each quoted exactly.
+each facet the answer cites the passages that describe it, in the Methods
+or in a legend the claim cites (listed with the claim; a legend's passage
+is a Results observation, decision 0029), and the code lines that compute
+it, each quoted exactly.
 
 Claims are batched by what they are about (:func:`about`): the figure or
 table their legend, citations, words, or paragraph name, so the claims on one figure,
@@ -337,6 +339,10 @@ class Handoff(Frozen):
     """Claim ID to the tests it reports, as printed, in order."""
     methods: dict[str, str]
     """Methods paragraph label to text."""
+    legends: dict[str, str] = Field(default_factory=dict)
+    """Label to text of each legend paragraph a claim cites (decision 0029)."""
+    cites: dict[str, tuple[str, ...]] = Field(default_factory=dict)
+    """Claim ID to the labels of the legend paragraphs it cites."""
     places: dict[str, str]
     about: str | None = None
     """The figure or table the claims are about, if they name one."""
@@ -392,7 +398,7 @@ def check_answer(
         for f in c.facets:
             where = f"claim {c.id}, {f.facet.value}"
             for m in f.methods:
-                _check_methods(problems, where, m, handoff)
+                _check_methods(problems, where, m, handoff, c.id)
             for k in f.code:
                 _check_code(problems, where, k, handoff, code_root, commit)
         _check_tests(problems, c, handoff, code_root, commit)
@@ -416,7 +422,7 @@ def _check_procedure(
         )
     _check_values(problems, f"claim {c.id}", c.values, handoff.claims[c.id], "claim")
     for m in c.methods:
-        _check_methods(problems, f"claim {c.id}", m, handoff)
+        _check_methods(problems, f"claim {c.id}", m, handoff, c.id)
     for k in c.code:
         where = f"claim {c.id}"
         _check_code(problems, where, k, handoff, code_root, commit)
@@ -454,18 +460,23 @@ def _check_values(
 
 
 def _check_methods(
-    problems: Problems, where: str, m: MethodsCite, handoff: Handoff
+    problems: Problems, where: str, m: MethodsCite, handoff: Handoff, claim: str
 ) -> None:
+    """A passage cited as describing a claim must be in the Methods, or in a
+    legend the claim cites, word for word and once."""
     text = handoff.methods.get(m.paragraph)
+    if text is None and m.paragraph in handoff.cites.get(claim, ()):
+        text = handoff.legends.get(m.paragraph)
     if text is None:
         problems.add(
             "unknown-paragraph",
-            f"In {where}: {m.paragraph} is not a Methods paragraph given.",
+            f"In {where}: {m.paragraph} is not a Methods paragraph given, nor a "
+            "legend paragraph listed with this claim.",
         )
     elif (n := text.count(m.quote)) != 1:
         problems.add(
             "quote-not-found" if n == 0 else "quote-not-unique",
-            f"In {where}: the Methods quote "
+            f"In {where}: the quote "
             + (
                 f"is not in paragraph {m.paragraph} word for word"
                 if n == 0
@@ -581,14 +592,14 @@ def _check_tests(
             for cite in [x for x in (s.methods, s.code) if x is not None]:
                 _check_says(problems, where, cite.says, SAYS[s.setting])
             if s.methods is not None:
-                _check_methods(problems, where, s.methods, handoff)
+                _check_methods(problems, where, s.methods, handoff, c.id)
             if s.code is not None:
                 _check_code(problems, where, s.code, handoff, code_root, commit)
         for a in t.assumptions:
             where = f"claim {c.id}, test {t.test}, {a.assumption.value}"
             for m in a.methods:
                 _check_says(problems, where, m.says, CHECKS)
-                _check_methods(problems, where, m, handoff)
+                _check_methods(problems, where, m, handoff, c.id)
             for k in a.code:
                 _check_says(problems, where, k.says, CHECKS)
                 _check_code(problems, where, k, handoff, code_root, commit)
@@ -910,6 +921,7 @@ def plan_handoffs(
         for c in claims
     }
     methods = _methods(workspace)
+    cited = decompose.legends_cited(workspace)
     version = instructions.load(STEP).label
     index_text: list[str] = []
     named_files: dict[str, tuple[str, ...]] = {}
@@ -938,7 +950,17 @@ def plan_handoffs(
             procedures={i: procedures[i].paragraph for i in ids if i in procedures},
             tests={i: tests[i] for i in ids if i in tests},
             methods={p.label: p.text for p in methods},
-            places={p.label: p.place for p in methods},
+            legends={
+                label: paragraphs[label].text for i in ids for label in cited.get(i, ())
+            },
+            cites={i: cited[i] for i in ids if i in cited},
+            places={
+                p.label: p.place
+                for p in (
+                    *methods,
+                    *(paragraphs[x] for i in ids for x in cited.get(i, ())),
+                )
+            },
             about=on,
             naming=named_files.get(on, ()) if on else (),
         )
@@ -980,6 +1002,15 @@ def render_methods(h: Handoff) -> list[str]:
     for label, text in h.methods.items():
         body += ["", f"### Paragraph `{label}` ({h.places[label]})", "", text]
     return body
+
+
+def _cites_line(h: Handoff, claim: str) -> list[str]:
+    labels = h.cites.get(claim, ())
+    return (
+        [f"  - cites the legend: {', '.join(f'`{x}`' for x in labels)}"]
+        if labels
+        else []
+    )
 
 
 def render_handoff(h: Handoff, methods_file: Path | None = None) -> str:
@@ -1034,15 +1065,24 @@ def render_handoff(h: Handoff, methods_file: Path | None = None) -> str:
             continue
         body.append(f"- `{i}`: {quote}")
         body += [f"  - {facet}: {states}" for facet, states in h.facets[i].items()]
+        body += _cites_line(h, i)
         body += [
             f"  - test {n}: {shown}" for n, shown in enumerate(h.tests.get(i, ()), 1)
         ]
     if h.procedures:
         body += ["", "## Procedures, each traced whole", ""]
-        body += [
-            f"- `{i}` (paragraph `{label}`): {h.claims[i]}"
-            for i, label in h.procedures.items()
-        ]
+        for i, label in h.procedures.items():
+            body.append(f"- `{i}` (paragraph `{label}`): {h.claims[i]}")
+            body += _cites_line(h, i)
+    if h.legends:
+        body += ["", "## The legends these claims cite", ""]
+        body.append(
+            "What a legend says about a claim that cites it counts as the paper's "
+            "text about that claim: cite it under `methods` like a Methods passage, "
+            "with its paragraph's label."
+        )
+        for label, text in h.legends.items():
+            body += ["", f"### Paragraph `{label}` ({h.places[label]})", "", text]
     if methods_file is not None:
         body += [
             "",
@@ -1389,13 +1429,15 @@ class Citations:
     def __init__(self, workspace: Path, settings: Settings):
         self.workspace = workspace
         self.settings = settings
-        self.paragraphs = {p.label: p for p in _methods(workspace)}
+        self.paragraphs = {p.label: p for p in read_paragraphs(workspace / PARAGRAPHS)}
 
     def methods(self, m: MethodsCite, statement: str | None = None) -> Observation:
+        """A cited passage: from the Methods, or from a legend the claim
+        cites, which is the Results' (decision 0029)."""
         p = self.paragraphs[m.paragraph]
         start, quote = p.locate(m.quote)
         return Observation(
-            source=Source.METHODS,
+            source=Source.METHODS if _is_methods(p) else Source.RESULTS,
             statement=statement or m.states,
             obtained=Obtained.QUOTED,
             anchor=ManuscriptAnchor(

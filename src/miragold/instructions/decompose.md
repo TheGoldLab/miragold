@@ -1,6 +1,6 @@
 ---
 step: decompose
-version: 4
+version: 5
 ---
 
 # Split each claim into its parts
@@ -26,6 +26,11 @@ List only the facets the paragraph actually states for the claim. Most
 claims have a `quantity`; many have only two or three facets. Give each
 facet once per claim; if a claim states two conditions, put them in one
 `condition`.
+
+A claim that names a figure or table, or is followed directly by a
+reference to one ("... increased (Figure 3A)."), has a `display` facet
+quoting that reference. Later steps read that figure's legend as part of
+what the paper says about the claim.
 
 ## For each facet
 
@@ -91,7 +96,7 @@ Reply with a single JSON block and nothing else, in this form:
 
 ```json
 {
-  "instructions": "decompose v4",
+  "instructions": "decompose v5",
   "claims": [
     {"id": "R1.2.a", "facets": [
       {"facet": "quantity", "quote": "exact text", "states": "one sentence",
@@ -125,7 +130,7 @@ Answer:
 
 ```json
 {
-  "instructions": "decompose v4",
+  "instructions": "decompose v5",
   "claims": [
     {"id": "R2.1.a", "facets": [
       {"facet": "quantity", "quote": "licked more often",

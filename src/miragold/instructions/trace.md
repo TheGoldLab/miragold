@@ -1,6 +1,6 @@
 ---
 step: trace
-version: 6
+version: 7
 ---
 
 # Find where the Methods and the code do what each claim says
@@ -13,6 +13,12 @@ find:
 
 - **in the Methods:** the sentences that describe it, if any; and
 - **in the authors' code:** the lines that compute or produce it, if any.
+
+A claim that cites a figure or table ("... increased (Figure 3A).") is
+listed with the legend it cites. What that legend says about the claim
+(each point is one participant, the trials kept, the test used) is the
+paper's text about it too: look there as well as in the Methods, and cite
+it the same way, under `methods`.
 
 A task can also list **procedures**: statements of what was done
 ("Trials were 500 ms long", "Each network was trained for 100 epochs").
@@ -52,7 +58,7 @@ the data and choose the subjects. Give the task's name (from the line
 
 ```json
 {
-  "instructions": "trace v6",
+  "instructions": "trace v7",
   "task": "trace-R1.2.a",
   "requests": [{"file": "analysis/fit.py", "lines": [30, 80]},
                {"file": "analysis/load.py"}]
@@ -90,11 +96,11 @@ stays quick and within your usage:
 
 ## For each facet
 
-- `methods`: each Methods passage that describes the facet, with the
-  paragraph's label, a `quote` copied exactly from that paragraph (same
+- `methods`: each passage in the Methods, or in a legend the claim cites,
+  that describes the facet, with the paragraph's label, a `quote` copied exactly from that paragraph (same
   spelling, punctuation, dashes, and spaces; it must appear only once in
   the paragraph), and `states`, one short neutral sentence saying what it
-  describes. Leave the list empty if the Methods say nothing about it.
+  describes. Leave the list empty if neither says anything about it.
 - `code`: each place in the code that computes or produces the facet, with
   the `file` (its path in the repository, e.g. `analysis/fit.py`), the
   first and last line numbers as `lines`, the `quote`: those lines copied
@@ -136,7 +142,8 @@ Leave `methods` and `code` empty where you find nothing.
 Some claims list their tests ("test 1: t(22) = 2.10, p = 0.047"). For
 each, give an entry in the claim's `tests` with its number as `test`, and:
 
-- `settings`: each setting of the test that the Methods or the code state.
+- `settings`: each setting of the test that the Methods (or a legend the
+  claim cites) or the code state.
   Give `methods` (a paragraph and quote, as above) and `code` (file, lines,
   and quote, as above) where each states it; leave out the one that is
   silent. Each gives `says`, what it states, in one of these words:
@@ -175,7 +182,7 @@ block and nothing else, in this form:
 
 ```json
 {
-  "instructions": "trace v6",
+  "instructions": "trace v7",
   "claims": [
     {"id": "R1.2.a", "facets": [
       {"facet": "analysis",
@@ -210,7 +217,7 @@ block and nothing else, in this form:
 If you could not open the repository, answer instead:
 
 ```json
-{"instructions": "trace v6", "task": "trace-R1.2.a",
+{"instructions": "trace v7", "task": "trace-R1.2.a",
  "no_access": "what happened, e.g. the link did not open"}
 ```
 

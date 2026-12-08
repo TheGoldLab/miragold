@@ -119,17 +119,17 @@ def replies(ws):
     save("segment", {"instructions": "segment v5", "claims": [
         {"id": "R1.1.a", "paragraph": "R1.1", "type": "new_result",
          "quote": "Accuracy was 80% in block A"}]})  # fmt: skip
-    save("decompose", {"instructions": "decompose v4", "claims": [{"id": "R1.1.a",
+    save("decompose", {"instructions": "decompose v5", "claims": [{"id": "R1.1.a",
         "facets": [{"facet": "quantity", "quote": "80%", "states": "s",
                     "values": [{"name": "accuracy", "printed": "80%"}]}]}]})  # fmt: skip
-    save("trace", {"instructions": "trace v6", "claims": [{"id": "R1.1.a", "facets": [
+    save("trace", {"instructions": "trace v7", "claims": [{"id": "R1.1.a", "facets": [
         {"facet": "quantity", "methods": [], "code": [{"file": "analysis.py",
          "lines": [2, 2], "states": "s",
          "quote": '    kept = [t for t in trials if t["rt"] <= 2.0]'}]}]}]})  # fmt: skip
     data = ws / "materials" / "data" / "correct.json"
     data.parent.mkdir(parents=True, exist_ok=True)
     data.write_text("[1, 1, 1, 1, 0]", encoding="utf-8")
-    answer = {"instructions": "derive v6", "claims": [{"claim": "R1.1.a", "values": [
+    answer = {"instructions": "derive v7", "claims": [{"claim": "R1.1.a", "values": [
         {"for": "V1", "key": "accuracy", "how": "recomputed",
          "source": "data/correct.json", "derivation": "percent correct"}]}]}  # fmt: skip
     script = DERIVE
@@ -138,7 +138,7 @@ def replies(ws):
         f"{json.dumps(answer)}\n\n```python\n{script}```\n", encoding="utf-8"
     )
     out["derive"] = str(path)
-    save("compare", {"instructions": "compare v6", "claims": [{"claim": "R1.1.a",
+    save("compare", {"instructions": "compare v7", "claims": [{"claim": "R1.1.a",
         "findings": [{"facet": "quantity", "observations": ["O1", "O3"],
          "basis": "reported_precision",
          "comparisons": [{"kind": "precision", "stated": ["O1.v1"], "observed": ["O3.v1"]}],

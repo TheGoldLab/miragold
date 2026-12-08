@@ -565,7 +565,7 @@ def _setting_findings(
         if said := from_results.get(setting):
             text.append((said, printed))
         if s.methods is not None:
-            statement = f"The Methods state {words}: {s.methods.says}."
+            statement = f"The text states {words}: {s.methods.says}."
             text.append((s.methods.says, cite.methods(s.methods, statement)))
         code = None
         if s.code is not None:
@@ -665,8 +665,7 @@ def _setting_findings(
         in_text = sorted({m.says for m in a.methods})
         in_code = sorted({k.says for k in a.code})
         text_obs = [
-            cite.methods(m, f"The Methods address {words}: {m.says}.")
-            for m in a.methods
+            cite.methods(m, f"The text addresses {words}: {m.says}.") for m in a.methods
         ]
         code_obs = [
             cite.code(k, commit, f"The code checks {words}: {k.says}.") for k in a.code
@@ -677,7 +676,7 @@ def _setting_findings(
             out.append(
                 finding(
                     scope,
-                    f"The Methods address {words} with {', '.join(in_text)}; the code "
+                    f"The text addresses {words} with {', '.join(in_text)}; the code "
                     f"with {', '.join(in_code)}.",
                     [
                         text_obs[0].model_copy(update={"values": (stated,)}),
@@ -695,7 +694,7 @@ def _setting_findings(
             out.append(
                 finding(
                     scope,
-                    f"The Methods address {words} with {', '.join(in_text)}. The code "
+                    f"The text addresses {words} with {', '.join(in_text)}. The code "
                     "shows no check of it.",
                     text_obs,
                     status=Status.NOT_VERIFIABLE,
@@ -717,7 +716,7 @@ def _setting_findings(
             out.append(
                 finding(
                     scope,
-                    f"The test assumes {words}. Neither the Methods nor the code "
+                    f"The test assumes {words}. Neither the text nor the code "
                     "address it.",
                     [printed],
                     status=Status.NOT_DESCRIBED,
@@ -756,6 +755,7 @@ def derived_test_findings(workspace: Path, settings: Settings) -> list[Finding]:
     """
     paragraphs = {p.label: p for p in read_paragraphs(workspace / PARAGRAPHS)}
     where = {c.id: c.paragraph for c in decompose.to_decompose(workspace)}
+    cited = decompose.legends_cited(workspace)
     reported = {
         c.id: c.tests
         for a in decompose.read_accepted(workspace)
@@ -794,6 +794,7 @@ def derived_test_findings(workspace: Path, settings: Settings) -> list[Finding]:
                     saved,
                     derivation,
                     paragraph,
+                    cited.get(c.claim, ()),
                     workspace,
                     settings.manuscript,
                     drafter,
@@ -942,6 +943,7 @@ def _unit_findings(
     saved: Mapping,
     derivation: Derivation,
     p: Paragraph,
+    legends: Sequence[str],
     workspace: Path,
     manuscript: str,
     drafter: Drafter,
@@ -1011,10 +1013,10 @@ def _unit_findings(
         )
         return out
     says = d.stated_unit.says
-    where = derive.unit_paragraph(workspace, p.label, d.stated_unit.quote)
+    where = derive.unit_paragraph(workspace, p.label, d.stated_unit.quote, legends)
     assert where is not None  # checked when the answer was accepted
     text = Observation(
-        source=Source.RESULTS if where.label == p.label else Source.METHODS,
+        source=Source.METHODS if "method" in where.top.lower() else Source.RESULTS,
         statement=f"The text states one value per {says}.",
         anchor=_anchor(where, d.stated_unit.quote, manuscript),
         obtained=Obtained.QUOTED,

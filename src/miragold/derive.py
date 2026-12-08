@@ -165,7 +165,8 @@ class StatedUnit(Frozen):
     says: NonEmptyStr
     """One of :data:`UNITS`."""
     quote: NonEmptyStr
-    """The words that state it, in the claim's paragraph or the Methods."""
+    """The words that state it, in the claim's paragraph, a legend it cites,
+    or the Methods."""
 
 
 class RerunP(Frozen):
@@ -240,6 +241,8 @@ class ClaimTask(Frozen):
     """Each cited code passage, as Markdown."""
     tests: tuple[str, ...] = ()
     """Each test the claim reports, as printed, numbered from 1."""
+    legends: tuple[str, ...] = ()
+    """The labels of the legend paragraphs it cites (decision 0029)."""
 
 
 class Handoff(Frozen):
@@ -329,6 +332,7 @@ def plan_handoffs(
     done = {c for a in read_accepted(workspace) for c in a.claims}
     paragraphs = {p.label: p for p in read_paragraphs(workspace / PARAGRAPHS)}
     where = {c.id: c for c in decompose.to_decompose(workspace)}
+    cited = decompose.legends_cited(workspace)
     traced = {c.id: c for a in trace.read_accepted(workspace) for c in a.answer.claims}
     notes = tuple(
         f"`{f.file}` ({n.heading}): “{n.quote}” — {n.states}"
@@ -386,9 +390,12 @@ def plan_handoffs(
                     tests=tuple(
                         f"{t.named}: {t.quote}" if t.named else t.quote for t in c.tests
                     ),
+                    legends=cited.get(c.id, ()),
                 )
             )
-        labels = list(dict.fromkeys(c.paragraph for c in tasks))
+        labels = list(
+            dict.fromkeys(x for c in tasks for x in (c.paragraph, *c.legends))
+        )
         out.append(
             Handoff(
                 name=f"derive-{tasks[0].claim}",
@@ -485,7 +492,9 @@ def _render_claim(c: ClaimTask) -> list[str]:
         + (f", for {s.subject}" if s.subject else "")
         for s in c.stated
     ] or ["(none)"]
-    body += ["", "What the Methods say:", ""]
+    if c.legends:
+        body += ["", f"It cites the legend in {', '.join(c.legends)}."]
+    body += ["", "What the Methods and the legends it cites say:", ""]
     body += [f"- {m}" for m in c.methods] or ["(nothing found)"]
     body += ["", "The code behind it:", ""]
     body += [f"- {k}" for k in c.code] or ["(nothing found)"]
@@ -647,25 +656,34 @@ def _tests_problems(answer: ClaimValues, h: ClaimTask, workspace: Path) -> Probl
                     f"{where}: stated_unit says {t.stated_unit.says!r}; use one of "
                     f"{', '.join(UNITS)}.",
                 )
-            if unit_paragraph(workspace, h.paragraph, t.stated_unit.quote) is None:
+            if (
+                unit_paragraph(workspace, h.paragraph, t.stated_unit.quote, h.legends)
+                is None
+            ):
                 problems.add(
                     "quote-not-found",
-                    f"{where}: the stated unit's quote is not in the claim's paragraph "
-                    "or the Methods, exactly once; copy it exactly, or make it longer.",
+                    f"{where}: the stated unit's quote is not in the claim's paragraph, "
+                    "a legend it cites, or the Methods, exactly once; copy it exactly, "
+                    "or make it longer.",
                 )
     return problems
 
 
 def unit_paragraph(
-    workspace: Path, claim_paragraph: str, quote: str
+    workspace: Path, claim_paragraph: str, quote: str, legends: Sequence[str] = ()
 ) -> Paragraph | None:
     """The paragraph that holds a stated unit's quote: the claim's own, else
-    the one Methods paragraph that holds it once."""
+    the one paragraph of the legends it cites (``legends``, their labels) or
+    the Methods that holds it once."""
     paragraphs = read_paragraphs(workspace / PARAGRAPHS)
     own = next(p for p in paragraphs if p.label == claim_paragraph)
     if own.text.count(quote) == 1:
         return own
-    found = [p for p in paragraphs if "method" in p.top.lower() and quote in p.text]
+    found = [
+        p
+        for p in paragraphs
+        if ("method" in p.top.lower() or p.label in legends) and quote in p.text
+    ]
     if len(found) == 1 and found[0].text.count(quote) == 1:
         return found[0]
     return None

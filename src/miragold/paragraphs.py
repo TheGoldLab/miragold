@@ -218,6 +218,74 @@ def read_paragraphs(path: Path) -> list[Paragraph]:
     return out
 
 
+FIGURE_REF = re.compile(
+    r"(?<![A-Za-z])(Fig(?:ure)?s?\.?|Tables?)\s*(\d+)[A-Za-z]?"
+    r"(?:\s*[–—-]\s*figure\s+supplement\s+(\d+))?",
+    re.IGNORECASE,
+)
+"""A figure or table named in the text: "Figure 3A", "Fig. 3", "Table 1",
+"Figure 4–figure supplement 1"."""
+LEGEND = re.compile(
+    r"^(Figure|Table)\s+(\d+)(?:\s*[–—-]\s*figure\s+supplement\s+(\d+))?"
+    r"\s+(?:legend|caption)$",
+    re.IGNORECASE,
+)
+"""A legend's section, as extracting names it: "Figure 3 legend", "Table 1
+caption", "Figure 3—figure supplement 1 legend"."""
+
+Figure = tuple[str, int, int | None]
+"""A figure or table: ``("figure", 3, None)``, or with a supplement's number."""
+
+
+def _figure(kind: str, number: str, supplement: str | None) -> Figure:
+    return (
+        "table" if kind.lower().startswith("tab") else "figure",
+        int(number),
+        int(supplement) if supplement else None,
+    )
+
+
+def figures_named(text: str) -> set[Figure]:
+    """The figures and tables ``text`` names; a panel ("3A") is its figure."""
+    return {_figure(*m.groups()) for m in FIGURE_REF.finditer(text)}
+
+
+def cited_just_after(text: str, end: int) -> str:
+    """The figure reference that follows ``text[:end]`` directly, as in "the
+    rate rose (Figure 3A)": a parenthesis that opens there and names a
+    figure or table, or a reference right there. Empty if there is none."""
+    rest = text[end:]
+    if (m := re.match(r"[\s,;:.]*\(([^()]*)\)", rest)) and FIGURE_REF.search(m[1]):
+        return m[1]
+    lead = re.match(r"[\s,;:]*(?:(?:see|cf\.)\s+)?", rest, re.IGNORECASE)
+    ref = FIGURE_REF.match(rest, lead.end() if lead else 0)
+    return ref[0] if ref else ""
+
+
+def cited_legends(
+    paragraphs: Sequence[Paragraph],
+    own: Paragraph,
+    quote: str,
+    also: Sequence[str] = (),
+) -> tuple[Paragraph, ...]:
+    """The paragraphs of the legends a claim cites (decision 0029): of each
+    figure or table its ``quote`` names, the reference just after the quote
+    names (:func:`cited_just_after`), or ``also`` names (its display facet's
+    quote). A claim in a legend cites the rest of that legend."""
+    at = own.text.find(quote)
+    after = cited_just_after(own.text, at + len(quote)) if at >= 0 else ""
+    wanted = set().union(*(figures_named(t) for t in (quote, after, *also)))
+    if m := LEGEND.match(own.section):
+        wanted.add(_figure(*m.groups()))
+    return tuple(
+        p
+        for p in paragraphs
+        if p is not own
+        and (m := LEGEND.match(p.section))
+        and _figure(*m.groups()) in wanted
+    )
+
+
 def in_scope(section: str, scope: Sequence[str]) -> bool:
     """Whether a paragraph's section is audited: some pattern in ``scope``
     (a regular expression) matches at its start, so ``"Results"`` takes

@@ -28,7 +28,7 @@ WHERE = {"R1.1.a": "R1.1", "R1.1.b": "R1.1"}
 PARAS = {"R1.1": TEXT}
 
 
-def answer(claims, version="decompose v4"):
+def answer(claims, version="decompose v5"):
     return parse_answer(json.dumps({"instructions": version, "claims": claims}))
 
 
@@ -224,7 +224,7 @@ def test_bad_facet_name_is_described():
     with pytest.raises(
         AnswerError, match="In claim 1, facet 1, facet: Input should be"
     ):
-        parse_answer(json.dumps({"instructions": "decompose v4", "claims": bad}))
+        parse_answer(json.dumps({"instructions": "decompose v5", "claims": bad}))
 
 
 # --- From segment answers to observations ------------------------------------
@@ -256,7 +256,7 @@ def test_example_audit_from_segment_to_results_observations(tmp_path, capsys):
     assert "decompose-R1.2.a.md" in capsys.readouterr().out
     reply = tmp_path / "reply.txt"
     dec = {
-        "instructions": "decompose v4",
+        "instructions": "decompose v5",
         "claims": [
             {"id": "R1.2.a", "facets": [
                 {"facet": "population", "quote": "Twelve mice", "states": "12 mice.",
@@ -298,3 +298,20 @@ def test_example_audit_from_segment_to_results_observations(tmp_path, capsys):
         "Twelve mice",
         2,
     )
+
+
+def test_a_claim_followed_by_a_figure_reference_needs_its_display_facet():
+    no_display = [
+        {
+            **GOOD[0],
+            "facets": [f for f in GOOD[0]["facets"] if f["facet"] != "display"],
+        },
+        GOOD[1],
+    ]
+    assert check_answer(answer(no_display), CLAIMS, WHERE, PARAS) == [
+        (
+            "Claim R1.1.a cites a figure or table ('Figure 2', just after it); give "
+            "its display facet, quoting the reference."
+        )
+    ]
+    assert check_answer(answer(GOOD), CLAIMS, WHERE, PARAS) == []

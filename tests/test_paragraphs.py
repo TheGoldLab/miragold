@@ -7,6 +7,8 @@ import pytest
 
 from miragold.paragraphs import (
     Paragraph,
+    cited_just_after,
+    cited_legends,
     in_scope,
     join_page_starts,
     read_paragraphs,
@@ -128,3 +130,44 @@ def test_page_starts_follow_a_split_and_a_join():
     head, tail = split_page_starts([[0, 4], [10, 5]], 6)
     assert (head, tail) == ([[0, 4]], [[0, 4], [4, 5]])
     assert join_page_starts([[0, 4]], [[0, 4], [4, 5]], 7) == [[0, 4], [11, 5]]
+
+
+def para(label, section, text, number=1):
+    return Paragraph(label=label, section=section, number=number, text=text)
+
+
+@pytest.mark.parametrize(
+    ("text", "cited"),
+    [
+        (" (Figure 3A).", "Figure 3A"),
+        ("; see Fig. 2B and C.", "Fig. 2B"),
+        (" (Figure 4—figure supplement 1; Lee et al., 2019)", "Figure 4—figure supplement 1; Lee et al., 2019"),
+        (" (Lee et al., 2019).", ""),
+        (", which was larger in block B (Figure 3).", ""),
+    ],
+)  # fmt: skip
+def test_a_reference_just_after_a_claim_is_found(text, cited):
+    assert cited_just_after("Rates rose" + text, len("Rates rose")) == cited
+
+
+def test_a_claim_cites_the_legends_of_the_figures_it_names_or_is_followed_by():
+    own = para("R1.1", "Results › Rates", "Rates rose (Figure 3A). Times fell.")
+    paragraphs = [
+        own,
+        para("F3.1", "Figure 3 legend", "Each point is one rat."),
+        para("F3.2", "Figure 3 legend", "Bars are SEM.", 2),
+        para("F4.1", "Figure 3—figure supplement 1 legend", "Other rats."),
+        para("F5.1", "Figure 5 legend", "Unrelated."),
+        para("T1.1", "Table 1 caption", "Counts."),
+    ]
+    labels = lambda found: [p.label for p in found]
+    assert labels(cited_legends(paragraphs, own, "Rates rose")) == ["F3.1", "F3.2"]
+    assert labels(cited_legends(paragraphs, own, "Times fell.")) == []
+    # the display facet's quote names a figure the claim cites further on
+    also = ("Figure 3—figure supplement 1", "Table 1")
+    assert labels(cited_legends(paragraphs, own, "Times fell.", also)) == [
+        "F4.1",
+        "T1.1",
+    ]
+    # a claim in a legend cites the rest of that legend
+    assert labels(cited_legends(paragraphs, paragraphs[1], "one rat")) == ["F3.2"]

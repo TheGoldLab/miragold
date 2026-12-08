@@ -1,6 +1,6 @@
 ---
 step: derive
-version: 6
+version: 7
 ---
 
 # Recompute the claims' numbers
@@ -144,8 +144,9 @@ it is run on, add an entry to the claim's `tests`:
   proportions or counts): `[lowest, highest]`, such as `[0, 1]`.
 - `stated_unit` (only if the text says what one value is): `says`, one of
   the words above, and `quote`, the words that say it, copied exactly from
-  the claim's paragraph or the Methods ("twelve mice", "all trials were
-  pooled").
+  the claim's paragraph, a legend it cites, or the Methods ("twelve mice",
+  "all trials were pooled", "each point is one participant"). Look in the
+  legend too before leaving this out.
 - `p` (only if the script reruns the test itself): `key`, where the
   script saves the p it gets; `how`, `executed` (the authors' code,
   run) or `recomputed` (your own test); and, for a bootstrap or
@@ -162,7 +163,7 @@ script in a `python` block, and nothing else:
 
 ```json
 {
-  "instructions": "derive v6",
+  "instructions": "derive v7",
   "claims": [
     {"claim": "R1.2.a",
      "values": [

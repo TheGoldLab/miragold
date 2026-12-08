@@ -34,7 +34,10 @@ Claim types:
 
 New-result claims are decomposed from the start into **facets**: quantity,
 population, analysis, condition, and display (figure/table). Each facet is
-traced and compared separately.
+traced and compared separately. The legend of a figure a claim cites is
+part of the paper's text about that claim: trace and derive may quote it,
+and the record counts it as Results
+([0029](decisions/0029-cited-legends-are-text.md)).
 
 ### Evidence graph
 
