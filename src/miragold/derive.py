@@ -157,6 +157,23 @@ class Cannot(Frozen):
 
 UNITS = ("trial", "block", "session", "cell", "animal", "participant", "other")
 """The words for what one observation of a test is (decision 0015, item 6)."""
+UNIT_WORDS = {
+    "trial": r"trials?",
+    "block": r"blocks?",
+    "session": r"sessions?",
+    "cell": r"cells?|neurons?",
+    "animal": r"animals?|mouse|mice|rats?|monkeys?",
+    "participant": r"participants?|subjects?|people|persons?|volunteers?",
+}
+"""How a text names each unit (other than ``other``), as regular expressions."""
+
+
+def names_unit(text: str, unit: str) -> str | None:
+    """The first word in ``text`` that names ``unit`` (:data:`UNIT_WORDS`),
+    or ``None``."""
+    words = UNIT_WORDS.get(unit)
+    found = words and re.search(rf"\b(?:{words})\b", text, re.IGNORECASE)
+    return found.group(0) if found else None
 
 
 class StatedUnit(Frozen):
@@ -198,8 +215,10 @@ class TestData(Frozen):
     (``<groups>/<group>/0``, ...)."""
     bounds: tuple[float, float] | None = None
     """The lowest and highest the values can be, for proportions and counts."""
-    stated_unit: StatedUnit | None = None
-    """Only when the text states it."""
+    stated_unit: StatedUnit | Literal["not stated"]
+    """The words that say what one value is, or ``"not stated"`` when neither
+    the claim's paragraph, a legend it cites, nor the Methods says. Required,
+    so that a skipped answer is not read as the paper's silence."""
     p: RerunP | None = None
     """Only when the script reruns the test itself, not just its values."""
 
@@ -649,7 +668,7 @@ def _tests_problems(answer: ClaimValues, h: ClaimTask, workspace: Path) -> Probl
             problems.add(
                 "bad-bounds", f"{where}: bounds are [lowest, highest], lowest first."
             )
-        if t.stated_unit is not None:
+        if isinstance(t.stated_unit, StatedUnit):
             if t.stated_unit.says not in UNITS:
                 problems.add(
                     "bad-unit",

@@ -536,7 +536,10 @@ is the one trace found; if none was found, the rerun's is assumed, and
 the finding says so. When the rerun runs the authors' code and trace
 found that it sets a seed, nothing is added. The tool compares the N with
 the N the text states, and the unit with the text's: different is
-*differs*, and a unit the text does not state is *not described*. From the
+*differs*. The reply must say, for each test, what the text says one value
+is or that it does not say; only then is the unit *not described*, and
+*not verifiable* instead if the claim's own words name the unit the script
+uses ("in 9 of 12 rats"), so a person reads it. From the
 values, the claim card shows, with no status, N and skew in each group,
 the ratio of the largest variance to the smallest, the share of tied
 values for a rank test, and the share at a floor or ceiling. It also shows,

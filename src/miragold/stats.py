@@ -771,7 +771,9 @@ def derived_test_findings(workspace: Path, settings: Settings) -> list[Finding]:
     see :func:`resampling_margin`.
     """
     paragraphs = {p.label: p for p in read_paragraphs(workspace / PARAGRAPHS)}
-    where = {c.id: c.paragraph for c in decompose.to_decompose(workspace)}
+    claims = decompose.to_decompose(workspace)
+    where = {c.id: c.paragraph for c in claims}
+    quotes = {c.id: c.quote for c in claims}
     cited = decompose.legends_cited(workspace)
     reported = {
         c.id: c.tests
@@ -811,6 +813,7 @@ def derived_test_findings(workspace: Path, settings: Settings) -> list[Finding]:
                     saved,
                     derivation,
                     paragraph,
+                    quotes[c.claim],
                     cited.get(c.claim, ()),
                     workspace,
                     settings.manuscript,
@@ -960,6 +963,7 @@ def _unit_findings(
     saved: Mapping,
     derivation: Derivation,
     p: Paragraph,
+    claim_quote: str,
     legends: Sequence[str],
     workspace: Path,
     manuscript: str,
@@ -1017,7 +1021,21 @@ def _unit_findings(
             )
         )  # fmt: skip
     scope = "unit of analysis"
-    if d.stated_unit is None:
+    if d.stated_unit == "not stated":
+        word = derive.names_unit(claim_quote, unit.value)
+        if word:  # the assistant may have missed it: let a person read it
+            out.append(
+                finding(
+                    scope,
+                    f"The derivation recomputes {_statistic(t)} with one value per "
+                    f"{unit.value}. The answer says the text does not say what one "
+                    f"value is, but the claim names {word}.",
+                    data,
+                    status=Status.NOT_VERIFIABLE,
+                    reason=f"Read the claim: does '{word}' say what one value is?",
+                )
+            )
+            return out
         out.append(
             finding(
                 scope,

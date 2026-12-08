@@ -63,7 +63,7 @@ def ws(tmp_path):
 
 
 def reply(values, cannot=(), script=SCRIPT):
-    answer = {"instructions": "derive v7", "claims": [{"claim": "R1.1.a",
+    answer = {"instructions": "derive v8", "claims": [{"claim": "R1.1.a",
               "values": values, "cannot": list(cannot)}]}  # fmt: skip
     text = f"```json\n{json.dumps(answer)}\n```\n"
     return text + (f"\n```python\n{script}```\n" if script else "")
@@ -202,7 +202,7 @@ def test_a_number_the_code_sets_is_quoted_from_the_code(ws):
     def answer(**setting):
         entry = {"for": "V1", "file": "fit.py", "lines": [2, 2], "value": 75}
         claims = [{"claim": "R1.1.a", "in_code": [{**entry, **setting}]}]
-        return json.dumps({"instructions": "derive v7", "claims": claims})
+        return json.dumps({"instructions": "derive v8", "claims": claims})
 
     def kinds(**setting):
         _, problems = derive.import_answer(ws, s, answer(**setting), "T",
@@ -464,7 +464,7 @@ def ws_two(tmp_path):
 
 
 def both(*claims):
-    answer = {"instructions": "derive v7", "claims": list(claims)}
+    answer = {"instructions": "derive v8", "claims": list(claims)}
     return f"```json\n{json.dumps(answer)}\n```\n\n```python\n{BOTH}```\n"
 
 
@@ -556,8 +556,9 @@ def ws_test(tmp_path):
 
 def reply_for_test(**test):
     entry = {"test": 1, "n": "test_1/n", "unit": "test_1/unit",
-             "source": "data/trials.json", "groups": "test_1/groups"} | test  # fmt: skip
-    answer = {"instructions": "derive v7", "claims": [{"claim": "R1.1.a",
+             "source": "data/trials.json", "groups": "test_1/groups",
+             "stated_unit": "not stated"} | test  # fmt: skip
+    answer = {"instructions": "derive v8", "claims": [{"claim": "R1.1.a",
               "cannot": [{"for": f"V{i}", "reason": "r"} for i in (1, 2, 3)],
               "tests": [entry]}]}  # fmt: skip
     return f"```json\n{json.dumps(answer)}\n```\n\n```python\n{TEST_SCRIPT}```\n"
@@ -591,6 +592,37 @@ def test_n_and_unit_are_compared_with_the_text_and_the_data_described(ws_test):
     assert context.assumes.startswith("Assumes independent observations")
     assert context.data.startswith("Data: A, N = 6, skew ")
     assert "variance ratio 10 (largest to smallest)" in context.data
+
+
+def test_what_one_value_is_must_be_answered(ws_test):
+    reply = reply_for_test().replace(', "stated_unit": "not stated"', "")
+    _, problems = derive.import_answer(
+        ws_test, settings.load(ws_test), reply, "T", approve=lambda p, c: True
+    )
+    assert problems and "stated_unit" in problems[0], problems
+
+
+@pytest.mark.parametrize(
+    ("unit", "status"),
+    [
+        ("session", "not_described"),
+        # the claim says "12 mice": the answer may have missed it
+        ("animal", "not_verifiable"),
+    ],
+)
+def test_a_unit_not_stated_is_not_described_unless_the_claim_names_it(
+    ws_test, unit, status
+):
+    from miragold import stats
+
+    reply = reply_for_test().replace('"unit": "session"', f'"unit": "{unit}"')
+    s = settings.load(ws_test)
+    _, problems = derive.import_answer(
+        ws_test, s, reply, "T", approve=lambda p, c: True
+    )
+    assert problems == []
+    found = {f.scope: f for f in stats.derived_test_findings(ws_test, s)}
+    assert found["unit of analysis"].status == status
 
 
 def test_a_saved_unit_must_be_one_of_the_words(ws_test):

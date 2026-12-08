@@ -259,3 +259,11 @@ workspaces.
     copied by its name and p, with no statistic (decompose instructions
     v4). The tool has nothing to work p out from, so it gives no finding
     for that; the settings and a rerun's p are compared as for any test.
+- 2026-12-08: **What one value is, always answered** (derive instructions
+  v8). In one audit, every derive reply left out the unit the text
+  states, even where the test's own words named the unit, and the
+  tool read each gap as *Not described*. A reply must now give the words
+  or say `"not stated"`. When it says not stated but the claim's own words
+  name the unit the script uses, the finding is *Not verifiable*, for a
+  person to read, rather than *Not described*. A rank test (Spearman's ρ,
+  printed as r) is no longer taken to assume normality.

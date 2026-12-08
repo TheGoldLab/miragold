@@ -1,6 +1,6 @@
 ---
 step: derive
-version: 7
+version: 8
 ---
 
 # Recompute the claims' numbers
@@ -142,11 +142,14 @@ it is run on, add an entry to the claim's `tests`:
   facts about them, such as N and skew in each group.
 - `bounds` (only for values that cannot go below or above a limit, such as
   proportions or counts): `[lowest, highest]`, such as `[0, 1]`.
-- `stated_unit` (only if the text says what one value is): `says`, one of
-  the words above, and `quote`, the words that say it, copied exactly from
-  the claim's paragraph, a legend it cites, or the Methods ("twelve mice",
-  "all trials were pooled", "each point is one participant"). Look in the
-  legend too before leaving this out.
+- `stated_unit`, always: what the text says one value is. Read the test's
+  own words first ("r between speed and accuracy per mouse", "accuracy
+  rose in 9 of 12 rats"), then the rest of the
+  claim's paragraph, a legend it cites, and the Methods. Give `says`, one
+  of the words above, and `quote`, the words that say it, copied exactly
+  ("twelve mice", "all trials were pooled", "each point is one
+  participant"). Only if none of these says it, give `"not stated"`
+  instead; the report then says the paper does not describe it.
 - `p` (only if the script reruns the test itself): `key`, where the
   script saves the p it gets; `how`, `executed` (the authors' code,
   run) or `recomputed` (your own test); and, for a bootstrap or
@@ -163,7 +166,7 @@ script in a `python` block, and nothing else:
 
 ```json
 {
-  "instructions": "derive v7",
+  "instructions": "derive v8",
   "claims": [
     {"claim": "R1.2.a",
      "values": [
