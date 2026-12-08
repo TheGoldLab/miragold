@@ -58,6 +58,7 @@ from miragold.schema import (
     Source,
     Status,
     Trace,
+    Unverifiable,
     Value,
 )
 from miragold.settings import Settings
@@ -113,6 +114,7 @@ class FindingAnswer(Frozen):
     tolerance: str | None = None
     not_described_in: tuple[Source, ...] = ()
     reason: str | None = None
+    unverifiable: Unverifiable | None = None
     summary: NonEmptyStr
     effect: Effect = Effect.UNKNOWN
 
@@ -525,6 +527,7 @@ def _claim_findings(
                     observations=tuple(items.values()),
                     not_described_in=f.not_described_in,
                     reason=f.reason,
+                    unverifiable=f.unverifiable,
                     effect=f.effect,
                 )
             )

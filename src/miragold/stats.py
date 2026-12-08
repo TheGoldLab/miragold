@@ -69,6 +69,7 @@ from miragold.schema import (
     Relation,
     Source,
     Status,
+    Unverifiable,
     Value,
 )
 from miragold.settings import Settings
@@ -299,7 +300,11 @@ def claim_test_findings(
             out.append(_unverifiable(finding, Facet.QUANTITY, scope, shown, result))
         elif stated.relation is Relation.APPROX:
             reason = "p is printed as approximate"
-            out.append(_unverifiable(finding, Facet.QUANTITY, scope, shown, reason))
+            out.append(
+                _unverifiable(
+                    finding, Facet.QUANTITY, scope, shown, reason, Unverifiable.WORDING
+                )
+            )
         else:
             values, comparison = _compare("p", stated, result, Kind.P)
             text = f"Worked out from {_statistic(t)}, p = {_fmt(result)}."
@@ -370,7 +375,12 @@ def claim_test_findings(
 
 
 def _unverifiable(
-    finding, facet: Facet, scope: str, shown: str, reason: str
+    finding,
+    facet: Facet,
+    scope: str,
+    shown: str,
+    reason: str,
+    kind: Unverifiable = Unverifiable.NOT_RECOMPUTED,
 ) -> Finding:
     return finding(
         facet,
@@ -378,6 +388,7 @@ def _unverifiable(
         f"The text reports {shown}; {reason}.",
         status=Status.NOT_VERIFIABLE,
         reason=reason[0].upper() + reason[1:] + ".",
+        unverifiable=kind,
     )
 
 
@@ -609,6 +620,7 @@ def _setting_findings(
                     [o for _, o in text],
                     status=Status.NOT_VERIFIABLE,
                     reason="The code that sets this was not found in the materials.",
+                    unverifiable=Unverifiable.NOT_IN_MATERIALS,
                 )
             )
         elif not text:
@@ -633,6 +645,7 @@ def _setting_findings(
                     status=Status.NOT_VERIFIABLE,
                     reason="One of them is not among the settings the tool compares; "
                     "compare the quotes.",
+                    unverifiable=Unverifiable.NOT_RECOMPUTED,
                 )
             )
         elif (
@@ -716,6 +729,7 @@ def _setting_findings(
                     text_obs,
                     status=Status.NOT_VERIFIABLE,
                     reason="The check may have been run outside the shared code.",
+                    unverifiable=Unverifiable.NOT_IN_MATERIALS,
                 )
             )
         elif in_code:
@@ -928,6 +942,7 @@ def _rerun_p_finding(
             **common,
             status=Status.NOT_VERIFIABLE,
             reason="P is printed as approximate.",
+            unverifiable=Unverifiable.WORDING,
         )
     return Finding(
         **common,
@@ -1033,6 +1048,7 @@ def _unit_findings(
                     data,
                     status=Status.NOT_VERIFIABLE,
                     reason=f"Read the claim: does '{word}' say what one value is?",
+                    unverifiable=Unverifiable.WORDING,
                 )
             )
             return out
@@ -1067,6 +1083,7 @@ def _unit_findings(
                 status=Status.NOT_VERIFIABLE,
                 reason="One of them is not among the units the tool compares; "
                 "compare the quotes.",
+                unverifiable=Unverifiable.NOT_RECOMPUTED,
             )
         )
         return out

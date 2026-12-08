@@ -20,6 +20,7 @@ from miragold.schema import (
     Obtained,
     Source,
     Status,
+    Unverifiable,
 )
 
 EXAMPLE = Path(__file__).resolve().parents[1] / "examples" / "example-audit"
@@ -80,6 +81,7 @@ def test_a_review_is_given_beside_the_computed_status(ws):
     review.add(ws / review.LOG, review.Entry(
         operation=review.Operation.OVERRIDE, target_kind=review.Target.FINDING,
         target=finding.id, status=Status.NOT_VERIFIABLE, reason="A made-up reason.",
+        unverifiable=Unverifiable.NOT_IN_MATERIALS,
         reviewer="A. Reviewer", date=datetime.date(2026, 12, 1),
         fingerprint=review.fingerprint(finding),
     ))  # fmt: skip
@@ -94,6 +96,7 @@ def test_a_review_is_given_beside_the_computed_status(ws):
         "date": "2026-12-01",
         "reason": "A made-up reason.",
         "status": "not_verifiable",
+        "unverifiable": "not_in_materials",
     }
     claim = next(c for c in rec.claims if c.id == finding.claim_id)
     review.add(ws / review.LOG, review.Entry(

@@ -1,6 +1,6 @@
 ---
 step: compare
-version: 8
+version: 9
 ---
 
 # Compare what each source says about each claim
@@ -75,7 +75,8 @@ give that prediction as `predicted`. Never set a status by a p-value.
   `"< 0.05"`; "no reliable difference", "uncorrelated", or "neither
   predominating" as `"≥ 0.05"`. Read "majority" as `"> 0.5"` of a share.
   The observed value is the p value or share the code or data give. Wording
-  with no threshold ("comparable", "similar") is `not_verifiable`.
+  with no threshold ("comparable", "similar") is `not_verifiable`
+  (`wording`), with the values that bear on it among its observations.
 
 ## Each finding
 
@@ -98,7 +99,14 @@ give that prediction as `predicted`. Never set a status by a p-value.
     searched for 'cutoff', 'threshold'.");
   - `not_verifiable`, when the comparison cannot be made: give the
     `reason`, without implying fault ("The data for block B are not in
-    the materials.").
+    the materials."), and its kind as `unverifiable`, one of:
+
+    | `unverifiable` | when |
+    |---|---|
+    | `wording` | the text gives nothing exact to check: a word with no threshold ("comparable", "a close match"), or a number printed as approximate with nothing to compare it to; say in the summary which values bear on it |
+    | `not_recomputed` | the materials would allow the check, but no value was recomputed for it (it is among the values that could not be recomputed, or none was asked for) |
+    | `not_in_materials` | the check needs data or code that are not in the materials |
+    | `outside_materials` | no data or code could show it: an ethics approval, how participants were recruited, a step done by hand |
 - `summary`: one or two neutral sentences, in the form "The Results state
   X. The code does Y." No adjectives about the authors or the work, and
   no guesses at causes.
@@ -121,7 +129,7 @@ For a step stated in words only ("responses were z-scored"), give the
 status with a `tolerance` saying what had to match. If the code does not
 carry out the step, the finding is `not_described` in `code`; if the step
 cannot be seen in code at all (how participants were recruited), it is
-`not_verifiable`, with the reason. Give two findings, each with a `scope`,
+`not_verifiable` (`outside_materials`), with the reason. Give two findings, each with a `scope`,
 only when the claim states two steps that come out differently.
 
 ## Your answer
@@ -131,7 +139,7 @@ nothing else, in this form:
 
 ```json
 {
-  "instructions": "compare v8",
+  "instructions": "compare v9",
   "claims": [
     {"claim": "R1.2.a",
      "findings": [
@@ -148,6 +156,7 @@ nothing else, in this form:
      "findings": [
        {"facet": "quantity", "observations": ["O5"], "status": "not_verifiable",
         "reason": "The data for block B are not in the materials.",
+        "unverifiable": "not_in_materials",
         "summary": "The Results state 120 trials. The data for block B are not in the materials."}
      ]},
     {"claim": "M2.1.c",

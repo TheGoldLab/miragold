@@ -284,6 +284,17 @@ def test_operations_fit_their_target():
         entry(operation=review.Operation.SPLIT, target_kind=review.Target.FINDING)
 
 
+def test_an_override_to_not_verifiable_gives_the_kind_of_reason():
+    on_finding = {"operation": review.Operation.OVERRIDE,
+                  "target_kind": review.Target.FINDING, "target": "F3.B.a/quantity"}  # fmt: skip
+    with pytest.raises(ValueError, match="kind of reason"):
+        entry(**on_finding, status=Status.NOT_VERIFIABLE)
+    with pytest.raises(ValueError, match="kind of reason"):
+        entry(**on_finding, status=Status.CONSISTENT, unverifiable="wording")
+    e = entry(**on_finding, status=Status.NOT_VERIFIABLE, unverifiable="wording")
+    assert e.unverifiable == "wording"
+
+
 def test_entries_take_only_their_payload():
     entry(operation=review.Operation.CONFIRM)
     with pytest.raises(ValueError, match="takes nothing else"):
@@ -534,7 +545,8 @@ def test_a_finding_is_added_to_a_claim_with_a_new_id(served):
     add = {"operation": "add", "target_kind": "finding", "target": "F3.B.a",
            "reason": "The mice are not checked.", "reviewer": "A. Reviewer",
            "claim": "F3.B.a", "facet": "population", "status": "not_verifiable",
-           "why": "The data do not name the mice.", "effect": "indirect",
+           "why": "The data do not name the mice.", "unverifiable": "not_in_materials",
+           "effect": "indirect",
            "summary": "The legend states 12 mice; the data do not identify mice.",
            "evidence": [{"source": "results", "statement": "12 mice.",
                          "quote": pick("12 mice")}]}  # fmt: skip

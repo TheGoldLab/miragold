@@ -29,6 +29,7 @@ from miragold.schema import (
     Source,
     Status,
     Trace,
+    Unverifiable,
     Value,
 )
 
@@ -198,7 +199,13 @@ def test_not_verifiable_requires_reason():
     with pytest.raises(ValidationError):
         differs_finding(**kwargs)
     reason = "Data for this analysis are not included in the materials provided."
-    assert differs_finding(**kwargs, reason=reason).reason == reason
+    with pytest.raises(ValidationError, match="kind of reason"):
+        differs_finding(**kwargs, reason=reason)
+    kind = Unverifiable.NOT_IN_MATERIALS
+    found = differs_finding(**kwargs, reason=reason, unverifiable=kind)
+    assert (found.reason, found.unverifiable) == (reason, kind)
+    with pytest.raises(ValidationError, match="kind of reason"):
+        differs_finding(unverifiable=kind)
 
 
 def test_record_rejects_duplicate_and_dangling_ids():

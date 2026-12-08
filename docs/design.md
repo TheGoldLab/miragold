@@ -78,7 +78,7 @@ graph.
 | Consistent | All available sources agree |
 | Differs | Two or more sources state different things |
 | Not described | The code/data do something the manuscript does not state (or vice versa) |
-| Not verifiable | Could not be checked; the reason is always given (e.g. data not shared) |
+| Not verifiable | Could not be checked; the reason is always given, with its kind: *wording* (no threshold; the reader judges), *not recomputed* (the audit could have, but did not), *not in the materials* (data or code not shared), or *outside the materials* (no data could show it) ([0032](decisions/0032-kinds-of-not-verifiable.md)) |
 
 *Consistent* and *Differs* always state how the sources were compared (exact,
 reported precision, design vs realization, or direction) and the tolerance
@@ -171,7 +171,9 @@ Override of each, stale in the same way.
 Every record names who drafted it (`AuditRecord.drafted_by`: a person, or a
 model with its ID and stage, and the date); a claim, observation, finding,
 or derivation names its own drafter only when it differs (schema version 5,
-[0010](decisions/0010-provenance-and-review.md)).
+[0010](decisions/0010-provenance-and-review.md)). Schema version 6 adds the
+kind of reason to each *not verifiable* finding
+([0032](decisions/0032-kinds-of-not-verifiable.md)).
 
 Each audit carries a generated paragraph on where it stands
 (`miragold.status`): who drafted the claims and the findings (each

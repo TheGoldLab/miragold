@@ -682,7 +682,7 @@ WHOLE = {"observations": ["O1", "O2"], "basis": "exact",
 
 
 def whole_answer(*findings):
-    return json.dumps({"instructions": "compare v8", "claims": [
+    return json.dumps({"instructions": "compare v9", "claims": [
         {"claim": "M1.1.a", "findings": list(findings)}]})  # fmt: skip
 
 

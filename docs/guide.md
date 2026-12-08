@@ -649,7 +649,15 @@ the values the code sets, compared exactly. The reply gives the
 findings by those labels: which items each compares, the basis, and the
 comparisons; the tool computes each status from the values. A finding the
 record's rules refuse (a comparison with one source, a status that
-contradicts the values) is sent back with the reason. `miragold record`
+contradicts the values) is sent back with the reason. A finding that is
+*not verifiable* gives its reason and one of four kinds of reason:
+*wording* (a word with no threshold, such as "comparable", for the reader
+to judge from the values shown), *not recomputed* (the materials would
+allow the check, but the audit did not make it), *not in the materials*
+(it needs data or code that were not shared), or *outside the materials*
+(no data or code could show it, such as an ethics approval)
+([0032](decisions/0032-kinds-of-not-verifiable.md)). The tool's own
+findings on tests give theirs too. `miragold record`
 then puts every claim of step 3, these findings, and the tool's findings on
 each copied test together, with the lines shown beside each test (the
 record's `context`).
@@ -777,7 +785,8 @@ prints the file's full path to open in your browser
   grey, and a heading with nothing audited under it says *not audited*;
 - on the right, three tabs ([0030](decisions/0030-whole-paper-into-claims.md)):
   - **About**: the audit's header and footer, the counts, a table of
-    outcomes by section, the status paragraph, coverage, and *What could
+    outcomes by section with the *not verifiable* findings counted by kind
+    of reason, the status paragraph, coverage, and *What could
     not be checked* (the gaps in the materials, each also noted on the
     cards of the claims it affects);
   - **Claims**: a card for each claim, setting out what the Results,
@@ -838,7 +847,8 @@ ends the card
   (those that differ or are not described, and not yet reviewed, are
   selected for you), choose one decision, and, if you like, write the reason
   once. The decision says the selected findings are correct, marks them with
-  a new status, edits the evidence (one finding selected), removes them, or
+  a new status (*not verifiable* also asks for the kind of reason), edits
+  the evidence (one finding selected), removes them, or
   adds a finding the audit missed. The optional *Response* box is a note on
   the whole claim, such as what was changed in a later version of the paper;
   it does not count as reviewing it. It can be saved with the decision or
@@ -1067,7 +1077,7 @@ miragold reads.
 | Obtained | How an observation was got: *quoted* (paper), *read* (code inspected), *executed* (authors' code run), *recomputed* (the audit's own computation), or *computed* (worked out by the tool from numbers the paper prints, such as p from t) |
 | Derivation | A script in `derivations/` that runs the authors' code or recomputes a value; its outputs are read back by key |
 | Finding | The comparison of sources for one facet, or for a whole procedure: a status, a neutral summary, the observations compared, and the potential effect on the result |
-| Status | *Consistent*, *Differs*, *Not described*, or *Not verifiable* (with a reason) |
+| Status | *Consistent*, *Differs*, *Not described*, or *Not verifiable* (with a reason, and its kind: wording, not recomputed, not in the materials, or outside the materials) |
 | Basis, tolerance | How sources were compared (exact, reported precision, design vs realization, direction) and how far they may differ ([0006](decisions/0006-comparison-rules.md)) |
 | Computed status | A status that follows from the stored values and tolerance, never set by hand ([0007](decisions/0007-structured-values.md)) |
 | Trace state | Whether a claim is *pending*, *traced*, traced *via dependencies* (interpretations), or *deferred* (rests on a citation) |

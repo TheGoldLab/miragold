@@ -51,6 +51,7 @@ record.
 | [0029](0029-cited-legends-are-text.md) | The legend of a figure a claim cites is part of its text | |
 | [0030](0030-whole-paper-into-claims.md) | Passages not counted and values across claims as cards; no Whole paper tab | |
 | [0031](0031-silence-rests-on-a-search.md) | Saying a source is silent rests on a search the tool repeats | |
+| [0032](0032-kinds-of-not-verifiable.md) | Each *Not verifiable* finding names one of four kinds of reason | |
 
 2026-11-04: The tool was renamed from rigoraudit to miragold. The name
 was replaced in the records above, and nothing else in them was changed.

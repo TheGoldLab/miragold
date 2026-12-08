@@ -65,6 +65,7 @@ from miragold import report as report_page
 from miragold.paragraphs import PARAGRAPHS, Paragraph, read_paragraphs
 from miragold.schema import (
     RECORD,
+    UNVERIFIABLE_LABELS,
     AuditRecord,
     Basis,
     Claim,
@@ -81,6 +82,7 @@ from miragold.schema import (
     Obtained,
     Source,
     Status,
+    Unverifiable,
 )
 
 MAX_BODY = 64 * 1024
@@ -119,6 +121,7 @@ SCRIPT = """
   const REVIEWER = __REVIEWER__;
   const FACETS = __FACETS__;
   const EFFECTS = __EFFECTS__;
+  const KINDS = __KINDS__;
   const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
   const options = (pairs, chosen) => pairs.map(([v, l]) =>
     `<option value="${esc(v)}"${v === chosen ? " selected" : ""}>${esc(l)}</option>`).join("");
@@ -329,6 +332,7 @@ SCRIPT = """
     <p class="rv-quote" data-if="consistent differs">Compared by exact match. A comparison of numbers, or evidence from the data, goes in the record, where its derivation is named.</p>
     <div data-if="not_described"><b>Silent sources</b> ${["methods", "results", "code"].map((x) =>
       `<label class="rv-keep"><input type="checkbox" name="silent" value="${x}">${x}</label>`).join("")}</div>
+    <label data-if="not_verifiable">Kind of reason <select name="why-kind">${options(KINDS)}</select></label>
     <label data-if="not_verifiable">Why it could not be checked <textarea name="why"></textarea></label>
     <label>Potential effect <select name="effect">${options(EFFECTS, "unknown")}</select></label>
     <label>Summary <textarea name="summary"></textarea></label>`;
@@ -382,6 +386,7 @@ SCRIPT = """
           ["", "None"]];
         return `<div data-picks><b>Findings</b>${picks || "<p class='rv-quote'>No findings yet.</p>"}</div>
           <label>Decision <select name="decision">${options(choices, fs.length ? "confirm" : "add")}</select></label>
+          <label data-nv>Why they could not be checked <select name="kind">${options(KINDS)}</select></label>
           <div data-when="edit_trace"><div data-keep></div>
             <label>Summary <textarea name="trace-summary"></textarea></label></div>
           <div data-when="add">${addFields}</div>
@@ -411,6 +416,7 @@ SCRIPT = """
           showWhen(f, choice);
           f.querySelector("[data-picks]").hidden = choice === "add" || choice === "";
           f.reason.closest("label").hidden = choice === "";
+          f.querySelector("[data-nv]").hidden = d !== "status:not_verifiable";
           if (choice === "edit_trace") keep();
         };
         f.refresh = show;
@@ -428,8 +434,10 @@ SCRIPT = """
         const finding = (operation, target, more = {}) => ({operation, target_kind: "finding", target, ...more});
         if (d === "confirm" || d === "remove" || d.startsWith("status:")) {
           if (!ticked.length) throw new Error("Not saved: select at least one finding.");
+          const status = d.slice("status:".length);
+          const kind = status === "not_verifiable" ? {unverifiable: f.kind.value} : {};
           for (const t of ticked) out.push(d.startsWith("status:")
-            ? finding("override", t, {status: d.slice("status:".length)}) : finding(d, t));
+            ? finding("override", t, {status, ...kind}) : finding(d, t));
         } else if (d === "edit_trace") {
           if (ticked.length !== 1) throw new Error("Not saved: select one finding, and only one, to edit its evidence.");
           out.push(finding("edit_trace", ticked[0], {
@@ -440,7 +448,7 @@ SCRIPT = """
           if (!f.evidence.length) throw new Error("Not saved: add at least one piece of evidence.");
           out.push(finding("add", id, {claim: id, facet: f.facet.value, scope: f.scope.value,
             status: f.status.value, silent: [...f.querySelectorAll("[name=silent]:checked")].map((x) => x.value),
-            why: f.why.value, effect: f.effect.value, summary: f.summary.value, evidence: f.evidence}));
+            why: f.why.value, unverifiable: f["why-kind"].value, effect: f.effect.value, summary: f.summary.value, evidence: f.evidence}));
         }
         const response = f.response.value.trim();
         if (response && response !== current.trim()) out.push({operation: "respond", target_kind: "claim", target: id, reason: response});
@@ -575,6 +583,13 @@ class ReviewError(Exception):
 
 def _text(payload: dict, key: str) -> str:
     return str(payload.get(key) or "").strip()
+
+
+def _kind(payload: dict) -> Unverifiable:
+    try:
+        return Unverifiable(payload.get("unverifiable"))
+    except ValueError:
+        raise ReviewError("Choose why it could not be checked.") from None
 
 
 def _anchor(
@@ -753,6 +768,7 @@ def _new_finding(
         reason=_text(payload, "why") or None
         if status is Status.NOT_VERIFIABLE
         else None,
+        unverifiable=_kind(payload) if status is Status.NOT_VERIFIABLE else None,
         effect=Effect(payload.get("effect") or Effect.UNKNOWN),
         drafted_by=drafter,
     )
@@ -877,6 +893,11 @@ def _checked(
             target = fields["finding"].id
         elif op is review.Operation.OVERRIDE:
             fields["status"] = Status(payload.get("status"))
+            if (
+                fields["status"] is Status.NOT_VERIFIABLE
+                and kind is review.Target.FINDING
+            ):
+                fields["unverifiable"] = _kind(payload)
         elif op is review.Operation.EDIT:
             if payload.get("type"):
                 fields["type"] = ClaimType(payload["type"])
@@ -941,11 +962,13 @@ def make_handler(
     types = json.dumps([t.value for t in ClaimType])
     facets = json.dumps([f.value for f in Facet])
     effects = json.dumps([[e.value, e.value.replace("_", " ")] for e in Effect])
+    kinds = json.dumps([[k.value, label] for k, label in UNVERIFIABLE_LABELS.items()])
     script = (
         SCRIPT.replace("__STATUSES__", statuses)
         .replace("__TYPES__", types)
         .replace("__FACETS__", facets)
         .replace("__EFFECTS__", effects)
+        .replace("__KINDS__", kinds)
         .replace("__REVIEWER__", json.dumps(reviewer))
     )
 

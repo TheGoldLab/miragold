@@ -9,7 +9,7 @@ import pytest
 from miragold import compare, decompose, segment, settings
 from miragold.decompose import Design, EffectName, EffectSize, ReportedTest, Statistic
 from miragold.paragraphs import Paragraph
-from miragold.schema import Drafter, DrafterKind, Obtained, Status, Trace
+from miragold.schema import Drafter, DrafterKind, Obtained, Status, Trace, Unverifiable
 from miragold.stats import (
     claim_test_findings,
     implied_n,
@@ -101,6 +101,9 @@ def test_a_statistic_the_tool_cannot_work_out_is_not_verifiable():
     ]
     assert f.status is Status.NOT_VERIFIABLE
     assert "cannot yet work out p" in f.reason
+    assert (
+        f.unverifiable is Unverifiable.NOT_RECOMPUTED
+    )  # the tool's gap, not the paper's
 
 
 def test_worked_values():

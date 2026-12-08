@@ -23,7 +23,7 @@ def derived(ws):  # noqa: F811
 
 
 def answer(*findings):
-    return json.dumps({"instructions": "compare v8", "claims": [
+    return json.dumps({"instructions": "compare v9", "claims": [
         {"claim": "R1.1.a", "findings": list(findings)}]})  # fmt: skip
 
 
@@ -32,7 +32,8 @@ PRECISION = {"facet": "quantity", "observations": ["O1", "O2"],
              "comparisons": [{"kind": "precision", "stated": ["O1.v1"], "observed": ["O2.v1"]}],
              "summary": "The Results state 75%. The data give 75%."}  # fmt: skip
 SILENT = {"facet": "condition", "observations": ["O3"], "status": "not_verifiable",
-          "reason": "The data do not record the block.", "summary": "s"}  # fmt: skip
+          "reason": "The data do not record the block.",
+          "unverifiable": "not_in_materials", "summary": "s"}  # fmt: skip
 
 
 def test_the_handoff_labels_every_observation_and_value(derived):
@@ -156,7 +157,7 @@ def test_claims_share_a_task_and_every_one_needs_findings(ws_two):  # noqa: F811
 
     a = {"claim": "R1.1.a", "findings": [finding("O1", "O2")]}
     b = {"claim": "R1.1.b", "findings": [finding("O3", "O4")]}
-    reply_ = {"instructions": "compare v8", "claims": [a]}
+    reply_ = {"instructions": "compare v9", "claims": [a]}
     _, problems = compare.import_answer(ws_two, json.dumps(reply_), "T")
     assert [p.kind for p in problems] == ["claim-missing"]
     reply_["claims"] = [a, b]

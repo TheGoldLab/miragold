@@ -22,6 +22,7 @@ from miragold.schema import (
     Source,
     Status,
     Trace,
+    Unverifiable,
     Value,
 )
 
@@ -85,6 +86,7 @@ def finding(cid, *observations):
         claim_id=cid,
         status=Status.NOT_VERIFIABLE,
         reason="r",
+        unverifiable=Unverifiable.NOT_RECOMPUTED,
         summary="s",
         observations=observations,
     )

@@ -45,6 +45,7 @@ from miragold.schema import (
     NonEmptyStr,
     Status,
     Trace,
+    Unverifiable,
 )
 
 LOG = PurePosixPath("review") / "log.json"
@@ -115,6 +116,9 @@ class Entry(BaseModel):
     """:func:`fingerprint` of the target as the reviewer saw it; none for an Add."""
     status: Status | None = None
     """Override: the status the reviewer gives the finding."""
+    unverifiable: Unverifiable | None = None
+    """Override of a finding to not_verifiable: the kind of reason
+    (decision 0032)."""
     type: ClaimType | None = None
     """Edit: the claim's new type."""
     anchor: ManuscriptAnchor | None = None
@@ -137,13 +141,23 @@ class Entry(BaseModel):
             raise ValueError("every entry but an Add records the target's fingerprint")
         given = {
             name
-            for name in ("status", "type", "anchor", "finding")
+            for name in ("status", "unverifiable", "type", "anchor", "finding")
             if getattr(self, name) is not None
         } | {name for name in ("claims", "absorbs") if getattr(self, name)}
         expected = self._payload_for(op)
         if not given <= expected[0] or not expected[1] <= given:
             needs = ", ".join(sorted(expected[1] or expected[0])) or "nothing else"
             raise ValueError(f"a {self.target_kind} {op} entry takes {needs}")
+        if (
+            op is Operation.OVERRIDE
+            and self.target_kind is Target.FINDING
+            and (self.status is Status.NOT_VERIFIABLE)
+            != (self.unverifiable is not None)
+        ):
+            raise ValueError(
+                "an Override of a finding to not_verifiable gives the kind of "
+                "reason (unverifiable), and only that one does"
+            )
         if op is Operation.EDIT and not given:
             raise ValueError("an Edit gives the claim's new type, quote, or both")
         if op is Operation.SPLIT:
@@ -172,7 +186,7 @@ class Entry(BaseModel):
         """(allowed, required) payload fields for an operation on this target."""
         on_claim = self.target_kind is Target.CLAIM
         if op is Operation.OVERRIDE:
-            return {"status"}, {"status"}
+            return {"status", "unverifiable"}, {"status"}
         if op is Operation.EDIT:
             return {"type", "anchor"}, set()
         if op is Operation.SPLIT or (op is Operation.ADD and on_claim):

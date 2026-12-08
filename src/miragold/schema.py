@@ -31,7 +31,7 @@ from typing import Annotated, Any, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-SCHEMA_VERSION = 5
+SCHEMA_VERSION = 6
 RECORD = PurePosixPath("record/record.json")
 """Where a workspace keeps its record."""
 
@@ -127,6 +127,33 @@ class Basis(StrEnum):
     """A stated design vs the recorded trials, within a practical tolerance."""
     DIRECTION = "direction"
     """A qualitative statement (higher, shallower, increases) vs the data's direction."""
+
+
+class Unverifiable(StrEnum):
+    """Why a finding could not be checked, as one of a fixed few kinds
+    (decision 0032); the finding's ``reason`` says the rest."""
+
+    WORDING = "wording"
+    """The text gives nothing exact to check: a word with no threshold
+    ("comparable", "a close match"), or a number printed as approximate.
+    The reader judges, from the values shown."""
+    NOT_RECOMPUTED = "not_recomputed"
+    """The materials would allow it, but the audit did not recompute or
+    compare it."""
+    NOT_IN_MATERIALS = "not_in_materials"
+    """It needs data or code that were not shared."""
+    OUTSIDE_MATERIALS = "outside_materials"
+    """No data or code could show it, such as an ethics approval or how
+    participants were recruited."""
+
+
+UNVERIFIABLE_LABELS = {
+    Unverifiable.WORDING: "Wording to judge",
+    Unverifiable.NOT_RECOMPUTED: "Not recomputed by the audit",
+    Unverifiable.NOT_IN_MATERIALS: "Not in the shared materials",
+    Unverifiable.OUTSIDE_MATERIALS: "Not something data or code can show",
+}
+"""Each kind as the report and the review page name it."""
 
 
 class Effect(StrEnum):
@@ -793,6 +820,9 @@ class Finding(Frozen):
     """Sources that are silent on what the observed sources state or do."""
     reason: str | None = None
     """Why the comparison could not be made; required for not_verifiable."""
+    unverifiable: Unverifiable | None = None
+    """What kind of reason that is; required for not_verifiable, and only
+    for it."""
     effect: Effect = Effect.UNKNOWN
     drafted_by: Drafter | None = None
     """Who drafted the finding, when not the record's drafter."""
@@ -863,6 +893,12 @@ class Finding(Frozen):
             self.reason and self.reason.strip()
         ):
             raise ValueError("a not_verifiable finding must state the reason")
+        if (self.status is Status.NOT_VERIFIABLE) != (self.unverifiable is not None):
+            raise ValueError(
+                "a not_verifiable finding gives the kind of reason (unverifiable: "
+                + ", ".join(k.value for k in Unverifiable)
+                + "); other statuses give none"
+            )
         self._check_comparisons()
         return self
 
@@ -960,7 +996,7 @@ class CrossFinding(Frozen):
 class AuditRecord(Frozen):
     """All claims and findings for one audit; canonical file in ``work/``."""
 
-    schema_version: Literal[5] = SCHEMA_VERSION
+    schema_version: Literal[6] = SCHEMA_VERSION
     drafted_by: Drafter
     """Who drafted the record; items name their own drafter only when it differs."""
     claims: tuple[Claim, ...] = ()

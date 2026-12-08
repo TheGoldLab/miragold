@@ -113,6 +113,8 @@ def _review(r: review.Review | None) -> dict[str, Any] | None:
         out["reason"] = e.reason
     if e.status is not None:
         out["status"] = str(e.status)
+    if e.unverifiable is not None:
+        out["unverifiable"] = str(e.unverifiable)
     if r.stale:
         out["stale"] = True
     return out
@@ -131,6 +133,7 @@ def _finding(
         ("scope", f.scope),
         ("basis", f.basis),
         ("reason", f.reason),
+        ("unverifiable", f.unverifiable),
     ):
         if value is not None:
             out[key] = str(value)

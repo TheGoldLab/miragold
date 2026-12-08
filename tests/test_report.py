@@ -25,6 +25,7 @@ from miragold.schema import (
     Kind,
     Rule,
     Status,
+    Unverifiable,
     Value,
 )
 
@@ -253,6 +254,27 @@ def test_outcomes_are_counted_by_section_in_about(ws):
     table = about[about.index('<table class="by-section">') : about.index("</table>")]
     assert (
         "<th scope=col>Not a claim</th>" in table and "<th scope=row>All</th>" in table
+    )
+
+
+def test_a_finding_not_verifiable_names_its_kind_and_about_counts_them():
+    f = SimpleNamespace(
+        unverifiable=Unverifiable.WORDING,
+        reason="No threshold for 'comparable'.",
+        summary="The Results state the groups are comparable.",
+    )
+    assert report.why_unverifiable(f) == (
+        '<p class="why-nv">Wording to judge: No threshold for &#x27;comparable&#x27;.</p>'
+    )
+    said = SimpleNamespace(**{**vars(f), "summary": f"s. {f.reason}"})
+    assert report.why_unverifiable(said) == '<p class="why-nv">Wording to judge</p>'
+    kinds = [Unverifiable.WORDING, Unverifiable.WORDING, Unverifiable.NOT_RECOMPUTED]
+    page = SimpleNamespace(
+        rec=SimpleNamespace(findings=[SimpleNamespace(unverifiable=k) for k in kinds])
+    )
+    assert report._Page.unverifiable_kinds(page) == (
+        '<p class="note">Of the 3 not verifiable: 2 wording to judge; '
+        "1 not recomputed by the audit.</p>"
     )
 
 

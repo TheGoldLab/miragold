@@ -1,5 +1,5 @@
 {
- "schema_version": 5,
+ "schema_version": 6,
  "drafted_by": {
   "kind": "model",
   "name": "Claude Opus 5.5",
@@ -209,6 +209,7 @@
    ],
    "not_described_in": [],
    "reason": null,
+   "unverifiable": null,
    "effect": "none_observed",
    "drafted_by": null
   },
@@ -332,6 +333,7 @@
    ],
    "not_described_in": [],
    "reason": null,
+   "unverifiable": null,
    "effect": "indirect",
    "drafted_by": null
   },
@@ -484,6 +486,7 @@
    ],
    "not_described_in": [],
    "reason": null,
+   "unverifiable": null,
    "effect": "none_observed",
    "drafted_by": null
   },
@@ -584,6 +587,7 @@
    ],
    "not_described_in": [],
    "reason": null,
+   "unverifiable": null,
    "effect": "none_observed",
    "drafted_by": null
   }

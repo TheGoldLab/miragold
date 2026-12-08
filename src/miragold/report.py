@@ -79,6 +79,7 @@ from miragold.paragraphs import (
 from miragold.pdftext import OUTLINE, TEXT, read_pages, read_text
 from miragold.schema import (
     RECORD,
+    UNVERIFIABLE_LABELS,
     AuditRecord,
     Claim,
     ClaimType,
@@ -89,6 +90,7 @@ from miragold.schema import (
     Source,
     Status,
     Trace,
+    Unverifiable,
 )
 from miragold.sections import Place, Sections, figure_number, load_outline
 from miragold.verify import ManuscriptText
@@ -566,7 +568,7 @@ class _Page:
         effect = (
             EFFECT_LABEL[f.effect.value] if f.status is not Status.CONSISTENT else ""
         )
-        silent = ""
+        silent = why_unverifiable(f)
         if f.not_described_in:
             silent = (
                 '<p class="silent">Silent: '
@@ -1040,6 +1042,24 @@ class _Page:
             "findings, and passages, counted as the buttons in Claims count "
             f"them</caption><thead><tr><th></th>{head}</tr></thead><tbody>{body}"
             f"</tbody><tfoot>{line('All', total)}</tfoot></table>"
+            + self.unverifiable_kinds()
+        )
+
+    def unverifiable_kinds(self) -> str:
+        """The findings not verifiable, counted by kind of reason (decision
+        0032): which ones a reader judges, which the audit could still do,
+        which need more materials, and which no materials could show."""
+        kinds = Counter(f.unverifiable for f in self.rec.findings if f.unverifiable)
+        if not kinds:
+            return ""
+        parts = [
+            f"{kinds[k]} {UNVERIFIABLE_LABELS[k].lower()}"
+            for k in Unverifiable
+            if kinds[k]
+        ]
+        return (
+            f'<p class="note">Of the {sum(kinds.values())} not verifiable: '
+            f"{'; '.join(parts)}.</p>"
         )
 
 
@@ -1155,6 +1175,16 @@ def cells(fs: list[Finding]) -> str:
         else:
             out.append('<span class="cell none">·</span>')
     return "".join(out)
+
+
+def why_unverifiable(f: Finding) -> str:
+    """For a finding not verifiable, the kind of reason (decision 0032), and
+    the reason itself when the summary does not already say it."""
+    if f.unverifiable is None:
+        return ""
+    reason = (f.reason or "").strip()
+    more = f": {escape(reason)}" if reason and reason not in f.summary else ""
+    return f'<p class="why-nv">{UNVERIFIABLE_LABELS[f.unverifiable]}{more}</p>'
 
 
 def off_line(f: Finding) -> str:
