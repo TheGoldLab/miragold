@@ -50,7 +50,7 @@ record.
 | [0028](0028-code-from-osf.md) | Code shared on OSF, pinned by a list of checksums | |
 | [0029](0029-cited-legends-are-text.md) | The legend of a figure a claim cites is part of its text | |
 | [0030](0030-whole-paper-into-claims.md) | Passages not counted and values across claims as cards; no Whole paper tab | |
-| [0031](0031-silence-rests-on-a-search.md) | Saying a source is silent rests on a search the tool repeats | |
+| [0031](0031-silence-rests-on-a-search.md) | Saying a source is silent rests on a search the tool repeats | notes |
 | [0032](0032-kinds-of-not-verifiable.md) | Each *Not verifiable* finding names one of four kinds of reason | |
 | [0033](0033-printed-notebook-output.md) | A value the authors' notebook printed can be quoted from its saved output | |
 

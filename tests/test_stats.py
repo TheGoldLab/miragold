@@ -171,7 +171,7 @@ def test_each_test_says_what_it_assumes():
 
 
 def test_a_rank_test_does_not_assume_normality():
-    from miragold.stats import assumed
+    from miragold.trace import assumed
 
     def of(**test):
         return [a.value for a in assumed(ReportedTest(quote="q", value="1", **test))]

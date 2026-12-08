@@ -1,6 +1,6 @@
 ---
 step: trace
-version: 8
+version: 9
 ---
 
 # Find where the Methods and the code do what each claim says
@@ -58,7 +58,7 @@ the data and choose the subjects. Give the task's name (from the line
 
 ```json
 {
-  "instructions": "trace v8",
+  "instructions": "trace v9",
   "task": "trace-R1.2.a",
   "requests": [{"file": "analysis/fit.py", "lines": [30, 80]},
                {"file": "analysis/load.py"}]
@@ -186,6 +186,12 @@ each, give an entry in the claim's `tests` with its number as `test`, and:
   `kolmogorov_smirnov`, `anderson_darling`, `dagostino`, `levene`,
   `bartlett`, `brown_forsythe`, `plot`, `reason`, or `other`. Leave the
   assumption out if neither addresses it.
+- `searched` and `ruled_out`, as for a facet, when the Methods or the
+  code say nothing of a setting that the other states (or that the
+  printed test states), or nothing of an assumption the test makes
+  (normality, and equal variances for unpaired groups not run as
+  Welch's test; a rank test makes neither). Give them once, for the
+  test as a whole (`["two-tailed", "one-sided", "shapiro"]`).
 
 Copy what the sources state; do not judge whether they agree. The tool
 compares them.
@@ -197,7 +203,7 @@ block and nothing else, in this form:
 
 ```json
 {
-  "instructions": "trace v8",
+  "instructions": "trace v9",
   "claims": [
     {"id": "R1.2.a", "facets": [
       {"facet": "analysis",
@@ -234,7 +240,7 @@ block and nothing else, in this form:
 If you could not open the repository, answer instead:
 
 ```json
-{"instructions": "trace v8", "task": "trace-R1.2.a",
+{"instructions": "trace v9", "task": "trace-R1.2.a",
  "no_access": "what happened, e.g. the link did not open"}
 ```
 

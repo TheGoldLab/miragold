@@ -52,3 +52,12 @@ Other ways considered:
 Test settings that the Methods leave unstated (tails, a correction) are
 not covered yet: trace leaves out a silent setting rather than giving an
 empty list.
+
+## Notes
+
+- 2026-12-08: The gap above is closed (trace v9). A test's settings and
+  assumptions get the same search: where the Methods or the code say
+  nothing of a setting the other states (or the printed test states), or
+  of an assumption the test makes, the test's entry gives `searched` and
+  `ruled_out`, the tool searches again, and the tool's finding says what
+  was searched for.

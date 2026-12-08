@@ -492,6 +492,8 @@ its file in `work/<step>/answers/` and run `miragold audit` again.
   run outside the shared code); an assumption the test makes that neither
   addresses is *not described* (a rank test, such as Spearman's ρ, makes no
   normality assumption) ([0015](decisions/0015-statistical-tests.md)).
+  Each of these silences also rests on a search, given for the test as a
+  whole, and the finding says what was searched for.
   Procedure claims are not decomposed; trace takes them whole, beside the
   result claims about the same figure (a procedure counts as half a claim
   toward a task's size of 8). The assistant copies the numbers each claim states,

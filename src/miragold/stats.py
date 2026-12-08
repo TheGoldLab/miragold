@@ -73,7 +73,7 @@ from miragold.schema import (
     Value,
 )
 from miragold.settings import Settings
-from miragold.trace import Assumption, Setting
+from miragold.trace import Assumption, Setting, assumed, is_rank
 from miragold.values import read_values
 
 STAGE = "stats"
@@ -469,41 +469,6 @@ def _fmt(w: Worked) -> str:
 
 # --- Settings and assumptions, from the trace (items 5, 7, 8, and 10) ----------
 
-RANK_WORDS = ("spearman", "kendall", "rank", "mann", "wilcoxon")
-"""Words in a test's name that mark a rank test."""
-
-ASSUMES: dict[Statistic, tuple[Assumption, ...]] = {
-    Statistic.T: (Assumption.NORMALITY, Assumption.EQUAL_VARIANCES),
-    Statistic.F: (Assumption.NORMALITY, Assumption.EQUAL_VARIANCES),
-    Statistic.R: (Assumption.NORMALITY,),
-}
-"""The assumptions whose checks the trace looks for, by statistic;
-:func:`assumed` leaves out those that do not apply to a given test."""
-
-
-def is_rank(t: ReportedTest) -> bool:
-    """Whether the test works on ranks (Spearman, Wilcoxon, Mann-Whitney, ...)."""
-    return t.statistic in (Statistic.U, Statistic.W) or any(
-        w in (t.named or "").lower() for w in RANK_WORDS
-    )
-
-
-def assumed(t: ReportedTest, welch: bool = False) -> list[Assumption]:
-    """The assumptions of :data:`ASSUMES` that apply to this test: normality
-    not for a rank test (a Spearman rho prints as r); equal variances not for
-    a paired or one-sample test, nor for one the code runs as Welch's
-    (``welch``)."""
-    return [
-        a
-        for a in ASSUMES.get(t.statistic, ())
-        if not (a is Assumption.NORMALITY and is_rank(t))
-        and not (
-            a is Assumption.EQUAL_VARIANCES
-            and (t.design in (Design.PAIRED, Design.ONE_SAMPLE) or welch)
-        )
-    ]
-
-
 SETTING_WORDS = {
     Setting.DESIGN: "whether the test is paired",
     Setting.TAILS: "the tails",
@@ -590,6 +555,8 @@ def _setting_findings(
             **kw,
         )
 
+    line = trace.search_line(entry.searched, entry.ruled_out)
+    searched = f" S{line[1:]}." if entry.searched else ""
     out = []
     from_results = {
         Setting.DESIGN: t.design.value if t.design else None,
@@ -616,7 +583,7 @@ def _setting_findings(
                 finding(
                     scope,
                     f"The text states {words}: {' and '.join(said)}. The code for it "
-                    "was not found.",
+                    f"was not found.{searched}",
                     [o for _, o in text],
                     status=Status.NOT_VERIFIABLE,
                     reason="The code that sets this was not found in the materials.",
@@ -629,7 +596,7 @@ def _setting_findings(
             out.append(
                 finding(
                     scope,
-                    f"The code sets {words}: {code[0]}. The text does not say.",
+                    f"The code sets {words}: {code[0]}. The text does not say.{searched}",
                     [code[1]],
                     status=Status.NOT_DESCRIBED,
                     not_described_in=(Source.METHODS, Source.RESULTS),
@@ -725,7 +692,7 @@ def _setting_findings(
                 finding(
                     scope,
                     f"The text addresses {words} with {', '.join(in_text)}. The code "
-                    "shows no check of it.",
+                    f"shows no check of it.{searched}",
                     text_obs,
                     status=Status.NOT_VERIFIABLE,
                     reason="The check may have been run outside the shared code.",
@@ -737,7 +704,7 @@ def _setting_findings(
                 finding(
                     scope,
                     f"The code checks {words} with {', '.join(in_code)}. The text does "
-                    "not say.",
+                    f"not say.{searched}",
                     code_obs,
                     status=Status.NOT_DESCRIBED,
                     not_described_in=(Source.METHODS,),
@@ -748,7 +715,7 @@ def _setting_findings(
                 finding(
                     scope,
                     f"The test assumes {words}. Neither the text nor the code "
-                    "address it.",
+                    f"address it.{searched}",
                     [printed],
                     status=Status.NOT_DESCRIBED,
                     not_described_in=(Source.METHODS, Source.CODE),

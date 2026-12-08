@@ -93,7 +93,7 @@ def reply(analysis_code, analysis_methods=None, extra=()):
         *extra,
     ]  # fmt: skip
     return json.dumps(
-        {"instructions": "trace v8", "claims": [{"id": "R1.1.a", "facets": facets}]}
+        {"instructions": "trace v9", "claims": [{"id": "R1.1.a", "facets": facets}]}
     )
 
 
@@ -319,7 +319,7 @@ def test_searches_too_short_or_too_broad_or_ruling_out_nowhere(ws, monkeypatch):
 
 
 def ask(ws, s, **answer):
-    text = json.dumps({"instructions": "trace v8", **answer})
+    text = json.dumps({"instructions": "trace v9", **answer})
     return trace.import_answer(ws, s, text, "t")
 
 
@@ -529,7 +529,46 @@ def test_each_test_is_listed_and_its_settings_checked(tested):
             "In claim R1.1.a, test 1, seed: give where the Methods or the code state "
             "it, or leave the setting out."
         ),
+        (
+            "In claim R1.1.a, test 1: the Methods say nothing of tails or normality; "
+            "the code says nothing of design or normality; give in searched the words "
+            "and code names you searched for, so the tool can search the whole "
+            "Methods and code for them too."
+        ),
     ]
+
+
+def test_a_silent_setting_rests_on_a_search_of_the_whole_methods(tested):
+    s = settings.load(tested)
+    trace.write_handoffs(tested, s)
+    tails = {"setting": "tails", "code": TAILS_CODE}
+    design = {"setting": "design", "code": {**TAILS_CODE, "says": "one-sample"}}
+    normality = {"assumption": "normality", "methods": [{**TAILS_TEXT, "says": "reason"}],
+                 "code": [{**TAILS_CODE, "says": "other"}]}  # fmt: skip
+
+    def answer(**search):
+        test = {"test": 1, "settings": [tails, design], "assumptions": [normality]}
+        return trace.import_answer(tested, s, with_tests([{**test, **search}]), "t")[1]
+
+    # only the Methods are silent, on the tails, so only they are searched
+    assert answer() == [
+        (
+            "In claim R1.1.a, test 1: the Methods say nothing of tails; give in "
+            "searched the words and code names you searched for, so the tool can "
+            "search the whole Methods and code for them too."
+        )
+    ]
+    [found] = answer(searched=["two-tailed", "alternative"])
+    assert found.startswith("In claim R1.1.a, test 1: 'two-tailed' is in M1.1. Read")
+    ruled_out = [{"place": "M1.1", "why": "a sketch"}]
+    assert answer(searched=["two-tailed"], ruled_out=ruled_out) == []
+    [tails_finding] = [
+        f for f in stats.traced_test_findings(tested, s) if f.scope == "tails"
+    ]
+    assert tails_finding.status is Status.NOT_DESCRIBED
+    assert tails_finding.summary.endswith(
+        "Searched for 'two-tailed'; ruled out M1.1 (a sketch)."
+    )
 
 
 def test_the_tool_compares_the_settings_and_assumption_checks(tested):
@@ -538,7 +577,7 @@ def test_the_tool_compares_the_settings_and_assumption_checks(tested):
     good = [{"test": 1, "settings": [
         {"setting": "tails", "methods": TAILS_TEXT, "code": TAILS_CODE},
         {"setting": "design", "code": {**TAILS_CODE, "says": "one-sample"}},
-    ]}]  # fmt: skip
+    ], "searched": ["shapiro", "normality"]}]  # fmt: skip
     assert trace.import_answer(tested, s, with_tests(good), "t")[1] == []
     found = {f.scope: f for f in stats.traced_test_findings(tested, s)}
     # equal variances is not assumed by a one-sample test; the settings come
@@ -552,6 +591,7 @@ def test_the_tool_compares_the_settings_and_assumption_checks(tested):
     normality = found["normality addressed"]
     assert normality.status is Status.NOT_DESCRIBED
     assert normality.not_described_in == (Source.METHODS, Source.CODE)
+    assert normality.summary.endswith("Searched for 'shapiro', 'normality'.")
 
     # compare shows what the tool checked, so the assistant does not redo it
     [md] = compare.write_handoffs(tested, s)
@@ -586,7 +626,7 @@ def procedure_reply(claim_values=None, code_values=None, **extra):
     claim = {"id": "M1.1.a", "code": [code], "searched": NOWHERE,
              "values": claim_values if claim_values is not None
              else [{"name": "RT limit", "printed": "2 s"}], **extra}  # fmt: skip
-    return json.dumps({"instructions": "trace v8", "claims": [claim]})
+    return json.dumps({"instructions": "trace v9", "claims": [claim]})
 
 
 def test_a_procedure_about_other_things_is_traced_whole_in_a_task_of_its_own(pws):
@@ -764,7 +804,7 @@ def test_a_paired_test_run_on_the_differences_is_not_a_difference(tested):
     good = [{"test": 1, "settings": [
         {"setting": "design", "methods": {**TAILS_TEXT, "says": "paired"},
          "code": {**TAILS_CODE, "says": "one-sample"}},
-    ]}]  # fmt: skip
+    ], "searched": ["normality"]}]  # fmt: skip
     assert trace.import_answer(tested, s, with_tests(good), "t")[1] == []
     found = {f.scope: f for f in stats.traced_test_findings(tested, s)}
     assert found["design"].status is Status.CONSISTENT

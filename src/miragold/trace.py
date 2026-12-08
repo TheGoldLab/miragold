@@ -15,7 +15,8 @@ is a Results observation, decision 0029), and the code lines that compute
 it, each quoted exactly. Where it cites nothing, it says what it searched
 for; :class:`Search` repeats each search over the whole Methods and code,
 and sends back any place found that the answer neither cites nor rules
-out (decision 0031).
+out (decision 0031). A test's settings and assumptions that the Methods or
+the code say nothing of rest on a search too (:func:`silent`).
 
 Claims are batched by what they are about (:func:`about`): the figure or
 table their legend, citations, words, or paragraph name, so the claims on one figure,
@@ -63,6 +64,7 @@ from pydantic import Field, model_validator
 
 from miragold import codeindex, decompose, handoffs, instructions, segment
 from miragold.codeindex import code_lines
+from miragold.decompose import Design, ReportedTest, Statistic
 from miragold.handoffs import AnswerError, Problem, Problems
 from miragold.paragraphs import PARAGRAPHS, Paragraph, read_paragraphs
 from miragold.schema import (
@@ -200,6 +202,87 @@ class Assumption(StrEnum):
     EQUAL_VARIANCES = "equal_variances"
 
 
+RANK_WORDS = ("spearman", "kendall", "rank", "mann", "wilcoxon")
+"""Words in a test's name that mark a rank test."""
+
+ASSUMES: dict[Statistic, tuple[Assumption, ...]] = {
+    Statistic.T: (Assumption.NORMALITY, Assumption.EQUAL_VARIANCES),
+    Statistic.F: (Assumption.NORMALITY, Assumption.EQUAL_VARIANCES),
+    Statistic.R: (Assumption.NORMALITY,),
+}
+"""The assumptions whose checks the trace looks for, by statistic;
+:func:`assumed` leaves out those that do not apply to a given test."""
+
+
+def is_rank(t: ReportedTest) -> bool:
+    """Whether the test works on ranks (Spearman, Wilcoxon, Mann-Whitney, ...)."""
+    return t.statistic in (Statistic.U, Statistic.W) or any(
+        w in (t.named or "").lower() for w in RANK_WORDS
+    )
+
+
+def assumed(t: ReportedTest, welch: bool = False) -> list[Assumption]:
+    """The assumptions of :data:`ASSUMES` that apply to this test: normality
+    not for a rank test (a Spearman rho prints as r); equal variances not for
+    a paired or one-sample test, nor for one the code runs as Welch's
+    (``welch``)."""
+    return [
+        a
+        for a in ASSUMES.get(t.statistic, ())
+        if not (a is Assumption.NORMALITY and is_rank(t))
+        and not (
+            a is Assumption.EQUAL_VARIANCES
+            and (t.design in (Design.PAIRED, Design.ONE_SAMPLE) or welch)
+        )
+    ]
+
+
+def printed_settings(t: ReportedTest) -> tuple[Setting, ...]:
+    """The settings the printed test itself states."""
+    return tuple(
+        s for s, said in ((Setting.DESIGN, t.design), (Setting.TAILS, t.tails)) if said
+    )
+
+
+def silent(
+    entry: TestTrace, stated: Sequence[Setting], assumes: Sequence[Assumption]
+) -> tuple[list[str], list[str]]:
+    """What the Methods, and what the code, say nothing of among the settings
+    and assumptions the tool reports on for one test: a setting one of them
+    states and the other does not (the printed test counts as text; code that
+    corrects for nothing, with no word on it, is not reported), and each
+    assumption that applies (``assumes``, less equal variances for a test the
+    code runs as Welch's). Saying a source is silent rests on a search
+    (decision 0031)."""
+    given = {x.setting: x for x in entry.settings}
+    methods, code = [], []
+    for setting in dict.fromkeys([*given, *stated]):
+        x = given.get(setting, SettingTrace(setting=setting))
+        name = setting.value.replace("_", " ")
+        texted = x.methods is not None or setting in stated
+        if x.code is None and texted:
+            code.append(name)
+        elif (
+            x.code is not None
+            and not texted
+            and not (setting is Setting.CORRECTION and x.code.says == "none")
+        ):
+            methods.append(name)
+    ev = given.get(Setting.EQUAL_VARIANCES)
+    welch = bool(ev and ev.code and ev.code.says == "not_assumed")
+    checks = {a.assumption: a for a in entry.assumptions}
+    for a in assumes:
+        if a is Assumption.EQUAL_VARIANCES and welch:
+            continue
+        x = checks.get(a, AssumptionTrace(assumption=a))
+        name = a.value.replace("_", " ")
+        if not x.methods:
+            methods.append(name)
+        if not x.code:
+            code.append(name)
+    return methods, code
+
+
 CHECKS = (
     "shapiro_wilk", "kolmogorov_smirnov", "anderson_darling", "dagostino", "levene",
     "bartlett", "brown_forsythe", "plot", "reason", "other",
@@ -236,6 +319,13 @@ class TestTrace(Frozen):
     """The test's number, as the task lists it, from 1."""
     settings: tuple[SettingTrace, ...] = ()
     assumptions: tuple[AssumptionTrace, ...] = ()
+    searched: tuple[NonEmptyStr, ...] = ()
+    """The words and code names searched for, when the Methods or the code
+    say nothing of a setting or an assumption the tool reports on
+    (:func:`silent`); the tool searches the whole Methods and code for them
+    too."""
+    ruled_out: tuple[RuledOut, ...] = ()
+    """Places a search found that do not state the setting, and why."""
 
 
 class CodeValue(decompose.StatedValue):
@@ -354,6 +444,12 @@ class Handoff(Frozen):
     """Procedure claim ID to its paragraph's label; each is traced whole."""
     tests: dict[str, tuple[str, ...]] = Field(default_factory=dict)
     """Claim ID to the tests it reports, as printed, in order."""
+    stated: dict[str, tuple[tuple[Setting, ...], ...]] = Field(default_factory=dict)
+    """Claim ID to, for each test, the settings its printed test states
+    (whether it is paired, its tails)."""
+    assumes: dict[str, tuple[tuple[Assumption, ...], ...]] = Field(default_factory=dict)
+    """Claim ID to, for each test, the assumptions that apply to it
+    (:func:`assumed`)."""
     methods: dict[str, str]
     """Methods paragraph label to text."""
     legends: dict[str, str] = Field(default_factory=dict)
@@ -421,7 +517,7 @@ def check_answer(
             for k in f.code:
                 _check_code(problems, where, k, handoff, code_root, commit)
             search.check(problems, where, f, c.id)
-        _check_tests(problems, c, handoff, code_root, commit)
+        _check_tests(problems, c, handoff, code_root, commit, search)
     return problems
 
 
@@ -596,25 +692,63 @@ class Search:
     def check(
         self, problems: Problems, where: str, t: FacetTrace | ClaimTrace, claim: str
     ) -> None:
+        """Problems with the search behind an empty list of a facet or a
+        procedure."""
         sides = [
             side
             for side, cited in (("Methods", t.methods), ("code", t.code))
             if not cited
         ]
-        if not sides:
-            return
-        if not t.searched:
+        if sides:
+            silence = f"no {' or '.join(sides)} is cited"
+            self.run(problems, where, sides, silence, t.searched, t.ruled_out, claim)
+
+    def check_test(
+        self,
+        problems: Problems,
+        where: str,
+        t: TestTrace,
+        claim: str,
+        stated: Sequence[Setting],
+        assumes: Sequence[Assumption],
+    ) -> None:
+        """Problems with the search behind a test's settings or assumptions
+        that the Methods or the code say nothing of (:func:`silent`)."""
+        methods, code = silent(t, stated, assumes)
+        said = [
+            f"the {side} nothing of {' or '.join(names)}"
+            for side, names in (("Methods say", methods), ("code says", code))
+            if names
+        ]
+        if said:
+            sides = [side for side, n in (("Methods", methods), ("code", code)) if n]
+            silence = "; ".join(said)
+            self.run(problems, where, sides, silence, t.searched, t.ruled_out, claim)
+
+    def run(
+        self,
+        problems: Problems,
+        where: str,
+        sides: Sequence[str],
+        silence: str,
+        searched: Sequence[str],
+        ruled_out: Sequence[RuledOut],
+        claim: str,
+    ) -> None:
+        """Search the ``sides`` left silent for each term ``searched``; every
+        place found that is neither cited nor in ``ruled_out`` is sent back."""
+        if not searched:
             problems.add(
                 "searched-missing",
-                f"In {where}: no {' or '.join(sides)} is cited; give in searched "
+                f"In {where}: {silence}; give in searched "
                 "the words and code names you searched for, so the tool can "
                 "search the whole Methods and code for them too.",
             )
             return
-        ruled = {r.place for r in t.ruled_out}
+        ruled = {r.place for r in ruled_out}
         text = self.text(claim) if "Methods" in sides else {}
         found: dict[str, list[str]] = {}
-        for term in dict.fromkeys(t.searched):
+        for term in dict.fromkeys(searched):
             if len(term.strip()) < MIN_TERM:
                 problems.add(
                     "search-too-short",
@@ -685,9 +819,11 @@ def _check_tests(
     handoff: Handoff,
     code_root: Path,
     commit: str | None,
+    search: Search,
 ) -> None:
     """Problems with a claim's tests: one entry for each test the task lists,
-    each setting and assumption once, every quote found, every word allowed."""
+    each setting and assumption once, every quote found, every word allowed,
+    and a search behind each setting or assumption a source is silent on."""
     count = len(handoff.tests.get(c.id, ()))
     given = [t.test for t in c.tests]
     for n in sorted({n for n in given if given.count(n) > 1}):
@@ -736,6 +872,18 @@ def _check_tests(
             for k in a.code:
                 _check_says(problems, where, k.says, CHECKS)
                 _check_code(problems, where, k, handoff, code_root, commit)
+        if 1 <= t.test <= count:
+            n = t.test - 1
+            stated = handoff.stated.get(c.id, ())
+            assumes = handoff.assumes.get(c.id, ())
+            search.check_test(
+                problems,
+                f"claim {c.id}, test {t.test}",
+                t,
+                c.id,
+                stated[n] if n < len(stated) else (),
+                assumes[n] if n < len(assumes) else (),
+            )
 
 
 def _clean(file: str) -> str:
@@ -1030,11 +1178,15 @@ def plan_handoffs(
         for a in decompose.read_accepted(workspace)
         for c in a.answer.claims
     }
-    tests = {
-        c.id: tuple(f"{t.named}, {t.quote}" if t.named else t.quote for t in c.tests)
+    reported = {
+        c.id: c.tests
         for a in decompose.read_accepted(workspace)
         for c in a.answer.claims
         if c.tests
+    }
+    tests = {
+        i: tuple(f"{t.named}, {t.quote}" if t.named else t.quote for t in ts)
+        for i, ts in reported.items()
     }
     paragraphs = {p.label: p for p in read_paragraphs(workspace / PARAGRAPHS)}
     claims = [
@@ -1082,6 +1234,16 @@ def plan_handoffs(
             facets={i: facets[i] for i in ids if i in facets},
             procedures={i: procedures[i].paragraph for i in ids if i in procedures},
             tests={i: tests[i] for i in ids if i in tests},
+            stated={
+                i: tuple(printed_settings(t) for t in reported[i])
+                for i in ids
+                if i in reported
+            },
+            assumes={
+                i: tuple(tuple(assumed(t)) for t in reported[i])
+                for i in ids
+                if i in reported
+            },
             methods={p.label: p.text for p in methods},
             legends={
                 label: paragraphs[label].text for i in ids for label in cited.get(i, ())
@@ -1457,6 +1619,14 @@ def trace_observations(
     return out
 
 
+def search_line(searched: Sequence[str], ruled_out: Sequence[RuledOut]) -> str:
+    """What was searched for and ruled out, in words, with no final stop."""
+    line = "searched for " + ", ".join(repr(x) for x in searched)
+    if ruled_out:
+        line += "; ruled out " + "; ".join(f"{r.place} ({r.why})" for r in ruled_out)
+    return line
+
+
 def searches(workspace: Path) -> dict[str, dict[str, str]]:
     """What trace searched for where it cited nothing, and what it ruled
     out, as one line by claim and facet (``whole`` for a procedure)."""
@@ -1468,13 +1638,8 @@ def searches(workspace: Path) -> dict[str, dict[str, str]]:
                     continue
                 empty = [s for s, cited in (("Methods", t.methods), ("code", t.code))
                          if not cited]  # fmt: skip
-                line = f"No {' or '.join(empty)} found; searched for " + ", ".join(
-                    repr(x) for x in t.searched
-                )
-                if t.ruled_out:
-                    line += "; ruled out " + "; ".join(
-                        f"{r.place} ({r.why})" for r in t.ruled_out
-                    )
+                line = f"No {' or '.join(empty)} found; "
+                line += search_line(t.searched, t.ruled_out)
                 key = facet.value if facet else "whole"
                 out.setdefault(c.id, {})[key] = line + "."
     return out
