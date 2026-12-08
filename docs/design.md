@@ -156,7 +156,8 @@ or derivation names its own drafter only when it differs (schema version 5,
 [0010](decisions/0010-provenance-and-review.md)).
 
 Each audit carries a generated paragraph on where it stands
-(`miragold.status`): who drafted it, the mechanical results, how many
+(`miragold.status`): who drafted the claims and the findings (each
+drafter by name, with how many), the mechanical results, how many
 claims and findings review has covered (an item counts once it has a
 review action whose fingerprint still matches), the independent annotation
 and authors' response if any, and the next step. `miragold check` saves

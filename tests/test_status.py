@@ -90,10 +90,36 @@ def test_other_drafters_coverage_and_last_levels():
         independent="1 claim, full agreement",
         authors="sent 2026-10-01; no reply",
     )
-    assert "1 item drafted by someone else." in text
+    assert (
+        "Drafted 2026-01-01 to 2026-01-02: 1 claim by A. Reviewer; "
+        "1 finding by Model X (trace)." in text
+    )
     assert "1 anchor verified, 1 with nothing to check against." in text
     assert "Next:" not in text
     assert rec.drafted_by == DRAFTER
+
+
+def test_each_drafter_is_counted_most_first():
+    rec = record()
+    f = rec.findings[0]
+    model = Drafter(
+        kind=DrafterKind.MODEL, name="Model X", model_id="x-1", stage="compare",
+        date=DRAFTER.date,
+    )  # fmt: skip
+    tool = Drafter(
+        kind=DrafterKind.TOOL, name="miragold", stage="stats", date=DRAFTER.date
+    )
+    findings = (
+        f,
+        f.model_copy(update={"id": "F2", "drafted_by": model}),
+        f.model_copy(update={"id": "F3", "drafted_by": model}),
+        f.model_copy(update={"id": "F4", "drafted_by": tool}),
+    )
+    text = status.paragraph(rec.model_copy(update={"findings": findings}))
+    assert (
+        f"Drafted {DRAFTER.date}: 1 claim by A. Reviewer; 2 findings by Model X "
+        "(compare), 1 by A. Reviewer, 1 by the tool." in text
+    )
 
 
 def test_block_is_replaced_in_place():

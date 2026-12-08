@@ -3,7 +3,8 @@
 """Where an audit stands: a paragraph generated from the record and log.
 
 Decision 0010, rule 9. The report header and the workspace README carry
-this paragraph, never written by hand: who drafted the record and when,
+this paragraph, never written by hand: who drafted the claims and
+findings (how many each, when there is more than one drafter) and when,
 the mechanical results, what review has covered, whether an independent
 annotation or the authors' response exists, and what remains to reach the
 next level of verification. The workspace's check scripts save what they
@@ -116,19 +117,36 @@ def _drafter(d: Drafter) -> str:
 
 
 def _drafted(record: AuditRecord) -> str:
-    items: list = [*record.claims, *record.findings]
-    for f in record.findings:
-        items += f.observations
-        items += [
-            o.anchor.produced_by
-            for o in f.observations
-            if getattr(o.anchor, "produced_by", None) is not None
+    """Who drafted the claims and findings: one drafter by name and date, or
+    else the dates and how many of each each drafter wrote, most first."""
+    groups = {"claim": record.claims, "finding": record.findings}
+    by = {
+        kind: Counter(i.drafted_by or record.drafted_by for i in items)
+        for kind, items in groups.items()
+    }
+    drafters = set().union(*by.values()) or {record.drafted_by}
+    if len(drafters) == 1:
+        return f"Drafted by {_drafter(drafters.pop())}."
+    days = sorted({d.date for d in drafters})
+    when = f"{days[0]}" + (f" to {days[-1]}" if len(days) > 1 else "")
+    parts = []
+    for kind, counts in by.items():
+        names = Counter()
+        for d, n in counts.items():
+            names[_who(d)] += n
+        listed = [
+            f"{n} by {who}" if k else f"{plural(n, kind)} by {who}"
+            for k, (who, n) in enumerate(names.most_common())
         ]
-    others = sum(1 for i in items if i.drafted_by not in (None, record.drafted_by))
-    text = f"Drafted by {_drafter(record.drafted_by)}."
-    if others:
-        text += f" {plural(others, 'item')} drafted by someone else."
-    return text
+        if listed:
+            parts.append(", ".join(listed))
+    return f"Drafted {when}: {'; '.join(parts)}."
+
+
+def _who(d: Drafter) -> str:
+    if d.kind is DrafterKind.TOOL:
+        return "the tool"
+    return d.name if d.kind is DrafterKind.PERSON else f"{d.name} ({d.stage})"
 
 
 def _mechanical(record: AuditRecord, checks: Checks | None) -> tuple[str, bool]:
