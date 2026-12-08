@@ -107,6 +107,7 @@ your own `.claude/settings.local.json`.
 | `sections` | Finds the paper's major sections, for laying out the report |
 | `equations`, `numbering`, `pictures` | Display equations: their numbers and keys, their pictures as printed, and the page showing each beside the auditor's typed-in LaTeX (drawn with KaTeX, bundled in `katex/`) |
 | `handoffs`, `instructions` | What every assistant step shares: the written instructions, reading replies, and the files handed off and accepted |
+| `steps` | The table of assistant steps, in the order done, each behind one interface (plan, write handoffs, import a reply, describe an answer) that the guided audit and the `handoff` and `import` commands share; a new step is added here |
 | `docs`, `segment`, `decompose`, `trace`, `derive`, `compare`, `crosscheck`, `header` | The assistant steps: what each hands off, how each reply is checked, and what is built from accepted replies (record items, derivation scripts run, the record itself, cross-claim findings, the report's header) |
 | `codeindex` | An index of the code, for an assistant that cannot browse it |
 | `schema` | The record: claims, observations, findings; computes statuses |

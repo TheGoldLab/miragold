@@ -21,6 +21,7 @@ from miragold import (
     instructions,
     materials,
     settings,
+    steps,
     trace,
 )
 from miragold.extract import write_text_layer
@@ -679,8 +680,16 @@ def test_a_step_hands_off_its_next_round_once_a_round_is_answered(tmp_path):
     def pending():
         return [Task(n) for n in written if n not in answered]
 
+    step = steps.Step(
+        "segment",
+        types.SimpleNamespace(pending_handoffs=lambda _: pending()),
+        plan=lambda run: pending(),
+        write=lambda run: write(),
+        import_answer=lambda run, text, by, name: import_answer(text, name),
+        describe=str,
+    )
     with pytest.raises(guide.Waiting) as w:
-        g.work_through("segment", write, pending, import_answer)
+        g.work_through(step, steps.Run(ws))
     assert "work/segment/handoffs/segment-F1.md -> " in str(w.value)
 
 

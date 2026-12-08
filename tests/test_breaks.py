@@ -155,7 +155,7 @@ def test_command_says_what_changed_and_what_comes_next(tmp_path, capsys):
     cli.main(["import", "breaks", str(answer), str(ws), "--by", "someone"])
     out = capsys.readouterr().out
     assert out.startswith(
-        "Accepted the paragraph breaks: 1 paragraph split in two and 1 pair "
-        f"joined into one, in {PARAGRAPHS}."
+        "Accepted breaks: 1 paragraph split in two and 1 pair "
+        f"joined into one (now in {PARAGRAPHS})"
     )
     assert out.rstrip().endswith("Next: miragold handoff segment")

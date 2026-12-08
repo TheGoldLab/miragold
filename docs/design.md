@@ -273,8 +273,9 @@ for now the manifest is written by hand.
 *Guide* is the section of the [user guide](guide.md) that describes the
 stage. The guided command runs them in this order (so verify, whose
 section is 6, runs after header, just before the report); the stages an
-assistant does, from breaks to header, are `cli.STEPS`, and each is also
-`miragold handoff <step>` and `miragold import <step>`. Breaks, docs,
+assistant does, from breaks to header, are one table, `steps.STEPS`,
+which gives each the same interface; the guided command and
+`miragold handoff <step>` and `miragold import <step>` all use it. Breaks, docs,
 segment, decompose, trace, derive (writing the scripts), compare,
 crosscheck, and header use a language model; the other stages never do.
 A model's output passes the same checks as a hand-built record before it

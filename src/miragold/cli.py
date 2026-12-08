@@ -15,15 +15,11 @@ from miragold import (
     breaks,
     check,
     compare,
-    crosscheck,
-    decompose,
     derive,
-    docs,
     equations,
     extract,
     feedback,
     guide,
-    header,
     materials,
     mira,
     osf,
@@ -32,24 +28,11 @@ from miragold import (
     server,
     settings,
     show,
-    trace,
+    steps,
 )
 from miragold.handoffs import paste_back
 from miragold.paragraphs import PARAGRAPHS
 from miragold.words import plural
-
-STEPS = {
-    "breaks": breaks,
-    "docs": docs,
-    "segment": segment,
-    "decompose": decompose,
-    "trace": trace,
-    "derive": derive,
-    "compare": compare,
-    "crosscheck": crosscheck,
-    "header": header,
-}
-"""The steps an assistant does, in the order they are done."""
 
 
 def _default_reviewer() -> str:
@@ -101,7 +84,7 @@ def _parser() -> argparse.ArgumentParser:
     ho = command(
         "handoff", "write the files to give an assistant for one step of the audit"
     )
-    ho.add_argument("step", choices=list(STEPS), help="the step")
+    ho.add_argument("step", choices=list(steps.STEPS), help="the step")
     ho.add_argument(
         "--script",
         action="append",
@@ -123,7 +106,7 @@ def _parser() -> argparse.ArgumentParser:
     im = command(
         "import", "check an assistant's reply to a handoff, and save it if it passes"
     )
-    im.add_argument("step", choices=list(STEPS), help="the step")
+    im.add_argument("step", choices=list(steps.STEPS), help="the step")
     im.add_argument("reply", type=Path, help="the reply, saved as a text file")
     im.add_argument(
         "--by",
@@ -395,31 +378,13 @@ def _extract(workspace: Path, replace: bool, server: str | None):
     return f"wrote ({result.route})", [], None
 
 
-def _handoff(step: str, workspace: Path, max_chars: int, scripts: list[str] = ()):
-    if step == "breaks":
-        written = breaks.write_handoffs(workspace)
-    elif step == "docs":
-        written = docs.write_handoffs(workspace, settings.load(workspace), scripts)
-    elif step == "segment":
-        written = segment.write_handoffs(
-            workspace, settings.load(workspace).scope, max_chars
-        )
-    elif step == "decompose":
-        written = decompose.write_handoffs(workspace, max_chars)
-    elif step == "trace":
-        written = trace.write_handoffs(workspace, settings.load(workspace))
-    elif step == "derive":
-        written = derive.write_handoffs(workspace, settings.load(workspace))
-    elif step == "compare":
-        written = compare.write_handoffs(workspace, settings.load(workspace))
-    elif step == "crosscheck":
-        record = crosscheck.record_for(workspace, settings.load(workspace))
-        if record is None:
-            print(f"There is no record yet: run {compare.SCRIPT} first.")
-            return "nothing to do", [], None
-        written = crosscheck.write_handoffs(workspace, record)
-    else:
-        written = header.write_handoffs(workspace, settings.load(workspace))
+def _handoff(step: str, workspace: Path, max_chars: int, scripts: Sequence[str] = ()):
+    run = steps.Run(workspace, max_chars=max_chars, scripts=scripts)
+    try:
+        written = steps.STEPS[step].write(run)
+    except steps.NotReady as e:
+        print(e)
+        return "nothing to do", [], None
     if not written:
         print(f"Nothing to hand off for {step}: every item has an accepted answer.")
         return "nothing to do", [], None
@@ -437,28 +402,16 @@ def _handoff(step: str, workspace: Path, max_chars: int, scripts: list[str] = ()
 
 
 def _import(step: str, workspace: Path, reply: Path, by: str, handoff: str | None):
-    module = STEPS[step]
-    pending = module.pending_handoffs(workspace)
-    text = reply.read_text(encoding="utf-8")
-    if step == "trace":
-        saved, problems = trace.import_answer(
-            workspace, settings.load(workspace), text, by, handoff
-        )
-    elif step == "derive":
-        saved, problems = derive.import_answer(
-            workspace,
-            settings.load(workspace),
-            text,
-            by,
-            handoff,
-            approve=_approve_run,
-            announce=lambda p: print(f"Running {p} (it passed the script checks) ..."),
-        )
-        if saved is None and not problems:
-            print("Not run, so not saved. Import the reply again to run it.")
-            return "not run", [], handoff
-    else:
-        saved, problems = module.import_answer(workspace, text, by, handoff)
+    the = steps.STEPS[step]
+    run = steps.Run(
+        workspace,
+        approve=_approve_run,
+        announce=lambda p: print(f"Running {p} (it passed the script checks) ..."),
+    )
+    pending = the.pending(run)
+    saved, problems = the.import_answer(
+        run, reply.read_text(encoding="utf-8"), by, handoff
+    )
     if problems:
         print(
             f"The reply has {plural(len(problems), 'problem')} and was not saved. "
@@ -468,80 +421,25 @@ def _import(step: str, workspace: Path, reply: Path, by: str, handoff: str | Non
         print(paste_back(problems))
         guess = handoff or (pending[0].name if len(pending) == 1 else None)
         return "sent back", problems, guess
-    if step == "trace" and saved.parent.name == trace.ASKED.name:
-        asked = trace.Asked.model_validate_json(saved.read_text(encoding="utf-8"))
-        why = (
-            "could not open the repository, so it gets an index of the code"
-            if asked.no_access
-            else f"asked for code from {plural(len(asked.requests), 'place')}"
-        )
-        print(f"The assistant {why} ({asked.handoff}).")
-        _handoff("trace", workspace, 0)
-        return "asked for code", [], asked.handoff
-    accepted = module.Accepted.model_validate_json(saved.read_text(encoding="utf-8"))
-    if step == "breaks":
-        print(
-            f"Accepted the paragraph breaks: {plural(accepted.split, 'paragraph')} "
-            f"split in two and {plural(accepted.joined, 'pair')} joined into one, "
-            f"in {PARAGRAPHS}. The answer is saved in "
-            f"{saved.relative_to(workspace).as_posix()}.\nNext: miragold handoff segment"
-        )
-        return "accepted", [], accepted.handoff
-    if step == "header":
-        print(
-            f"Accepted the header and wrote it to {report.HEADER}; edit that file "
-            f"to change it. The answer is saved in {saved.relative_to(workspace).as_posix()}."
-        )
-        return "accepted", [], accepted.handoff
-    if step == "docs":
-        what = (
-            f"{plural(len(accepted.files), 'file')} read, "
-            f"{plural(len(accepted.answer.disagreements), 'disagreement')} noted"
-        )
-        if accepted.unchecked:
-            what += f" ({plural(len(accepted.unchecked), 'PDF')} not checked)"
-    elif step == "segment":
-        what = (
-            f"{plural(len(accepted.answer.claims), 'claim')} and "
-            f"{plural(len(accepted.answer.left_out), 'left-out piece')}"
-        )
-    elif step == "derive":
-        claims = accepted.answer.claims
-        what = (
-            f"{plural(sum(len(c.values) for c in claims), 'value')} recomputed, "
-            f"{sum(len(c.cannot) for c in claims)} that cannot be, for "
-            f"{plural(len(claims), 'claim')}"
-        )
-    elif step == "compare":
-        what = (
-            f"{plural(len(accepted.findings), 'finding')} for "
-            f"{plural(len(accepted.claims), 'claim')}"
-        )
-    elif step == "crosscheck":
-        a = accepted.answer
-        what = (
-            f"{plural(len(a.groups), 'group')} of values, "
-            f"{plural(len(a.set_aside), 'candidate')} set aside"
-        )
-    elif step == "trace":
-        # a procedure cites for the claim as a whole, a new result per facet
-        parts = [p for c in accepted.answer.claims for p in (c, *c.facets)]
-        what = (
-            f"{plural(sum(len(p.methods) for p in parts), 'Methods passage')} and "
-            f"{plural(sum(len(p.code) for p in parts), 'code passage')} for "
-            f"{plural(len(accepted.answer.claims), 'claim')}"
-        )
-    else:
-        what = (
-            f"{plural(sum(len(c.facets) for c in accepted.answer.claims), 'facet')} "
-            f"of {plural(len(accepted.answer.claims), 'claim')}"
-        )
-    print(
-        f"Accepted {accepted.handoff}: {what}, saved to {saved.relative_to(workspace).as_posix()}."
+    if saved is None:  # a script the user did not agree to run
+        print("Not run, so not saved. Import the reply again to run it.")
+        return "not run", [], handoff
+    if (asked := the.after_import(run, saved)) is not None:
+        print(asked)
+        _handoff(step, workspace, 0)
+        return "asked for code", [], saved.stem
+    accepted = the.module.Accepted.model_validate_json(
+        saved.read_text(encoding="utf-8")
     )
-    waiting = module.pending_handoffs(workspace)
-    if waiting:
+    print(
+        f"Accepted {accepted.handoff}: {the.describe(accepted)}, saved to "
+        f"{saved.relative_to(workspace).as_posix()}."
+    )
+    if waiting := the.pending(run):
         print(f"Still waiting for an answer: {', '.join(h.name for h in waiting)}.")
-    else:
-        print(f"Next: run miragold handoff {step} for anything left to do.")
+    elif the.next_hint is not None:
+        print(
+            the.next_hint
+            or f"Next: run miragold handoff {step} for anything left to do."
+        )
     return "accepted", [], accepted.handoff

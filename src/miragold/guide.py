@@ -61,25 +61,20 @@ from miragold import (
     check,
     clipboard,
     compare,
-    crosscheck,
-    decompose,
     derive,
-    docs,
     extract,
     feedback,
     handoffs,
-    header,
     instructions,
     materials,
     matlab,
     osf,
     report,
-    segment,
     settings,
-    trace,
+    steps,
 )
-from miragold.paragraphs import PARAGRAPHS, read_paragraphs
-from miragold.schema import RECORD, AuditRecord
+from miragold.paragraphs import PARAGRAPHS
+from miragold.schema import RECORD
 from miragold.words import plural
 
 FOLDERS = ("materials", "work", "derivations", "record", "review", "report", "notes")
@@ -534,9 +529,10 @@ class Guide:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(choices, indent=1) + "\n", encoding="utf-8")
 
-    def check_breaks(self) -> None:
+    def check_breaks(self, run: steps.Run) -> None:
         """Offer the optional breaks step; skipping it is remembered."""
-        (planned,) = breaks.plan_handoffs(self.workspace)
+        the = steps.STEPS["breaks"]
+        (planned,) = the.plan(run)
         if not self.yes(
             f"The tool is unsure about {plural(len(planned.spots), 'paragraph break')} "
             "in the text cut from the PDF. Have your assistant check them? (Answer "
@@ -544,24 +540,24 @@ class Guide:
         ):
             self.choose("breaks", "skip")
             return
-        self.work_through(
-            "breaks",
-            lambda: breaks.write_handoffs(self.workspace),
-            lambda: breaks.pending_handoffs(self.workspace),
-            lambda text, name: breaks.import_answer(
-                self.workspace, text, self.by, name
-            ),
-        )
+        self.work_through(the, run)
 
-    def work_through(
-        self,
-        step: str,
-        write: Callable[[], Sequence[Path]],
-        pending: Callable[[], Sequence],
-        import_answer: Callable[[str, str], tuple[Path | None, list]],
-        then: Callable[[Path], None] | None = None,
-    ) -> None:
+    def work_through(self, the: steps.Step, run: steps.Run) -> None:
         """Hand off every task of a step and import each reply, until done."""
+        step = the.name
+
+        def write() -> Sequence[Path]:
+            return the.write(run)
+
+        def pending() -> Sequence:
+            return the.pending(run)
+
+        def import_answer(text: str, name: str) -> tuple[Path | None, list]:
+            return the.import_answer(run, text, self.by, name)
+
+        def then(saved: Path) -> None:
+            the.after_import(run, saved)
+
         write()
         if self.choice("mode") == "files":
             (self.workspace / "work" / step / INBOX).mkdir(parents=True, exist_ok=True)
@@ -934,154 +930,30 @@ class Guide:
         if self.choice("mode") == "api" and s.code_access == "auto":
             # a model asked through the API cannot open the repository
             s = dataclasses.replace(s, code_access="index")
-        steps: list[tuple[str, Callable[[], bool], Callable[[], None]]] = []
-        entries = json.loads((ws / PARAGRAPHS).read_text(encoding="utf-8"))
-        if any(e.get("approximate") for e in entries):
-            steps.append(
-                (
-                    "breaks",
-                    lambda: (
-                        self.choice("breaks") == "skip" or not breaks.plan_handoffs(ws)
-                    ),
-                    self.check_breaks,
-                )
-            )
-        if s.code is not None:
-            steps.append(
-                (
-                    "docs",
-                    lambda: not docs.plan_handoffs(ws, s),
-                    lambda: self.work_through(
-                        "docs",
-                        lambda: docs.write_handoffs(ws, s),
-                        lambda: docs.pending_handoffs(ws),
-                        lambda text, name: docs.import_answer(ws, text, self.by, name),
-                    ),
-                )
-            )
-        steps += [
-            (
-                "segment",
-                lambda: (
-                    not segment.plan_handoffs(
-                        read_paragraphs(ws / PARAGRAPHS),
-                        segment.read_accepted(ws),
-                        s.scope,
-                    )
+
+        def run() -> steps.Run:  # built when used: the questions below change s
+            return steps.Run(
+                ws,
+                s,
+                approve=self.approve_run,
+                announce=lambda p: self.say(
+                    f"Running {self.rel(p)} (it passed the script checks) ..."
                 ),
-                lambda: self.work_through(
-                    "segment",
-                    lambda: segment.write_handoffs(ws, s.scope),
-                    lambda: segment.pending_handoffs(ws),
-                    lambda text, name: segment.import_answer(ws, text, self.by, name),
-                ),
-            ),
-            (
-                "decompose",
-                lambda: not decompose.plan_handoffs(ws),
-                lambda: self.work_through(
-                    "decompose",
-                    lambda: decompose.write_handoffs(ws),
-                    lambda: decompose.pending_handoffs(ws),
-                    lambda text, name: decompose.import_answer(ws, text, self.by, name),
-                ),
-            ),
-        ]
-        if s.code is not None:
-            steps.append(
-                (
-                    "trace",
-                    lambda: not trace.plan_handoffs(ws, s),
-                    lambda: self.work_through(
-                        "trace",
-                        lambda: trace.write_handoffs(ws, s),
-                        lambda: trace.pending_handoffs(ws),
-                        lambda text, name: trace.import_answer(
-                            ws, s, text, self.by, name
-                        ),
-                        then=lambda saved: (
-                            trace.write_handoffs(ws, s)
-                            if saved.parent.name == trace.ASKED.name
-                            else None
-                        ),
-                    ),
-                )
-            )
-        steps.append(
-            (
-                "derive",
-                lambda: not derive.plan_handoffs(ws, s),
-                lambda: self.work_through(
-                    "derive",
-                    lambda: derive.write_handoffs(ws, s),
-                    lambda: derive.pending_handoffs(ws),
-                    lambda text, name: derive.import_answer(
-                        ws,
-                        s,
-                        text,
-                        self.by,
-                        name,
-                        approve=self.approve_run,
-                        announce=lambda p: self.say(
-                            f"Running {self.rel(p)} (it passed the script checks) ..."
-                        ),
-                    ),
-                ),
-            )
-        )
-        if not (ws / compare.SCRIPT).is_file():
-            steps.append(
-                (
-                    "compare",
-                    lambda: not compare.plan_handoffs(ws, s),
-                    lambda: self.work_through(
-                        "compare",
-                        lambda: compare.write_handoffs(ws, s),
-                        lambda: compare.pending_handoffs(ws),
-                        lambda text, name: compare.import_answer(
-                            ws, text, self.by, name
-                        ),
-                    ),
-                )
             )
 
-        def record() -> AuditRecord | None:
-            return crosscheck.record_for(ws, s)
+        def finished(step: steps.Step) -> bool:
+            if step.name == "breaks" and self.choice("breaks") == "skip":
+                return True
+            return step.done(run())
 
-        steps.append(
-            (
-                "crosscheck",
-                # an audit with its own record.py has no record until it runs
-                lambda: (r := record()) is None or not crosscheck.plan_handoffs(ws, r),
-                lambda: self.work_through(
-                    "crosscheck",
-                    lambda: crosscheck.write_handoffs(ws, record()),
-                    lambda: crosscheck.pending_handoffs(ws),
-                    lambda text, name: crosscheck.import_answer(
-                        ws, text, self.by, name
-                    ),
-                ),
-            )
-        )
-        steps.append(
-            (
-                "header",
-                lambda: not header.plan_handoffs(ws, s),
-                lambda: self.work_through(
-                    "header",
-                    lambda: header.write_handoffs(ws, s),
-                    lambda: header.pending_handoffs(ws),
-                    lambda text, name: header.import_answer(ws, text, self.by, name),
-                ),
-            )
-        )
+        todo = [step for step in steps.STEPS.values() if step.applies(run())]
 
         def finished_steps() -> list[str]:
             done = []
-            for name, finished, _ in steps:  # done up to the first unfinished step
-                if not finished():
+            for step in todo:  # done up to the first unfinished step
+                if not finished(step):
                     break
-                done.append(name)
+                done.append(step.name)
             return done
 
         def say_standing() -> None:
@@ -1089,22 +961,26 @@ class Guide:
             self.say(
                 "\nWhere the audit stands:\n"
                 + "\n".join(
-                    f"  [{'x' if name in done else ' '}] {name}" for name, _, _ in steps
+                    f"  [{'x' if step.name in done else ' '}] {step.name}"
+                    for step in todo
                 )
             )
 
-        self.say_old_answers([name for name, _, _ in steps])
+        self.say_old_answers([step.name for step in todo])
         # The list is printed when the run stops, after any replies are
         # checked, so it agrees with the "done" lines above it.
         done = finished_steps()
         try:
-            for name, _, work in steps:
-                if name not in done:
+            for step in todo:
+                if step.name not in done:
                     self.by = self.by or self.who(s)
-                    s = self.ask_programs(s)  # the steps' lambdas read s when run
-                    if name == "derive":
+                    s = self.ask_programs(s)
+                    if step.name == "derive":
                         s = self.ask_pickles(s)
-                    work()
+                    if step.name == "breaks":
+                        self.check_breaks(run())
+                    else:
+                        self.work_through(step, run())
         except (Waiting, Stop, KeyboardInterrupt, EOFError):
             say_standing()
             raise
