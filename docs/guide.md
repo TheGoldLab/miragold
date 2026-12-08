@@ -482,8 +482,9 @@ its file in `work/<step>/answers/` and run `miragold audit` again.
   test is a one-sample test of the per-pair differences); a setting only the code shows is *not described*; one the
   text states with no code found is *not verifiable*. A check of an
   assumption that only the text names is *not verifiable* (it may have been
-  run outside the shared code); an assumption neither addresses is *not
-  described* ([0015](decisions/0015-statistical-tests.md)).
+  run outside the shared code); an assumption the test makes that neither
+  addresses is *not described* (a rank test, such as Spearman's ρ, makes no
+  normality assumption) ([0015](decisions/0015-statistical-tests.md)).
   Procedure claims are not decomposed; trace takes them whole, beside the
   result claims about the same figure (a procedure counts as half a claim
   toward a task's size of 8). The assistant copies the numbers each claim states,

@@ -167,6 +167,18 @@ def test_each_test_says_what_it_assumes():
     assert line(statistic="other") is None
 
 
+def test_a_rank_test_does_not_assume_normality():
+    from miragold.stats import assumed
+
+    def of(**test):
+        return [a.value for a in assumed(ReportedTest(quote="q", value="1", **test))]
+
+    assert of(statistic="r") == ["normality"]
+    assert of(statistic="r", named="Spearman's rho") == []
+    assert of(statistic="t", design="independent") == ["normality", "equal_variances"]
+    assert of(statistic="t", design="paired") == ["normality"]
+
+
 def test_the_data_are_described_without_a_judgment():
     from miragold.stats import data_facts
 

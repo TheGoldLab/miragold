@@ -458,14 +458,41 @@ def _fmt(w: Worked) -> str:
 
 # --- Settings and assumptions, from the trace (items 5, 7, 8, and 10) ----------
 
+RANK_WORDS = ("spearman", "kendall", "rank", "mann", "wilcoxon")
+"""Words in a test's name that mark a rank test."""
+
 ASSUMES: dict[Statistic, tuple[Assumption, ...]] = {
     Statistic.T: (Assumption.NORMALITY, Assumption.EQUAL_VARIANCES),
     Statistic.F: (Assumption.NORMALITY, Assumption.EQUAL_VARIANCES),
     Statistic.R: (Assumption.NORMALITY,),
 }
-"""The assumptions whose checks the trace looks for, by statistic. Equal
-variances is left out for a paired or one-sample test, and for a test the
-code runs in Welch's version."""
+"""The assumptions whose checks the trace looks for, by statistic;
+:func:`assumed` leaves out those that do not apply to a given test."""
+
+
+def is_rank(t: ReportedTest) -> bool:
+    """Whether the test works on ranks (Spearman, Wilcoxon, Mann-Whitney, ...)."""
+    return t.statistic in (Statistic.U, Statistic.W) or any(
+        w in (t.named or "").lower() for w in RANK_WORDS
+    )
+
+
+def assumed(t: ReportedTest, welch: bool = False) -> list[Assumption]:
+    """The assumptions of :data:`ASSUMES` that apply to this test: normality
+    not for a rank test (a Spearman rho prints as r); equal variances not for
+    a paired or one-sample test, nor for one the code runs as Welch's
+    (``welch``)."""
+    return [
+        a
+        for a in ASSUMES.get(t.statistic, ())
+        if not (a is Assumption.NORMALITY and is_rank(t))
+        and not (
+            a is Assumption.EQUAL_VARIANCES
+            and (t.design in (Design.PAIRED, Design.ONE_SAMPLE) or welch)
+        )
+    ]
+
+
 SETTING_WORDS = {
     Setting.DESIGN: "whether the test is paired",
     Setting.TAILS: "the tails",
@@ -646,19 +673,9 @@ def _setting_findings(
                 )
             )
     welch = given.get(Setting.EQUAL_VARIANCES)
-    assumes = [
-        a
-        for a in ASSUMES.get(t.statistic, ())
-        if not (
-            a is Assumption.EQUAL_VARIANCES
-            and (
-                t.design in (Design.PAIRED, Design.ONE_SAMPLE)
-                or (welch and welch.code and welch.code.says == "not_assumed")
-            )
-        )
-    ]
+    welch_test = bool(welch and welch.code and welch.code.says == "not_assumed")
     checks = {a.assumption: a for a in entry.assumptions}
-    for assumption in dict.fromkeys([*assumes, *checks]):
+    for assumption in dict.fromkeys([*assumed(t, welch_test), *checks]):
         a = checks.get(assumption, trace.AssumptionTrace(assumption=assumption))
         words = ASSUMPTION_WORDS[assumption]
         scope = f"{words} addressed"
@@ -1067,13 +1084,11 @@ def _anchor(p: Paragraph, quote: str, manuscript: str) -> ManuscriptAnchor:
 
 # --- Context: assumptions and the data (items 9 and 11) -------------------------
 
-RANK_WORDS = ("spearman", "kendall", "rank", "mann", "wilcoxon")
-
 
 def assumes(t: ReportedTest) -> str | None:
     """What the test assumes, in one line, or ``None`` for a test the
     table does not hold."""
-    rank = any(w in (t.named or "").lower() for w in RANK_WORDS)
+    rank = is_rank(t)
     match t.statistic:
         case Statistic.T if t.design is Design.PAIRED:
             return "Assumes independent pairs and roughly normal differences."
@@ -1177,11 +1192,8 @@ def test_context(workspace: Path) -> list[Context]:
                 if (c.id, n) in derived:
                     output, d = derived[c.id, n]
                     saved = read_values(workspace / output)["values"]
-                    rank = t.statistic in (Statistic.U, Statistic.W) or any(
-                        w in (t.named or "").lower() for w in RANK_WORDS
-                    )
                     data = data_facts(
-                        derive.group_values(saved, d.groups), rank, d.bounds
+                        derive.group_values(saved, d.groups), is_rank(t), d.bounds
                     )
                 line = assumes(t)
                 if line or data or len(c.tests) > 1:
