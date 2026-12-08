@@ -34,7 +34,7 @@ from collections import Counter
 from collections.abc import Sequence
 from pathlib import Path, PurePosixPath
 
-from pydantic import ValidationError
+from pydantic import Field, ValidationError
 
 from miragold import decompose, derive, handoffs, instructions, segment, stats, trace
 from miragold.handoffs import AnswerError, Problem, Problems
@@ -143,6 +143,9 @@ class ClaimTask(Frozen):
     """What the tool has checked itself (:mod:`miragold.stats`), one line each."""
     checked_facets: tuple[Facet, ...] = ()
     """The facets those checks cover, which need no further finding."""
+    searched: dict[str, str] = Field(default_factory=dict)
+    """Where trace cited nothing: what it searched for and ruled out, by
+    facet (``whole`` for a procedure), decision 0031."""
     whole: bool = False
     """A procedure, compared as a whole claim."""
 
@@ -241,6 +244,7 @@ def claim_tasks(
     results = decompose.results_observations(workspace, settings.manuscript)
     traced = trace.trace_observations(workspace, settings) if settings.code else {}
     whole = trace.procedure_observations(workspace, settings) if settings.code else {}
+    searched = trace.searches(workspace) if settings.code else {}
     derived = derive.derived_observations(workspace, settings)
     stated = derive.stated_values(workspace)
     cannot = derive.cannot(workspace)
@@ -263,6 +267,7 @@ def claim_tasks(
                         facet_of=dict.fromkeys(observations),
                         facets=(),
                         cannot=(),
+                        searched=searched.get(claim, {}),
                         whole=True,
                     )
                 )
@@ -288,6 +293,7 @@ def claim_tasks(
                     observations=observations,
                     facet_of=facet_of,
                     facets=tuple(facets),
+                    searched=searched.get(claim, {}),
                     cannot=tuple(
                         f"{s.name} = {s.printed} ({s.facet}): {reason}"
                         if (s := stated.get(claim, {}).get(label))
@@ -349,11 +355,15 @@ def render_handoff(h: Handoff) -> str:
                 body += ["", "A procedure: compare it as a whole claim.", ""]
                 for ref, o in c.observations.items():
                     body += describe(ref, o)
+                if "whole" in c.searched:
+                    body += [f"- {c.searched['whole']}"]
             for facet in c.facets:
                 body += ["", f"#### {facet}", ""]
                 for ref, o in c.observations.items():
                     if c.facet_of[ref] is facet:
                         body += describe(ref, o)
+                if facet.value in c.searched:
+                    body += [f"- {c.searched[facet.value]}"]
             if c.cannot:
                 body += ["", "#### Values that could not be recomputed", ""]
                 body += [f"- {x}" for x in c.cannot]

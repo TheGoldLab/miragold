@@ -77,18 +77,23 @@ def ws(tmp_path):
     return tmp_path
 
 
+NOWHERE = ["block A"]
+"""A search that finds nothing in the Methods or the code."""
+
+
 def reply(analysis_code, analysis_methods=None, extra=()):
     methods = analysis_methods if analysis_methods is not None else [
         {"paragraph": "M1.1", "quote": "Accuracy is the percent correct.",
          "states": "Accuracy is the percent of trials correct."}]  # fmt: skip
     facets = [
-        {"facet": "quantity", "methods": [], "code": []},
-        {"facet": "analysis", "methods": methods, "code": analysis_code},
-        {"facet": "display", "methods": [], "code": []},
+        {"facet": "quantity", "methods": [], "code": [], "searched": NOWHERE},
+        {"facet": "analysis", "methods": methods, "code": analysis_code,
+         **({} if methods and analysis_code else {"searched": NOWHERE})},
+        {"facet": "display", "methods": [], "code": [], "searched": NOWHERE},
         *extra,
-    ]
+    ]  # fmt: skip
     return json.dumps(
-        {"instructions": "trace v7", "claims": [{"id": "R1.1.a", "facets": facets}]}
+        {"instructions": "trace v8", "claims": [{"id": "R1.1.a", "facets": facets}]}
     )
 
 
@@ -243,7 +248,7 @@ def test_facets_and_methods_are_checked(ws):
     bad_methods = [
         {"paragraph": "M1.1", "quote": "Accuracy is percent correct.", "states": "s"}
     ]
-    extra = [{"facet": "population", "methods": [], "code": []}]
+    extra = [{"facet": "population", "methods": [], "code": [], "searched": NOWHERE}]
     problems = trace.import_answer(ws, s, reply([], bad_methods, extra), "t")[1]
     assert problems == [
         "Claim R1.1.a has no population facet; give only its facets (quantity, analysis, display).",
@@ -254,8 +259,67 @@ def test_facets_and_methods_are_checked(ws):
     ]
 
 
+def searched(ws, **quantity):
+    """The problems with a reply whose quantity facet cites nothing, with
+    ``quantity``'s searches."""
+    s = settings.load(ws)
+    trace.write_handoffs(ws, s)
+    answer = json.loads(reply(GOOD_CODE))
+    facet = answer["claims"][0]["facets"][0]
+    facet.pop("searched")
+    facet.update(quantity)
+    return trace.import_answer(ws, s, json.dumps(answer), "t")[1]
+
+
+def test_an_empty_list_says_what_was_searched_for(ws):
+    [p] = searched(ws)
+    assert p.kind == "searched-missing"
+    assert p.startswith("In claim R1.1.a, quantity: no Methods or code is cited")
+
+
+def test_the_tool_searches_the_whole_methods_and_code_again(ws):
+    [p] = searched(ws, searched=["excluded", "kept"])
+    assert p == (
+        "In claim R1.1.a, quantity: 'excluded' is in M1.1; 'kept' is in "
+        "analysis.py (lines 4, 5). Read each: cite it if it describes this, or "
+        "give it in ruled_out (the paragraph's label or the file's path) with "
+        "why it does not."
+    )
+    ruled_out = [{"place": "M1.1", "why": "about response times"},
+                 {"place": "analysis.py", "why": "keeps trials by response time"}]  # fmt: skip
+    assert searched(ws, searched=["excluded", "kept"], ruled_out=ruled_out) == []
+    # the compare task says what was searched for, so a finding can too
+    [task] = compare.plan_handoffs(ws, settings.load(ws))
+    line = (
+        "No Methods or code found; searched for 'excluded', 'kept'; ruled out "
+        "M1.1 (about response times); analysis.py (keeps trials by response time)."
+    )
+    assert task.claims[0].searched["quantity"] == line
+    quantity = compare.render_handoff(task).split("#### quantity")[1]
+    assert quantity.split("####")[0].rstrip().endswith(f"- {line}")
+
+
+def test_a_search_covers_only_the_source_left_empty(ws):
+    # the Methods are cited, so only the code is searched again
+    methods = [{"paragraph": "M1.1", "quote": "Accuracy is the percent correct.",
+                "states": "s"}]  # fmt: skip
+    [p] = searched(ws, methods=methods, searched=["excluded", "kept"])
+    assert "'kept' is in analysis.py" in p and "M1.1" not in p
+    assert searched(ws, methods=methods, searched=["excluded"]) == []
+
+
+def test_searches_too_short_or_too_broad_or_ruling_out_nowhere(ws, monkeypatch):
+    monkeypatch.setattr(trace, "MAX_HITS", 1)
+    ruled_out = [{"place": "M9.9", "why": "w"}]
+    problems = searched(ws, searched=["rt", "trials"], ruled_out=ruled_out)
+    assert [p.kind for p in problems] == [
+        "search-too-short", "search-too-broad", "ruled-out-unknown"
+    ]  # fmt: skip
+    assert "'trials' is in 2 places" in problems[1]
+
+
 def ask(ws, s, **answer):
-    text = json.dumps({"instructions": "trace v7", **answer})
+    text = json.dumps({"instructions": "trace v8", **answer})
     return trace.import_answer(ws, s, text, "t")
 
 
@@ -519,10 +583,10 @@ def procedure_reply(claim_values=None, code_values=None, **extra):
             "quote": '    kept = [t for t in trials if t["rt"] <= 2.0]',
             "values": code_values if code_values is not None
             else [{"name": "RT limit", "printed": "2.0"}]}  # fmt: skip
-    claim = {"id": "M1.1.a", "code": [code],
+    claim = {"id": "M1.1.a", "code": [code], "searched": NOWHERE,
              "values": claim_values if claim_values is not None
              else [{"name": "RT limit", "printed": "2 s"}], **extra}  # fmt: skip
-    return json.dumps({"instructions": "trace v7", "claims": [claim]})
+    return json.dumps({"instructions": "trace v8", "claims": [claim]})
 
 
 def test_a_procedure_about_other_things_is_traced_whole_in_a_task_of_its_own(pws):
@@ -618,7 +682,7 @@ WHOLE = {"observations": ["O1", "O2"], "basis": "exact",
 
 
 def whole_answer(*findings):
-    return json.dumps({"instructions": "compare v7", "claims": [
+    return json.dumps({"instructions": "compare v8", "claims": [
         {"claim": "M1.1.a", "findings": list(findings)}]})  # fmt: skip
 
 
@@ -628,7 +692,9 @@ def test_a_procedure_is_compared_whole_in_a_task_of_its_own(pws):
     assert [c.claim for c in new_result.claims] == ["R1.1.a"]
     [claim] = task.claims
     assert claim.whole and claim.facets == ()
-    assert "A procedure: compare it as a whole claim." in compare.render_handoff(task)
+    text = compare.render_handoff(task)
+    assert "A procedure: compare it as a whole claim." in text
+    assert "- No Methods found; searched for 'block A'." in text
     compare.write_handoffs(pws, s)
     saved, problems = compare.import_answer(
         pws, whole_answer(WHOLE), "t", handoff=task.name

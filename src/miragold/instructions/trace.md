@@ -1,6 +1,6 @@
 ---
 step: trace
-version: 7
+version: 8
 ---
 
 # Find where the Methods and the code do what each claim says
@@ -58,7 +58,7 @@ the data and choose the subjects. Give the task's name (from the line
 
 ```json
 {
-  "instructions": "trace v7",
+  "instructions": "trace v8",
   "task": "trace-R1.2.a",
   "requests": [{"file": "analysis/fit.py", "lines": [30, 80]},
                {"file": "analysis/load.py"}]
@@ -107,6 +107,18 @@ stays quick and within your usage:
   exactly, and `states`, one short neutral sentence saying what they do.
   Cite the few lines that do the work, not a whole file; up to about 30
   lines per place. Leave the list empty if you found no code for it.
+- `searched`: when `methods` or `code` is empty, the words and code
+  names you searched for and did not find there (`["150 ms",
+  "anticipat", "min_rt"]`). An empty list says the paper or the code is
+  silent, so search for the claim's own numbers and words, other ways of
+  saying them ("faster than 150 ms" for "anticipatory responses"), and the
+  names the code would use. The tool searches the whole Methods, the
+  legends the claim cites, and every code file for each term, and sends
+  back each place it finds that you do not cite. A term found in more than 8 places
+  is sent back too: use narrower ones.
+- `ruled_out`: each place a search finds that does not describe the facet,
+  as `{"place": "M2.3", "why": "about the training sessions only"}`; the
+  place is a paragraph's label or a code file's path.
 - `notes` (optional): anything a reviewer should know, such as "the
   function is called with a different threshold in another script".
 
@@ -132,10 +144,13 @@ A procedure is traced whole. Give, for the claim itself:
   than the claim, give the code's `unit`, one of `ms`, `s`, `min`, `h`,
   `Hz`, `kHz`, `%`, or `fraction` (`"printed": "0.5", "unit": "s"` for a
   claim of 500 ms); the tool converts between them.
+- `searched` and `ruled_out`, as for a facet, when `methods` or `code`
+  is empty.
 - `notes` (optional), as for a facet, such as "this step is done by
   hand, outside the shared code".
 
-Leave `methods` and `code` empty where you find nothing.
+Leave `methods` and `code` empty where you find nothing, and say in
+`searched` what you looked for.
 
 ## For each statistical test
 
@@ -182,7 +197,7 @@ block and nothing else, in this form:
 
 ```json
 {
-  "instructions": "trace v7",
+  "instructions": "trace v8",
   "claims": [
     {"id": "R1.2.a", "facets": [
       {"facet": "analysis",
@@ -190,6 +205,8 @@ block and nothing else, in this form:
        "code": [{"file": "analysis/fit.py", "lines": [40, 44], "quote": "exact lines",
                  "states": "one sentence"}]},
       {"facet": "population", "methods": [], "code": [],
+       "searched": ["subjects were", "inclusion", "exclude"],
+       "ruled_out": [{"place": "M1.1", "why": "about the apparatus, not the subjects"}],
        "notes": "Neither the Methods nor the code say how subjects were chosen."}
     ], "tests": [
       {"test": 1, "settings": [
@@ -205,7 +222,7 @@ block and nothing else, in this form:
     ]},
     {"id": "M2.1.c",
      "values": [{"name": "epochs", "printed": "100"}],
-     "methods": [],
+     "methods": [], "searched": ["epochs", "training"],
      "code": [{"file": "train.py", "lines": [12, 12], "quote": "n_epochs = 100",
                "states": "Sets the number of training epochs.",
                "values": [{"name": "epochs", "printed": "100"}]}]}
@@ -217,7 +234,7 @@ block and nothing else, in this form:
 If you could not open the repository, answer instead:
 
 ```json
-{"instructions": "trace v7", "task": "trace-R1.2.a",
+{"instructions": "trace v8", "task": "trace-R1.2.a",
  "no_access": "what happened, e.g. the link did not open"}
 ```
 

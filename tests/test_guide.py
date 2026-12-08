@@ -122,8 +122,9 @@ def replies(ws):
     save("decompose", {"instructions": "decompose v5", "claims": [{"id": "R1.1.a",
         "facets": [{"facet": "quantity", "quote": "80%", "states": "s",
                     "values": [{"name": "accuracy", "printed": "80%"}]}]}]})  # fmt: skip
-    save("trace", {"instructions": "trace v7", "claims": [{"id": "R1.1.a", "facets": [
-        {"facet": "quantity", "methods": [], "code": [{"file": "analysis.py",
+    save("trace", {"instructions": "trace v8", "claims": [{"id": "R1.1.a", "facets": [
+        {"facet": "quantity", "methods": [], "searched": ["block A"],
+         "code": [{"file": "analysis.py",
          "lines": [2, 2], "states": "s",
          "quote": '    kept = [t for t in trials if t["rt"] <= 2.0]'}]}]}]})  # fmt: skip
     data = ws / "materials" / "data" / "correct.json"
@@ -138,7 +139,7 @@ def replies(ws):
         f"{json.dumps(answer)}\n\n```python\n{script}```\n", encoding="utf-8"
     )
     out["derive"] = str(path)
-    save("compare", {"instructions": "compare v7", "claims": [{"claim": "R1.1.a",
+    save("compare", {"instructions": "compare v8", "claims": [{"claim": "R1.1.a",
         "findings": [{"facet": "quantity", "observations": ["O1", "O3"],
          "basis": "reported_precision",
          "comparisons": [{"kind": "precision", "stated": ["O1.v1"], "observed": ["O3.v1"]}],

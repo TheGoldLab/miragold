@@ -12,7 +12,10 @@ code cells, numbered as citations count them, in :data:`NOTEBOOKS`. For
 each facet the answer cites the passages that describe it, in the Methods
 or in a legend the claim cites (listed with the claim; a legend's passage
 is a Results observation, decision 0029), and the code lines that compute
-it, each quoted exactly.
+it, each quoted exactly. Where it cites nothing, it says what it searched
+for; :class:`Search` repeats each search over the whole Methods and code,
+and sends back any place found that the answer neither cites nor rules
+out (decision 0031).
 
 Claims are batched by what they are about (:func:`about`): the figure or
 table their legend, citations, words, or paragraph name, so the claims on one figure,
@@ -139,10 +142,21 @@ class CodeCite(Frozen):
         return self
 
 
+class RuledOut(Frozen):
+    place: NonEmptyStr
+    """A paragraph's label, or a code file's path."""
+    why: NonEmptyStr
+
+
 class FacetTrace(Frozen):
     facet: Facet
     methods: tuple[MethodsCite, ...] = ()
     code: tuple[CodeCite, ...] = ()
+    searched: tuple[NonEmptyStr, ...] = ()
+    """The words and code names searched for, when ``methods`` or ``code``
+    is empty; the tool searches the whole Methods and code for them too."""
+    ruled_out: tuple[RuledOut, ...] = ()
+    """Places a search found that do not describe the facet, and why."""
     notes: str | None = None
 
 
@@ -245,6 +259,9 @@ class ClaimTrace(Frozen):
     """For a procedure: the Methods passages that describe it."""
     code: tuple[ProcedureCode, ...] = ()
     """For a procedure: the code lines that carry it out."""
+    searched: tuple[NonEmptyStr, ...] = ()
+    """For a procedure, as for a facet (:attr:`FacetTrace.searched`)."""
+    ruled_out: tuple[RuledOut, ...] = ()
     notes: str | None = None
 
 
@@ -355,6 +372,7 @@ def check_answer(
 ) -> Problems:
     """Everything wrong with ``answer``, as sentences; empty if nothing is."""
     problems = handoffs.version_problem(STEP, answer.instructions)
+    search = Search(handoff, code_root, commit)
     answered = [c.id for c in answer.claims]
     for claim_id in sorted({i for i in answered if answered.count(i) > 1}):
         problems.add("claim-repeated", f"Claim {claim_id} is answered more than once.")
@@ -371,6 +389,7 @@ def check_answer(
     for c in answer.claims:
         if c.id in handoff.procedures:
             _check_procedure(problems, c, handoff, code_root, commit)
+            search.check(problems, f"claim {c.id}", c, c.id)
             continue
         expected = handoff.facets.get(c.id)
         if expected is None:
@@ -401,6 +420,7 @@ def check_answer(
                 _check_methods(problems, where, m, handoff, c.id)
             for k in f.code:
                 _check_code(problems, where, k, handoff, code_root, commit)
+            search.check(problems, where, f, c.id)
         _check_tests(problems, c, handoff, code_root, commit)
     return problems
 
@@ -530,6 +550,119 @@ def _check_code(
             f"In {where}: the quote is not lines {first}–{last} of {k.file} "
             f"at this version; {_first_difference(k.quote, lines[first - 1 : last], first)}.",
         )
+
+
+MIN_TERM = 3
+"""Fewest characters in a searched term."""
+MAX_HITS = 8
+"""Most places one searched term may be found in; a term found in more says
+too little to search for."""
+
+
+def _norm(text: str) -> str:
+    return " ".join(text.casefold().split())
+
+
+class Search:
+    """The searches behind an empty ``methods`` or ``code`` list, run again
+    by the tool over the whole Methods, the legends the claim cites, and
+    every code file (decision 0031). Saying a source is silent rests on
+    them, so a place they find that the answer neither cites nor rules out
+    is sent back."""
+
+    def __init__(self, handoff: Handoff, code_root: Path, commit: str | None):
+        self.handoff = handoff
+        self.code_root = code_root
+        self.commit = commit
+        self._code: dict[str, list[str]] | None = None
+
+    @property
+    def code(self) -> dict[str, list[str]]:
+        """Each code file's lines, normalized, read once."""
+        if self._code is None:
+            self._code = {}
+            for f in codeindex.list_files(self.code_root, self.commit):
+                if PurePosixPath(f).suffix.lower() in CODE_FILES:
+                    lines = code_lines(self.code_root, f, self.commit) or []
+                    self._code[f] = [_norm(x) for x in lines]
+        return self._code
+
+    def text(self, claim: str) -> dict[str, str]:
+        """The Methods paragraphs and the legends ``claim`` cites, normalized."""
+        h = self.handoff
+        legends = {x: h.legends[x] for x in h.cites.get(claim, ()) if x in h.legends}
+        return {k: _norm(v) for k, v in {**h.methods, **legends}.items()}
+
+    def check(
+        self, problems: Problems, where: str, t: FacetTrace | ClaimTrace, claim: str
+    ) -> None:
+        sides = [
+            side
+            for side, cited in (("Methods", t.methods), ("code", t.code))
+            if not cited
+        ]
+        if not sides:
+            return
+        if not t.searched:
+            problems.add(
+                "searched-missing",
+                f"In {where}: no {' or '.join(sides)} is cited; give in searched "
+                "the words and code names you searched for, so the tool can "
+                "search the whole Methods and code for them too.",
+            )
+            return
+        ruled = {r.place for r in t.ruled_out}
+        text = self.text(claim) if "Methods" in sides else {}
+        found: dict[str, list[str]] = {}
+        for term in dict.fromkeys(t.searched):
+            if len(term.strip()) < MIN_TERM:
+                problems.add(
+                    "search-too-short",
+                    f"In {where}: {term!r} is too short to search for; give "
+                    f"terms of at least {MIN_TERM} characters.",
+                )
+                continue
+            n = _norm(term)
+            places = [k for k, v in text.items() if n in v]
+            if "code" in sides:
+                for f, lines in self.code.items():
+                    at = [str(i) for i, x in enumerate(lines, 1) if n in x]
+                    if at:
+                        more = ", …" if len(at) > 5 else ""
+                        lines = "lines" if len(at) > 1 else "line"
+                        places.append(f"{f} ({lines} {', '.join(at[:5])}{more})")
+            if len(places) > MAX_HITS:
+                problems.add(
+                    "search-too-broad",
+                    f"In {where}: {term!r} is in {len(places)} places; search "
+                    "for narrower words instead.",
+                )
+                continue
+            for place in places:
+                if place.split(" (")[0] not in ruled:
+                    found.setdefault(term, []).append(place)
+        if found:
+            said = "; ".join(f"{k!r} is in {', '.join(v)}" for k, v in found.items())
+            ask = (
+                " Ask for code you were not shown with requests."
+                if self.handoff.link is None and self.handoff.folder is None
+                else ""
+            )
+            problems.add(
+                "search-found",
+                f"In {where}: {said}. Read each: cite it if it describes this, or "
+                "give it in ruled_out (the paragraph's label or the file's path) "
+                f"with why it does not.{ask}",
+            )
+        if not ruled:
+            return
+        known = set(self.text(claim)) | set(self.code)
+        for place in sorted(ruled - known):
+            problems.add(
+                "ruled-out-unknown",
+                f"In {where}: {place!r} in ruled_out is neither a paragraph given "
+                "nor a code file.",
+            )
 
 
 def _check_says(problems: Problems, where: str, says: str, allowed) -> None:
@@ -1321,6 +1454,29 @@ def trace_observations(
                 found = out.setdefault(c.id, {}).setdefault(f.facet, [])
                 found += [cite.methods(m) for m in f.methods]
                 found += [cite.code(k, a.commit) for k in f.code]
+    return out
+
+
+def searches(workspace: Path) -> dict[str, dict[str, str]]:
+    """What trace searched for where it cited nothing, and what it ruled
+    out, as one line by claim and facet (``whole`` for a procedure)."""
+    out: dict[str, dict[str, str]] = {}
+    for a in read_accepted(workspace):
+        for c in a.answer.claims:
+            for t, facet in [*((f, f.facet) for f in c.facets), (c, None)]:
+                if not t.searched or (facet is None and c.facets):
+                    continue
+                empty = [s for s, cited in (("Methods", t.methods), ("code", t.code))
+                         if not cited]  # fmt: skip
+                line = f"No {' or '.join(empty)} found; searched for " + ", ".join(
+                    repr(x) for x in t.searched
+                )
+                if t.ruled_out:
+                    line += "; ruled out " + "; ".join(
+                        f"{r.place} ({r.why})" for r in t.ruled_out
+                    )
+                key = facet.value if facet else "whole"
+                out.setdefault(c.id, {})[key] = line + "."
     return out
 
 

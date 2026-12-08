@@ -471,6 +471,13 @@ its file in `work/<step>/answers/` and run `miragold audit` again.
   so when the code holds one, trace sends the index (unless the manifest
   says `code_access: repository`); a coding assistant reads the view in
   `work/trace/notebooks/`.
+  Where the assistant cites no Methods passage, or no code, it says what it
+  searched for. The tool searches the whole Methods, the legends the claim
+  cites, and all the code for the same words, and sends back each place it
+  finds that the answer neither cites nor rules out with a reason; a word
+  found in more than 8 places is too broad to count as a search. The
+  compare task, and so a *not described* finding, says what was searched
+  for ([0031](decisions/0031-silence-rests-on-a-search.md)).
   For each test that decompose copied, the assistant also cites where the
   Methods and the code state its settings (paired or not, tails, Welch's
   version, a correction for multiple tests, and, for a bootstrap or

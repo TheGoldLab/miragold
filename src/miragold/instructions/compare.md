@@ -1,6 +1,6 @@
 ---
 step: compare
-version: 7
+version: 8
 ---
 
 # Compare what each source says about each claim
@@ -93,7 +93,9 @@ give that prediction as `predicted`. Never set a status by a p-value.
     does: give the silent sources in `not_described_in` (`methods`,
     `code`, `data`, `output`, `results`). The legend of a figure the claim
     cites is part of the Results: a Results item from it means the Results
-    are not silent;
+    are not silent. Where a facet says what was searched for and not
+    found, the summary says so ("The Methods do not mention a cutoff;
+    searched for 'cutoff', 'threshold'.");
   - `not_verifiable`, when the comparison cannot be made: give the
     `reason`, without implying fault ("The data for block B are not in
     the materials.").
@@ -129,7 +131,7 @@ nothing else, in this form:
 
 ```json
 {
-  "instructions": "compare v7",
+  "instructions": "compare v8",
   "claims": [
     {"claim": "R1.2.a",
      "findings": [
