@@ -819,11 +819,12 @@ claim card has two buttons
 ends the card
 ([0024](decisions/0024-review-section-and-whole-paper.md)).
 
-- *Review claim*: is the audit of this claim right? Tick the findings (those
-  that differ or are not described, and not yet reviewed, are ticked for
-  you), choose one decision, and, if you like, write the reason once. The decision is
-  Confirm, a new status, Edit the evidence (one finding ticked), Remove, or
-  Add a finding the audit missed. The optional *Response* box is a note on
+- *Review claim*: is the audit of this claim right? Select the findings
+  (those that differ or are not described, and not yet reviewed, are
+  selected for you), choose one decision, and, if you like, write the reason
+  once. The decision says the selected findings are correct, marks them with
+  a new status, edits the evidence (one finding selected), removes them, or
+  adds a finding the audit missed. The optional *Response* box is a note on
   the whole claim, such as what was changed in a later version of the paper;
   it does not count as reviewing it. It can be saved with the decision or
   on its own, and the box holds the response already given.
@@ -832,7 +833,7 @@ ends the card
   it, or remove it.
 
 The Review section lists the response and each review, in the order made.
-To change one, click its *Edit*: the form opens with its findings ticked and
+To change one, click its *Edit*: the form opens with its findings selected and
 its decision and reason filled in. The new note replaces the old one on the
 card; the log keeps both.
 

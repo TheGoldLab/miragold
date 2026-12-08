@@ -347,7 +347,7 @@ SCRIPT = """
     const openReview = action(reviewBar, reviewHost, "Review claim…", "", "finding", id, {
       reasonLabel: "Reason for the decision (optional)",
       after: () => `<label>Response (optional): what was done about this claim, for example what was changed
-        in a later version. It replaces the response shown below.
+        in a later version.
         <textarea name="response">${esc(current)}</textarea></label>`,
       fields: () => {
         const fs = findings();
@@ -359,12 +359,12 @@ SCRIPT = """
             ${esc(name)} · ${esc(st)}${REVIEWED[done] || ""}</label>`;
         }).join("");
         const choices = [
-          ...(fs.length ? [["confirm", "The findings ticked are right (Confirm)"],
-            ...STATUSES.map(([v, l]) => [`status:${v}`, `Give the findings ticked the status: ${l}`]),
-            ["edit_trace", "Edit the evidence of the finding ticked"],
-            ["remove", "Remove the findings ticked"]] : []),
-          ["add", "Add a finding the audit missed"],
-          ["", "None: save the response only"]];
+          ...(fs.length ? [["confirm", "The selected findings are confirmed as correct"],
+            ...STATUSES.map(([v, l]) => [`status:${v}`, `The selected findings should be marked as “${l.toLowerCase()}”`]),
+            ["edit_trace", "Edit the evidence for the selected findings"],
+            ["remove", "Remove the selected findings"]] : []),
+          ["add", "Add a finding"],
+          ["", "None"]];
         return `<div data-picks><b>Findings</b>${picks || "<p class='rv-quote'>No findings yet.</p>"}</div>
           <label>Decision <select name="decision">${options(choices, fs.length ? "confirm" : "add")}</select></label>
           <div data-when="edit_trace"><div data-keep></div>
@@ -381,7 +381,7 @@ SCRIPT = """
           const box = f.querySelector("[data-keep]");
           if (ticked.length !== 1) {
             shownFor = null;
-            box.innerHTML = "<p class='rv-quote'>Tick one finding, and only one, to edit its evidence.</p>";
+            box.innerHTML = "<p class='rv-quote'>Select one finding, and only one, to edit its evidence.</p>";
             return;
           }
           if (ticked[0] === shownFor) return;
@@ -412,11 +412,11 @@ SCRIPT = """
         const ticked = [...f.querySelectorAll("[name=pick]:checked")].map((x) => x.value);
         const finding = (operation, target, more = {}) => ({operation, target_kind: "finding", target, ...more});
         if (d === "confirm" || d === "remove" || d.startsWith("status:")) {
-          if (!ticked.length) throw new Error("Not saved: tick at least one finding.");
+          if (!ticked.length) throw new Error("Not saved: select at least one finding.");
           for (const t of ticked) out.push(d.startsWith("status:")
             ? finding("override", t, {status: d.slice("status:".length)}) : finding(d, t));
         } else if (d === "edit_trace") {
-          if (ticked.length !== 1) throw new Error("Not saved: tick one finding, and only one, to edit its evidence.");
+          if (ticked.length !== 1) throw new Error("Not saved: select one finding, and only one, to edit its evidence.");
           out.push(finding("edit_trace", ticked[0], {
             keep: [...f.querySelectorAll("[name=keep]:checked")].map((x) => Number(x.value)),
             add: f.evidence, summary: f["trace-summary"].value}));
