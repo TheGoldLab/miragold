@@ -122,6 +122,12 @@ EFFECT_RANK = {
     "unknown": 3,
     "none_observed": 4,
 }
+SUPPLEMENT = re.compile(
+    r"^Figure\s+\d+\s*[–—-]\s*figure\s+supplement\s+(\d+)", re.IGNORECASE
+)
+"""A figure supplement's section ("Figure 3—figure supplement 2 legend"), for
+its number."""
+
 STATUS_LABEL = {
     Status.CONSISTENT: "Consistent",
     Status.DIFFERS: "Differs",
@@ -323,15 +329,17 @@ class _Page:
     # --- Where things are ---------------------------------------------------
 
     def para_order(self, key: str) -> tuple[Place, tuple[int, ...]]:
-        """A paragraph's section, then: text before figures, a figure's legend
-        before its panel text, and a heading before its text."""
+        """A paragraph's section, then: text before figures, a figure before
+        its supplements, a figure's legend before its panel text, and a
+        heading before its text."""
         p = self.paras[key]
         place = self.sections.place(p.section, p.page)
         fig = figure_number(p.section)
         if fig is None:
-            return place, (0, 0, 0 if self.is_heading(key) else 1, p.number)
+            return place, (0, 0, 0, 0 if self.is_heading(key) else 1, p.number)
+        supplement = int(m[1]) if (m := SUPPLEMENT.match(p.section)) else 0
         kind = 0 if p.section.endswith(" title") else 1 if "legend" in p.section else 2
-        return place, (1, fig, kind, p.number)
+        return place, (1, fig, supplement, kind, p.number)
 
     def is_heading(self, key: str) -> bool:
         return self.paras[key].section.endswith(" › Heading")
@@ -1295,8 +1303,12 @@ def render(workspace: Path) -> tuple[str, str]:
         raise FileNotFoundError(f"no record in {workspace}: {RECORD} is missing")
     draft = AuditRecord.model_validate_json(path.read_text(encoding="utf-8"))
     entries = review.load(workspace / review.LOG)
-    sections = Sections(load_outline(workspace / OUTLINE), read_pages(workspace / TEXT))
     paragraphs = read_paragraphs(workspace / PARAGRAPHS)
+    sections = Sections(
+        load_outline(workspace / OUTLINE),
+        read_pages(workspace / TEXT),
+        [(p.section, p.page) for p in paragraphs],
+    )
     manifest = settings.load(workspace)
     page = _Page(
         draft,

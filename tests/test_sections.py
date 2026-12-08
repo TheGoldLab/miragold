@@ -209,3 +209,23 @@ def test_sections_fall_back_to_text_headings():
     assert s.place("Methods › Fitting") == Place(3, 0)
     assert s.place("Figure 2 legend") == Place(2, 0)
     assert s.at(3, 4) == Place(4, 0)
+
+
+def test_without_an_outline_subsections_come_from_the_paragraphs():
+    named = [
+        ("Abstract", 1),
+        ("Results", 2),  # text before the first subsection
+        ("Results › Accuracy", 2),
+        ("Figure 2 legend", 2),
+        ("Results › Speed › Early trials", 2),  # only the first level counts
+        ("Results › Accuracy", 2),  # named again: no new subsection
+        ("Methods › Fitting", 3),
+        ("Table 1 caption", None),
+    ]
+    s = Sections((), TEXT_PAGES, named)
+    assert s.source == "text"
+    assert s.subsections[2] == ["Accuracy", "Speed"]
+    assert s.subsections[3] == ["Fitting"]
+    # Paragraph numbers restart in each subsection; the place keeps them apart
+    assert s.place("Results › Accuracy") < s.place("Results › Speed")
+    assert s.place("Results") == Place(2, 0)

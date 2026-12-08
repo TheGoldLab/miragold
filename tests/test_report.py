@@ -434,3 +434,25 @@ def test_the_data_for_the_script_cannot_end_its_element(ws):
     data = html[html.index('id="claims-data">') :]
     data = data[: data.index("</script>")]
     assert "Twelve mice <\\/script> completed" in data
+
+
+def test_without_an_outline_paragraphs_keep_their_reading_order(ws):
+    # Each subsection numbers its paragraphs from 1, and a figure's legend
+    # and its supplement's legend have two paragraphs each
+    (ws / "work/extract/outline.json").write_text('{"headings": []}', encoding="utf-8")
+    path = ws / "work/extract/paragraphs.json"
+    paragraphs = json.loads(path.read_text(encoding="utf-8"))
+    more = [
+        {"section": s, "paragraph": n, "page": 2, "text": f"Made-up text {i}."}
+        for i, (s, n) in enumerate([
+            ("Results › Memory", 1), ("Results › Memory", 2),
+            ("Figure 1 legend", 1), ("Figure 1 legend", 2),
+            ("Figure 1—figure supplement 1 legend", 1),
+            ("Figure 1—figure supplement 1 legend", 2),
+        ])
+    ]  # fmt: skip
+    path.write_text(json.dumps(paragraphs + more), encoding="utf-8")
+    html, _ = report.render(ws)
+    labels = re.findall(r'id="p-([^"]+)"', html)
+    results = [x for x in labels if x[0] in "RF"]
+    assert results == ["R1.1", "R1.2", "R2.1", "R2.2", "F1.1", "F1.2", "F2.1", "F2.2"]

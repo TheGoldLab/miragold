@@ -27,7 +27,9 @@ A PDF without an outline falls back to :data:`STANDARD` headings found as
 lines of their own in the text layer (:func:`headings_from_text`). Each is
 shown as the manuscript writes it ("Materials and Methods"), and anchors are
 matched to it by kind as well as by name, so an anchor in "Methods › ..."
-finds it. The fallback finds major sections only, not subsections.
+finds it. Their subsections come from the extracted paragraphs, when given:
+each section name one of them is anchored in (``"Results › Accuracy"``),
+first in reading order, found at the page where its first paragraph starts.
 """
 
 from __future__ import annotations
@@ -191,6 +193,38 @@ def figure_number(section: str) -> int | None:
     return int(m.group(1)) if m else None
 
 
+def _major_of(head: str, majors: Sequence[str]) -> int | None:
+    """Which of ``majors`` an anchor section's first part names: by name, or
+    else by kind when only one major section is of that kind."""
+    names = [compact(m) for m in majors]
+    kinds = [standard_kind(m) for m in majors]
+    if compact(head) in names:
+        return names.index(compact(head))
+    if (kind := standard_kind(head)) is not None and kinds.count(kind) == 1:
+        return kinds.index(kind)
+    return None
+
+
+def _with_named(
+    majors: Sequence[Heading], named: Sequence[tuple[str, int | None]]
+) -> tuple[Heading, ...]:
+    """``majors`` (found in the text), each followed by the subsections that
+    the anchor sections in ``named`` put under it, in the order first named,
+    at the page of their first paragraph."""
+    titles = [h.title for h in majors]
+    subs: dict[int, list[Heading]] = {}
+    seen: set[tuple[int, str]] = set()
+    for section, page in named:
+        head, sep, rest = section.partition(SEPARATOR)
+        sub = rest.split(SEPARATOR)[0]
+        m = _major_of(head, titles) if sep and sub and page else None
+        if m is None or (m, compact(sub)) in seen:
+            continue
+        seen.add((m, compact(sub)))
+        subs.setdefault(m, []).append(Heading(sub, 1, page))
+    return tuple(x for i, h in enumerate(majors) for x in (h, *subs.get(i, ())))
+
+
 def _levels(outline: Sequence[Heading]) -> tuple[int, int]:
     """Outline levels of the major sections and their subsections."""
     top = min((h.level for h in outline), default=0)
@@ -205,11 +239,19 @@ class Sections:
     headings came from: ``"outline"`` or, without one, ``"text"``.
     """
 
-    def __init__(self, outline: Sequence[Heading], pages: Sequence[str]) -> None:
+    def __init__(
+        self,
+        outline: Sequence[Heading],
+        pages: Sequence[str],
+        named: Sequence[tuple[str, int | None]] = (),
+    ) -> None:
+        """``named``: each paragraph's anchor section and first page, in
+        reading order, for the subsections of a PDF without an outline."""
         outline = _headings_only(outline)
         self.source = "outline"
         if not any(h.level == _levels(outline)[0] for h in outline):
-            outline, self.source = headings_from_text(pages), "text"
+            outline = _with_named(headings_from_text(pages), named)
+            self.source = "text"
         major, sub = _levels(outline) if self.source == "outline" else (0, 1)
         self.majors: list[str] = []
         self.subsections: list[list[str]] = []
@@ -316,13 +358,7 @@ class Sections:
         if fig is not None and (home := self.figure_place(fig)) is not None:
             return home
         head, _, rest = section.partition(SEPARATOR)
-        names = [compact(m) for m in self.majors]
-        kinds = [standard_kind(m) for m in self.majors]
-        m = None
-        if compact(head) in names:
-            m = names.index(compact(head))
-        elif (kind := standard_kind(head)) is not None and kinds.count(kind) == 1:
-            m = kinds.index(kind)
+        m = _major_of(head, self.majors)
         if m is not None:
             subs = [compact(s) for s in self.subsections[m]]
             sub = rest.split(SEPARATOR)[0]

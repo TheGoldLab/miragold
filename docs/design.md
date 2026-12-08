@@ -123,7 +123,7 @@ plain prose, or paragraphs that were never extracted.
 buttons per claim ([0023](decisions/0023-two-buttons-per-claim.md)), Edit
 claim beside Show in text and Review claim heading the card's Review
 section ([0024](decisions/0024-review-section-and-whole-paper.md)):
-Review claim gives the findings ticked one Confirm, Override, Remove, or
+Review claim gives the findings selected one Confirm, Override, Remove, or
 (one finding) Edit trace, with one optional reason and one entry each, or adds a
 finding, and saves an optional Respond with it (only if changed: the box
 holds the response in force); each note in the Review section has an Edit
@@ -210,8 +210,9 @@ paragraphs, and claims), so the page shows everything without it. A PDF without 
 back to standard headings (Abstract, Introduction, Results, Discussion,
 Methods, Appendices, and Other for back matter), each with its common
 variants ("Materials and Methods", "Experimental Procedures", "STAR
-Methods", ...), found as lines of their own in the text. That fallback finds
-major sections only.
+Methods", ...), found as lines of their own in the text; its subsections
+are the ones the extracted paragraphs are anchored in, in reading order.
+Figure supplements follow their main figure.
 
 ## Audit workspaces
 
