@@ -150,3 +150,7 @@ on it stays valid.
   ([0010](0010-provenance-and-review.md)); the entry names the finding's
   ID and a fingerprint of its status and values, and is stale if they
   change.
+- 2026-12-08: Open question 1 is settled by R4 (note of 2026-11-02): the
+  rules only propose groups, and an assistant joins labels that mean the
+  same thing and separates values about different populations, so R3's
+  strictness matters less.

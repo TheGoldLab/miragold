@@ -72,3 +72,12 @@ makes the reading visible and checkable rather than assumed.
   page) is brought into `materials/`.
 - Whether to also read the authors' code comments beyond the opening one of
   each script started.
+
+## Notes
+
+- 2026-12-08: Of the questions under *Not yet decided*: the notes are an
+  assistant's answer under fixed headings, kept in `work/docs/answers/`
+  with a checksum of each file read; a PDF document is listed and handed
+  off to be attached, but its quotes are not yet checked; web pages are
+  not brought in. Only each script's opening comment is read, and the
+  text cells of each Jupyter notebook.

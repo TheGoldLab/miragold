@@ -181,5 +181,7 @@ These hold for every change.
 ## Design records
 
 [design.md](design.md) describes the design as it stands. Each design
-decision has a record in [decisions/](decisions/README.md).
+decision someone might otherwise reopen has a record in
+[decisions/](decisions/README.md); small changes to a page's look or
+wording are described in design.md only.
 [release.md](release.md) has the steps for publishing the tool.

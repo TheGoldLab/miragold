@@ -167,3 +167,8 @@ tracing, keeps tracing effort from being spent on claims that change.
   make any other change, without writing one. Only a Respond needs it,
   since its reason is the note. A required reason had made reviewers type
   filler, and an empty one stopped a save.
+- 2026-12-08: Of the questions under *Not yet decided*, the first two are
+  settled by the notes above (`review/log.json`, which replaced
+  `review/overrides.json`; Add and Split by selecting text). Removed and
+  merged claims are counted in the status paragraph but not listed. How an
+  independent annotation is compared with the record is still open.

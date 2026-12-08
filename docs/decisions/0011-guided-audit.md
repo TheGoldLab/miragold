@@ -141,3 +141,10 @@ everyone.
   once for every task. Citations are checked against the commit as
   before. Claims are now batched by the figure or table they are about,
   so one task reads that figure's code once.
+- 2026-12-08: Of the questions under *Not yet decided*: the command is
+  `miragold audit`; the code index is built per language from a table of
+  each language's comment and definition syntax (`codeindex`); handoff
+  size is set per step (segment: 12,000 characters of paragraph text;
+  trace: 8 claims; derive: 10 claims); and the command is built (notes
+  above). A website assistant connecting to the tool directly is still
+  open; a coding assistant now reads the workspace's files itself.

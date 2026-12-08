@@ -62,8 +62,9 @@ neither: it names that workspace and stops.) Then it:
    record; the model is optional. If the authors' code includes MATLAB
    files, it also asks whether the assistant's scripts may start MATLAB
    without asking each time ([step 4](#4-re-derive-claims));
-4. for each step that needs judgment (reading the authors' documentation,
-   splitting the text into claims, splitting each claim into facets,
+4. for each step that needs judgment (checking the paragraph breaks it is
+   unsure of, if the text came from the PDF and you agree; reading the
+   authors' documentation, splitting the text into claims, splitting each claim into facets,
    finding the Methods and code behind each facet), puts each task on
    your clipboard to paste into the assistant's chat, and reads the reply
    you copy back. Every reply is checked; a reply with problems gets a note

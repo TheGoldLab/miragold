@@ -81,3 +81,15 @@ provider's terms.
 
 - 2026-10-31: The schema fields for item 4 are built with 0010 rule 1
   (`Drafter`: model name, model ID, stage, prompt version, date).
+- 2026-12-08: Settled: the provider is Anthropic's API, used only in API
+  mode ([0011](0011-guided-audit.md)), through `miragold.api`, with the
+  model set in the manifest; every other mode hands tasks to whichever
+  assistant the user has. Item 1's lists have changed. The stages that
+  use a model are now breaks ([0025](0025-extraction-routes.md)), docs
+  ([0013](0013-authors-documentation.md)), segment (which gives each
+  claim's type in the same pass, so there is no classify stage),
+  decompose, trace, derive (writing the scripts), compare, crosscheck
+  ([0016](0016-cross-claim-checks.md)), and the report's header
+  ([0027](0027-report-header-step.md)). The inventory's script map was not
+  built; the list of materials ([0014](0014-list-the-materials.md)) uses
+  no model.
