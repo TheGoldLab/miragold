@@ -112,6 +112,10 @@ full line can end a paragraph."""
 
 LEFT_OUT = {"references", "bibliography", "literaturecited"}
 
+EVEN = 1.15
+"""In an abstract, a gap between lines no wider than this times the gap
+between its rows before is its own line spacing, and ends no paragraph."""
+
 
 CITED = re.compile(r"[\d,–\-]+(?:, ?[\d–\-]+)*")
 """Citation numbers, as printed raised after a word: ``"12"``, ``"3–5, 9"``."""
@@ -429,6 +433,7 @@ def pdf_paragraphs(
     # with its last line
     cut_short: tuple[dict, Line] | None = None
     row_chars = 0  # characters in the body's last row, over all its pieces
+    leading: float | None = None  # the gap between the open paragraph's rows
     box_title: Line | None = None  # a box's title (BOX), its text still to come
     for p, page in enumerate(pages):
         previous = None
@@ -692,6 +697,16 @@ def pdf_paragraphs(
                         ENDS_SENTENCE.search(last.text) or row_chars < SHORT * here.full
                     )
                 )
+                # an abstract is one paragraph unless its layout says
+                # otherwise: set wider apart than the body, its lines are
+                # spaced evenly, and only a wider gap (or an indent) ends one
+                if (
+                    spaced
+                    and (front or standard_kind(where) == "Abstract")
+                    and leading is not None
+                    and last.y - line.y < EVEN * leading
+                ):
+                    spaced = False
                 # paragraphs set apart only by space show no gap at the top
                 # of a page or column: there, a short line ending a sentence
                 # ended one
@@ -773,6 +788,10 @@ def pdf_paragraphs(
             # a line of its own, on the same baseline
             if new or last is None or abs(last.y - line.y) > 0.5 * line.size:
                 row = above.get("row")
+                if new or row is None:
+                    leading = None
+                elif 0 < row.y - line.y < 4 * line.size:  # not over a column
+                    leading = row.y - line.y
                 above["block"] = row is not None and abs(line.x - row.x) <= ALIGNED
                 above["row"] = line
                 row_chars = 0

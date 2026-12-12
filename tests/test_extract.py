@@ -1580,3 +1580,19 @@ def test_a_legend_label_may_shorten_figure_without_a_period(pattern):
         pattern.match(x) is not None for x in ("Fig 2. Rates.", "Fig. 2: Rates.")
     ] == [True, True]
     assert pattern.match("Fig 2. shows rates.") is None
+
+
+def test_an_abstract_in_wider_spacing_is_one_paragraph(tmp_path):
+    # no heading: the abstract's lines are set wider apart than the body's,
+    # evenly, and one ends a sentence short of the column's width
+    lines = [("A Made-Up Title", 50, 16, 20), body(f"An abstract {FULL}", 30)]
+    lines += [body(f"{FULL} {k}", 18) for k in range(3)]
+    lines += [body("and a short line.", 18), body(f"More of it {FULL}", 18)]
+    lines += [body("It ends.", 18), body(f"Two {FULL}", 26)]
+    # the body, set closer
+    lines += [("Results", 50, 12, 20), body(f"Three {FULL}", 20)]
+    lines += [body(f"{FULL} {k}") for k in range(15)]
+    paras, _ = pdfparagraphs.pdf_paragraphs(read_lines(tmp_path, [lines]), ())
+    got = [p["text"].split()[0] for p in paras]
+    # a wider gap than the abstract's own still ends a paragraph
+    assert got == ["A", "An", "Two", "Three"]
