@@ -68,6 +68,10 @@ SUPPLEMENT_LEGEND = re.compile(
 as in a manuscript that prints those legends after the references."""
 
 
+BOX = re.compile(r"(?i)(Author Summary|Significance(?: Statement)?)")
+"""The title of a box set apart from the main text, such as an Author
+Summary: with its lines in another font than the body's, it is read like a
+legend, a section of its own among the body's lines."""
 ONLINE = re.compile(r"^The online version of this article\b")
 """The note before that list, which says where the supplements are."""
 
@@ -323,7 +327,10 @@ def pdf_paragraphs(
     ``"Figure 3–figure supplement 1:"``, as in a manuscript that prints the
     supplements' legends at its end. A legend that breaks across pages
     goes on in the same paragraph on the next page, and the lines that say so
-    ("Figure 2 continued on next page") are left out. Lines in other type sizes are left
+    ("Figure 2 continued on next page") are left out. A box's title
+    (:data:`BOX`, ``"Author Summary"``) above lines in another font than the
+    body's starts a section named by it, which takes those lines as a legend
+    does, so they are not read as headings. Lines in other type sizes are left
     out (and counted), and so is text before the first heading only if it
     is not body text either. Text before the first heading is in
     ``"Front matter"``, up to a paragraph that opens with a drop cap, which
@@ -399,6 +406,7 @@ def pdf_paragraphs(
     # with its last line
     cut_short: tuple[dict, Line] | None = None
     row_chars = 0  # characters in the body's last row, over all its pieces
+    box_title: Line | None = None  # a box's title (BOX), its text still to come
     for p, page in enumerate(pages):
         previous = None
         resumed, carried = carried, None
@@ -460,6 +468,21 @@ def pdf_paragraphs(
                 legend, resumed = resumed, None
                 above["legend"] = previous = line
                 _join(legend, line, p + 1)
+                continue
+            if (  # a box's title, its text below in its own font
+                BOX.fullmatch(text.strip())
+                and below is not None
+                and below.font != style.font
+                and style.aligned(below.x, line.x)
+            ):
+                box_title = previous = line
+                continue
+            if box_title is not None and previous is box_title:
+                # the box's first line, however far below its title
+                legend = start(box_title.text.strip(), where, x=line.x, size=line.size)
+                _join(legend, line, p + 1)
+                above["legend"] = previous = line
+                box_title = None
                 continue
             own = SUPPLEMENT_LEGEND.match(text)
             if own:

@@ -611,6 +611,28 @@ def test_headings_whose_second_line_starts_in_lower_case(tmp_path):
     ]
 
 
+def test_a_box_in_its_own_font_is_a_section_of_its_own(tmp_path):
+    # an Author Summary box among the body's lines: its short lines in
+    # another font are its text, not headings, and the body goes on after it
+    box = [("**Author Summary**", 58, 11, 24)]
+    box += [(f"**{w} made-up box line that wraps,**", 58, 10, 18 if k == 0 else 12)
+            for k, w in enumerate(("A", "the second", "and the third"))]  # fmt: skip
+    box += [("**its last line ends here.**", 58, 10, 12)]
+
+    def para(word):
+        return [indented(f"{word} {FULL}")] + [body(FULL)] * 5 + [body("It ends.")]
+
+    words = ("One", "Two", "Three", "Four", "Five", "Six")
+    lines = [("Results", 50, 12, 20), *para("One"), *box]
+    lines += [line for w in words[1:] for line in para(w)]
+    paras, _ = pdfparagraphs.pdf_paragraphs(read_lines(tmp_path, [lines]), ())
+    got = [(p["section"], p["text"].split()[0]) for p in paras]
+    assert got == [("Results", "One"), ("Author Summary", "A")] + [
+        ("Results", w) for w in words[1:]
+    ]
+    assert paras[1]["text"].endswith("its last line ends here.")
+
+
 def test_figure_supplement_legends_after_the_references(tmp_path):
     # a manuscript that prints its figure supplements' legends at the end,
     # each labeled in full, under a heading of their own
