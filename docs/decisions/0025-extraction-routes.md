@@ -47,3 +47,17 @@ typeset. But either can differ from what was printed, and the PDF is
 what readers see, so it is what quotes are checked against. An assistant
 asked about breaks could rewrite the text it is shown; asking only yes or
 no keeps the paper's words the tool's own.
+
+## Notes
+
+- 2026-12-12: The PDF route is kept as the last resort, not made as good
+  as the XML. Scored against the publisher's XML on the PDF test set
+  (`../pdf_testset/`, 32 papers), 89% of body paragraphs come out exactly
+  and 94% of sentences are found; most of the misses are in papers never
+  opened while the tool was developed. Further work on the PDF reading is
+  done only for a fault that affects many papers, or that an audit runs
+  into; the remaining breaks are for the `breaks` step and the list of
+  what looks wrong. Legends are the exception that may need more: since
+  [0029](0029-cited-legends-are-text.md) a cited legend counts as a
+  claim's text, and the PDF route misses legends in several layouts.
+

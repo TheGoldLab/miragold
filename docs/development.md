@@ -35,6 +35,14 @@ run `examples/example-audit/rebuild.sh` and commit the result. The same
 checks run on Linux, macOS, and Windows at each push
 (`.github/workflows/tests.yml`), without Anthropic's package.
 
+After a change to how the PDF is read (`pdflines`, `pdfparagraphs`,
+`equations`, `sections`), also score the PDF test set in `../pdf_testset/`
+(published open-access papers with the publisher's XML) as its README
+says, and add the result to that README, giving this repository's commit.
+Its scripts import from the tool, so a change in the tool's modules
+changes them too. Its `dev` papers may be opened to find a fault; `held`
+and `fresh` papers are scored only.
+
 ## Keeping audit content out
 
 The repository is meant to be public; the audits are not. Nothing from an
