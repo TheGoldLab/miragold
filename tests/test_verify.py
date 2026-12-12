@@ -696,6 +696,16 @@ def test_a_quote_split_by_a_legend_on_its_page_is_found():
     assert three.find_around_legend(quote) == []
 
 
+@pytest.mark.parametrize("label", ["Fig. 3:", "Fig 3.", "Figure S3:"])
+def test_a_legend_label_may_shorten_figure(label):
+    quote = "At first the subjects guessed before the evidence was in."
+    page = (
+        f"Some earlier text. At first the {label} Choices and times. (A) Mean "
+        "choice per block. subjects guessed before the evidence was in."
+    )
+    assert ManuscriptText(["Title page.", page]).find_around_legend(quote) == [2]
+
+
 def test_a_quote_is_filled_in_only_where_the_page_has_a_few_characters_more():
     text = ManuscriptText(
         ["When the likelihood point ˆθ is on the boundary, we stop here."]

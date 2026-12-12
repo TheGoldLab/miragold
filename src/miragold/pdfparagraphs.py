@@ -52,8 +52,9 @@ RUN_IN = re.compile(r"(abstract|summary)\b[.:]?\s+", re.IGNORECASE)
 """A heading printed at the start of the abstract's first line."""
 
 
-LEGEND = re.compile(r"^(Figure|Fig\.|Table)\s+(\d+)\s*[.:|](?!\s*[a-z]{3,}\b)\s*")
-"""A legend's label; not if a sentence goes on after it (``Figure 2. shows``)."""
+LEGEND = re.compile(r"^(Figure|Fig\.?|Table)\s+(\d+)\s*[.:|](?!\s*[a-z]{3,}\b)\s*")
+"""A legend's label (``Figure 2.``, ``Fig. 2:``, ``Fig 2.``); not if a sentence
+goes on after it (``Figure 2. shows``)."""
 
 
 SUPPLEMENT = re.compile(r"^Figure supplement\s+(\d+)\s*[.:|]\s*")
@@ -72,7 +73,7 @@ ONLINE = re.compile(r"^The online version of this article\b")
 
 
 CONTINUED = re.compile(
-    r"^(?:Figure|Fig\.|Table)\s+\d+\s+continued\b(.*)", re.IGNORECASE
+    r"^(?:Figure|Fig\.?|Table)\s+\d+\s+continued\b(.*)", re.IGNORECASE
 )
 """A marker where a legend breaks across pages: ``"Figure 2 continued on next
 page"`` under its first part, ``"Figure 2 continued"`` over the rest."""

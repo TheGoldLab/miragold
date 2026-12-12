@@ -46,7 +46,7 @@ SEPARATOR = " › "
 FRONT = "Front matter"
 """The section of text before the first heading: the title, the authors."""
 FIGURE = re.compile(r"^Figure\s+(\d+)")
-CITATION = re.compile(r"\bFig(?:ure)?s?\.?\s*(\d+)(?!\d)")
+CITATION = re.compile(r"\bFig(?:ure)?s?\.?\s*(\d+)(?!\d)", re.IGNORECASE)
 MAX_HEADING_LINES = 4
 
 STANDARD: dict[str, tuple[str, ...]] = {
@@ -322,7 +322,7 @@ class Sections:
 
         A legend's own title line (``"Figure 5. ..."``) is not a citation.
         """
-        legend = re.compile(rf"^\s*Figure\s+{figure}\.\s")
+        legend = re.compile(rf"^\s*(?:Figure|Fig\.?)\s+{figure}\.\s")
         return [
             (p + 1, i)
             for p, lines in enumerate(self._lines)

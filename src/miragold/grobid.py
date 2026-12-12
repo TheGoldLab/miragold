@@ -41,12 +41,12 @@ TEI = "{http://www.tei-c.org/ns/1.0}"
 SERVICE = "/api/processFulltextDocument"
 TIMEOUT = 600
 """Seconds to wait for GROBID; a long paper can take a minute or two."""
-LABEL = re.compile(r"^(?:Figure|Fig\.|Table)?\s*(\d+)\s*[.:|]?\s*$", re.IGNORECASE)
-PREFIX = re.compile(r"^(?:Figure|Fig\.|Table)\s+\d+\s*[.:|]\s*")
+LABEL = re.compile(r"^(?:Figure|Fig\.?|Table)?\s*(\d+)\s*[.:|]?\s*$", re.IGNORECASE)
+PREFIX = re.compile(r"^(?:Figure|Fig\.?|Table)\s+\d+\s*[.:|]\s*")
 """A legend's label, which GROBID sometimes leaves at the start of its text."""
 FIRST = re.compile(r"(?<=[.!?])\s+(?=[A-Z(])")
 MARKER = re.compile(
-    r"^\(?(?:legend|(?:figure|fig\.|table)\s+\d+)\s+continued\b", re.IGNORECASE
+    r"^\(?(?:legend|(?:figure|fig\.?|table)\s+\d+)\s+continued\b", re.IGNORECASE
 )
 STARTS_SENTENCE = re.compile(r"^[\"'“‘(\[]?[A-Z0-9]")
 BACK = {

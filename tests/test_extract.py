@@ -12,6 +12,7 @@ from pypdf.generic import ArrayObject, DecodedStreamObject, DictionaryObject, Na
 
 from miragold import (
     cli,
+    docx,
     equations,
     extract,
     jats,
@@ -1508,3 +1509,11 @@ def test_legend_labels_in_the_reference_list_are_reported(tmp_path):
     assert left_out == {"References": 1, pdfparagraphs.LEGENDS_LEFT_OUT: 1}
     result = extract.Result("pdf", 1, left_out=dict(left_out))
     assert "start like figure legends" in extract.describe(result)
+
+
+@pytest.mark.parametrize("pattern", [pdfparagraphs.LEGEND, docx.LEGEND])
+def test_a_legend_label_may_shorten_figure_without_a_period(pattern):
+    assert [
+        pattern.match(x) is not None for x in ("Fig 2. Rates.", "Fig. 2: Rates.")
+    ] == [True, True]
+    assert pattern.match("Fig 2. shows rates.") is None

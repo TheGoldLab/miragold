@@ -45,8 +45,15 @@ def test_panel_lists_joined_by_and_are_references():
 
 
 def test_figure_abbreviations_without_a_period_are_references():
-    text = "Rates rose by 12 (Fig 2B iii; Figs 3A and 4; Supplementary Fig 5)."
+    text = (
+        "Rates rose by 12 (Fig 2B iii; Figs 3A and 4; Supplementary Fig 5; "
+        "fig. 6; fig 7A)."
+    )
     assert [i.text for i in items(text)] == ["12"]
+
+
+def test_a_word_ending_in_fig_is_not_a_reference():
+    assert [i.text for i in items("The config 3 runs ran.")] == ["3"]
 
 
 def test_statistical_tests_are_items():

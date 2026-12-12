@@ -15,7 +15,7 @@ the reason.
 
 Uncovered items are reported by sentence, the unit a claim is made in.
 References to figures, tables, equations, appendices, and citations ("Figure 2—figure
-supplement 1", "Figures 5D–F and 8A", "Fig 2B", "Smith et al., 2015") are not items. An exclusion whose quote
+supplement 1", "Figures 5D–F and 8A", "Fig 2B", "fig. 3", "Smith et al., 2015") are not items. An exclusion whose quote
 is no longer in its paragraph is reported, not silently ignored.
 
 The word list is deliberately broad: a missed claim is worse than an
@@ -59,8 +59,8 @@ PANELS = r"\d+(?:\s?[A-Z](?![a-z]))?(?:\s*[,–—-]\s*\d*\s?[A-Z](?![a-z]))*"
 ("5D–F", "6 D", "4A,B")."""
 REFERENCE = re.compile(
     r"(?:Equations|Eqs\.)\s*\d+(?:(?:,\s*|,? and\s+)\d+)*"
-    rf"|(?:Figures|Figs\.?|Tables)\s*{PANELS}(?:(?:\s*,\s*|,?\s+and\s+){PANELS})*"
-    r"|(?:Figure|Fig\.?|Table|Equation|Eq\.|Appendix)\s*\d+[A-Z]?"
+    rf"|(?<![A-Za-z])(?:Figures|[Ff]igs\.?|Tables)\s*{PANELS}(?:(?:\s*,\s*|,?\s+and\s+){PANELS})*"
+    r"|(?<![A-Za-z])(?:Figure|[Ff]ig\.?|Table|Equation|Eq\.|Appendix)\s*\d+[A-Z]?"
     r"(?:\s*[—–-]\s*figure supplement \d+[A-Z]?)?"
     r"(?:(?:[,–-]\s*|,?\s+and\s+)\d*[A-Z](?![a-z]))*"
     r"|[A-Z][\w’'-]+(?: et al\.| and [A-Z][\w’'-]+)?,? \d{4}[a-z]?"

@@ -100,6 +100,13 @@ def test_figures_go_where_they_are_cited_most():
     assert s.place("Figure 3 legend") == Place(1, 2)
 
 
+def test_figure_citations_may_be_short_or_lower_case():
+    page = "A study of things\nRates rose (Fig 5A).\nAnd fell (fig. 5B; fig 6).\nFig 5. A title.\n"
+    s = Sections(OUTLINE[:1], (page,))
+    # the legend's own title line does not count
+    assert s.citations(5) == [(1, 1), (1, 2)] and s.citations(6) == [(1, 2)]
+
+
 def test_figures_cited_in_results_stay_in_results():
     outline = (*OUTLINE, Heading("Methods", 1, 4))
     pages = (

@@ -144,9 +144,9 @@ break, unless the parts sit at the page's edges
 EQUATION_GAP = 3000
 """Characters (whitespace removed) an equation's text can take in the text
 layer, between the parts of a quote around its mark."""
-_LEGEND_LABEL = re.compile(r"(?:Figure|Fig\.|Table)S?\d+[:.|]")
+_LEGEND_LABEL = re.compile(r"(?:Figure|Fig\.?|Table)S?\d+[:.|]")
 """The label that opens a figure or table legend, whitespace removed
-("Figure 2:", "Fig. S1.", "Table 1."). A colon or full stop after the
+("Figure 2:", "Fig. S1.", "Fig 3.", "Table 1."). A colon or full stop after the
 number tells it from a mention in the text ("Figure 2 shows")."""
 LEGEND_GAP = 5000
 """Characters (whitespace removed) a figure's legend and the text in its

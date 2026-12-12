@@ -49,7 +49,7 @@ M = "{http://schemas.openxmlformats.org/officeDocument/2006/math}"
 MC = "{http://schemas.openxmlformats.org/markup-compatibility/2006}"
 REFERENCES = {"references", "bibliography", "literaturecited"}
 LEGEND = re.compile(
-    r"^(Figure|Fig\.|Table)\s+(\d+)"
+    r"^(Figure|Fig\.?|Table)\s+(\d+)"
     r"(?:\s*[–—-]\s*figure\s+supplement\s+(\d+))?\s*[.:|](?!\s*[a-z]{3,}\b)\s*"
 )
 """A legend's label: ``"Figure 3:"``, ``"Table 1."``, or a figure
