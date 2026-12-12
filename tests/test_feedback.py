@@ -85,6 +85,8 @@ def test_your_words_and_added_material_are_kept(ws, capsys):
     run(ws, "import", "segment", str(reply), str(ws), "--by", "t")
     text = report.read_text(encoding="utf-8")
     assert "The second import was confusing." in text
+    # the request to keep materials out is shown once, and not kept as theirs
+    assert text.count(feedback._KEEP_OUT) == 1
     assert f"## {feedback.MATERIAL}" in text and '"quote": "not there"' in text
     assert "| sent back |" in text
 

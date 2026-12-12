@@ -11,7 +11,8 @@ tool's code where it happened.
 
 :func:`write_report` turns the log into one Markdown report for the whole
 audit, ``work/feedback/report.md``, opening with a summary in plain
-sentences. The sections the user writes (*In your words*, and audit
+sentences. *In your words* opens with a line asking whoever writes there
+to keep the materials out. The sections the user writes (*In your words*, and audit
 material added with ``miragold feedback --include``) are kept when the
 report is rewritten. The tool never sends a report; ``miragold feedback``
 says how to.
@@ -42,6 +43,15 @@ _PROMPT = (
     "*(Optional. What were you trying to do, and what went wrong or was "
     "confusing? This section is kept when the report is updated.)*"
 )
+_KEEP_OUT = (
+    "*Whoever writes here, you or an assistant: say what happened in general "
+    'terms ("a legend that ran over a page break was joined to the paragraph '
+    'before it"), with no quotes, values, names, titles, or file names from '
+    "the paper, code, or data. A public issue can be read by anyone. To show "
+    "the developers some of your materials, add them with `miragold feedback "
+    "--include <file>` and send the report by email.*"
+)
+"""Under *In your words*, in every report; not part of what is kept."""
 
 
 def _version() -> str:
@@ -130,7 +140,7 @@ def _user_sections(path: Path) -> dict[str, str]:
             if current in (YOUR_WORDS, MATERIAL):
                 out[current] = []
             continue
-        if current in out:
+        if current in out and line != _KEEP_OUT:
             out[current].append(line)
     return {k: "\n".join(v).strip() for k, v in out.items()}
 
@@ -145,8 +155,9 @@ def write_report(workspace: Path) -> Path:
         "",
         (
             "This report was written by the tool and has not been sent anywhere. It "
-            "holds what happened to the tool, not what is in your audit: no text, "
-            "values, or file names from your materials. Read it before sending it; "
+            "holds what happened to the tool, not what is in your audit: the tool "
+            "puts in no text, values, or file names from your materials. Read it, "
+            "and what you or an assistant wrote in it, before sending it; "
             "`miragold feedback` says how."
         ),
         "",
@@ -155,6 +166,8 @@ def write_report(workspace: Path) -> Path:
         *_summary(events),
         "",
         f"## {YOUR_WORDS}",
+        "",
+        _KEEP_OUT,
         "",
         kept.get(YOUR_WORDS) or _PROMPT,
         "",
@@ -317,7 +330,8 @@ def explain(workspace: Path) -> str:
         "answers. It holds no text, values, or file names from your materials"
         + (", except the audit material you added." if has_material else "."),
         "Open it and read it first: its summary says in a few sentences what",
-        "happened and whether it is worth sending. You can add your own words.",
+        "happened and whether it is worth sending. You can add your own words",
+        "under *In your words*: say what happened without quoting your materials.",
         "",
         "Nothing is sent unless you send it. To send it:",
         (

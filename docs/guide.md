@@ -1036,7 +1036,9 @@ audit's one feedback report, `work/feedback/report.md`: the tool's version,
 the steps run and how each ended, and the kinds of problems found in
 assistants' answers. Its summary at the top says this in plain sentences,
 and whether the report is worth sending. It holds no text, values, or file
-names from your materials, and the tool never sends it. `miragold
+names from your materials, and the tool never sends it. If you, or an
+assistant for you, add words under *In your words*, describe what happened
+without quoting the paper, code, or data. `miragold
 feedback` shows where the report is and how to
 send it, if you choose to; `--include <file>` adds a file you want the
 developers to see, marked as audit material. How the developers read
