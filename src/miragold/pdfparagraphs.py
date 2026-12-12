@@ -57,6 +57,28 @@ LEGEND = re.compile(r"^(Figure|Fig\.?|Table)\s+(\d+)\s*[.:|](?!\s*[a-z]{3,}\b)\s
 goes on after it (``Figure 2. shows``)."""
 
 
+TEXT_SIZE_GAP = 1.0
+"""How far from its label's line's size a legend's text may be set (points):
+a bold label line in 7.5 pt over text in 7 pt; after the references, a label
+in 9 pt over text in the body's 10 pt."""
+
+
+BARE_LABEL = re.compile(r"^(Figure|Fig\.?|Table)\s+(\d+)\s+")
+"""A legend's label with nothing after the number (``Figure 2 Task design``):
+a label only if it is the line's opening words, set in their own font."""
+
+
+def legend_label(line: Line, text: str) -> re.Match | None:
+    """The legend label ``text`` (``line``'s text) starts with, if any:
+    :data:`LEGEND`, or :data:`BARE_LABEL` in its own font."""
+    if m := LEGEND.match(text):
+        return m
+    m = BARE_LABEL.match(text)
+    if m and line.lead.strip() == m.group().strip() and line.lead_font != line.font:
+        return m
+    return None
+
+
 SUPPLEMENT = re.compile(r"^Figure supplement\s+(\d+)\s*[.:|]\s*")
 """A figure supplement's title, listed under the figure's legend."""
 
@@ -122,9 +144,6 @@ this share is set in its own width."""
 
 
 EQUATIONS = "display equations (listed in equations.json)"
-
-
-LEGENDS_LEFT_OUT = "legends' first lines after the references"
 
 
 def _heading_lines(
@@ -317,10 +336,14 @@ def pdf_paragraphs(
     clearly shorter than a full line. A paragraph cut off by a figure goes
     on after it.
 
-    A legend (a line starting ``"Figure 3."`` or ``"Table 1:"``) is its own
+    A legend (a line starting ``"Figure 3."`` or ``"Table 1:"``, or
+    ``"Figure 3"`` set in its own font, :func:`legend_label`) is its own
     section, ``"Figure 3 legend"``, and takes the lines in its own type size
-    and left edge, wherever they fall among the body's; its first sentence,
-    the title, is its first paragraph. A ``"Figure supplement 1."`` line
+    and left edge, wherever they fall among the body's, or in the size of
+    the line below its label if that is a little off the label's
+    (:data:`TEXT_SIZE_GAP`); its first sentence, the title, is its first
+    paragraph. The reference list is left out except for legends printed
+    after it, as in an author manuscript. A ``"Figure supplement 1."`` line
     under it starts ``"Figure 3—figure supplement 1 legend"``, as in the
     publisher's XML; the note before such a list ("The online version of
     this article includes…") is left out. So does a line labeled in full,
@@ -441,11 +464,16 @@ def pdf_paragraphs(
             where = FRONT if place is None else _section_name(sections, place)
             if line.cap and front:  # the main text starts here, without a heading
                 major, major_where, minor = "Main text", where, ""
-            if compact(where.split(SEPARATOR)[0]) in LEFT_OUT:
-                body = legend = None
-                labeled = LEGEND.match(text) or SUPPLEMENT_LEGEND.match(text)
-                left_out[LEGENDS_LEFT_OUT if labeled else where] += 1
-                continue
+            # in the reference list only legends are read, as an author
+            # manuscript prints them there
+            references = compact(where.split(SEPARATOR)[0]) in LEFT_OUT
+            if references:
+                body = None
+                labeled = legend_label(line, text) or SUPPLEMENT_LEGEND.match(text)
+                if not labeled and (legend is None or legend["body"] != where):
+                    legend = None
+                    left_out[where] += 1
+                    continue
             before = opening.text if opening is not None and previous is opening else ""
             is_body = setting.sized(line.size, place) or bool(
                 # a run-in heading in smaller type, longer than the text after
@@ -493,12 +521,19 @@ def pdf_paragraphs(
                 _join(legend, line, p + 1, text[own.end() :])
                 above["legend"] = previous = line
                 continue
-            label = LEGEND.match(text)
+            label = legend_label(line, text)
             if label:
                 table = label.group(1) == "Table"
                 section = f"{'Table' if table else 'Figure'} {label.group(2)} "
                 section += "caption" if table else "legend"
                 legend = start(section, where, x=line.x, size=line.size, title=True)
+                if (  # its text set in a size a little off its label's line's
+                    below is not None
+                    and style.aligned(below.x, line.x)
+                    and SAME_SIZE < abs(line.size - below.size) <= TEXT_SIZE_GAP
+                    and (references or not setting.sized(below.size, place))
+                ):
+                    legend["text_size"] = below.size
                 _join(legend, line, p + 1, text[label.end() :])
                 above["legend"] = previous = line
                 continue
@@ -526,6 +561,7 @@ def pdf_paragraphs(
                 continue
             if (  # set like the body: it ends where its lines stop running on
                 legend is not None
+                and not references
                 and setting.sized(legend["size"], place)
                 and not (
                     previous is above["legend"]
@@ -536,7 +572,13 @@ def pdf_paragraphs(
                 legend = None
             if (
                 legend is not None
-                and abs(line.size - legend["size"]) <= SAME_SIZE
+                and any(
+                    abs(line.size - size) <= SAME_SIZE
+                    for size in (
+                        legend["size"],
+                        legend.get("text_size", legend["size"]),
+                    )
+                )
                 and style.aligned(line.x, legend["x"])
             ):
                 breaks = bool(
@@ -545,14 +587,16 @@ def pdf_paragraphs(
                     and STARTS_SENTENCE.match(text)
                 )
                 if breaks:
-                    legend = start(
-                        legend["section"], where, x=legend["x"], size=legend["size"]
-                    )
+                    sizes = {k: legend[k] for k in ("size", "text_size") if k in legend}
+                    legend = start(legend["section"], where, x=legend["x"], **sizes)
                 if legend.get("note"):
                     left_out[NOTE] += 1
                 else:
                     _join(legend, line, p + 1)
                 above["legend"] = previous = line
+                continue
+            if references:  # not the legend's: a page's margin, say
+                left_out[where] += 1
                 continue
             raised = (
                 not is_body

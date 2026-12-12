@@ -79,7 +79,6 @@ from miragold.paragraphs import (
 from miragold.pdflines import ENDS_SENTENCE, read_lines
 from miragold.pdfparagraphs import (
     EQUATIONS,
-    LEGENDS_LEFT_OUT,
     MARKER,
     NOTE,
     OTHER,
@@ -445,16 +444,6 @@ def _describe(result: Result) -> str:
         "paragraphs will be exact."
     )
     for what, n in sorted(result.left_out.items()):
-        if what == LEGENDS_LEFT_OUT:
-            text += (
-                f" {plural(n, 'line')} in the reference list start like figure "
-                "legends and were left out with it: if the manuscript prints "
-                "legends after the references, under a heading the tool does "
-                "not know, add the heading to paragraphs.json's sections by "
-                "hand, or put the legends' file in the manifest as the "
-                "manuscript's supplement."
-            )
-            continue
         what = (
             what
             if what in (UNREADABLE, OTHER, NOTE, MARKER, EQUATIONS)

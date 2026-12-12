@@ -1521,16 +1521,57 @@ def test_suspect_text_is_reported():
     )
 
 
-def test_legend_labels_in_the_reference_list_are_reported(tmp_path):
-    lines = [("Results", 50, 12, 20), indented(f"One {FULL}"), body("and ends here.")]
+def _paragraphs(word):
+    return [indented(f"{word} {FULL}")] + [body(FULL)] * 5 + [body("It ends.")]
+
+
+def test_legends_after_the_references_are_read(tmp_path):
+    # an author manuscript prints its legends after the references: a label
+    # line in smaller bold type, the text in the body's size
+    lines = [("Results", 50, 12, 20), *_paragraphs("One"), *_paragraphs("Two")]
     lines += [("References", 50, 12, 20), body("Doe J (2020) A made-up reference.")]
-    lines += [
-        body("Figure 1-figure supplement 1: A made-up legend in an unknown place.")
+    lines += [body("Roe K (2021) Another made-up reference.")]
+    lines += [("**Figure 1. A made-up title.**", 50, 9, 40, 9)]
+    lines += [body("Its made-up text, in the body size,")]
+    lines += [("A made-up note in the margin", 20, 12, 14), body("on two lines.")]
+    lines += [body("Figure 1-figure supplement 1: A made-up legend. It ends.", 40)]
+    paras, left_out = pdfparagraphs.pdf_paragraphs(read_lines(tmp_path, [lines]), ())
+    assert [(p["section"], p["text"]) for p in paras if p["section"] != "Results"] == [
+        ("Figure 1 legend", "A made-up title."),
+        ("Figure 1 legend", "Its made-up text, in the body size, on two lines."),
+        ("Figure 1—figure supplement 1 legend", "A made-up legend."),
+        ("Figure 1—figure supplement 1 legend", "It ends."),
     ]
-    _, left_out = pdfparagraphs.pdf_paragraphs(read_lines(tmp_path, [lines]), ())
-    assert left_out == {"References": 1, pdfparagraphs.LEGENDS_LEFT_OUT: 1}
-    result = extract.Result("pdf", 1, left_out=dict(left_out))
-    assert "start like figure legends" in extract.describe(result)
+    assert left_out == {"References": 3}
+
+
+def test_a_label_without_a_stop_in_its_own_font(tmp_path):
+    # "Figure 2" in bold, then the title in the legend's own font; the same
+    # words in the body's font start a sentence
+    lines = [("Results", 50, 12, 20), *_paragraphs("One")]
+    lines += [body("Figure 3 Made-up sentence that starts with a figure. It ends.")]
+    lines += [("**Figure 2** A made-up title. Panel A shows", 50, 8, 20, 8)]
+    lines += [small("made-up things."), *_paragraphs("Two")]
+    paras, _ = pdfparagraphs.pdf_paragraphs(read_lines(tmp_path, [lines]), ())
+    assert [(p["section"], p["text"][:20]) for p in paras] == [
+        ("Results", "One is a full line o"),
+        ("Results", "Figure 3 Made-up sen"),
+        ("Figure 2 legend", "A made-up title."),
+        ("Figure 2 legend", "Panel A shows made-u"),
+        ("Results", "Two is a full line o"),
+    ]
+
+
+def test_a_legends_text_a_little_smaller_than_its_label(tmp_path):
+    # the label's line in 7.5 pt bold, the panels below it in 7 pt
+    lines = [("Results", 50, 12, 20), *_paragraphs("One")]
+    lines += [("**Figure 1. A made-up title**", 50, 7.5, 20, 7.5)]
+    lines += [("(A) A made-up panel.", 50, 7, 9), ("(B) Another one.", 50, 7, 9)]
+    lines += _paragraphs("Two")
+    paras, left_out = pdfparagraphs.pdf_paragraphs(read_lines(tmp_path, [lines]), ())
+    legend = " ".join(p["text"] for p in paras if p["section"] == "Figure 1 legend")
+    assert legend == "A made-up title (A) A made-up panel. (B) Another one."
+    assert not left_out
 
 
 @pytest.mark.parametrize("pattern", [pdfparagraphs.LEGEND, docx.LEGEND])

@@ -245,6 +245,8 @@ file as the manuscript's `supplement`, and its text is searched too. A
 manuscript that prints those legends at its end instead, under a heading
 such as "Supplemental Figures" and each labeled in full ("Figure 2–figure
 supplement 1:"), needs nothing more: each legend is a section of its own.
+So does an author manuscript that prints the figures' legends after the
+references.
 Read from the PDF, a box printed apart from the text in its own font, such
 as an Author Summary or a Significance Statement, is also a section of its
 own, named by its title.
@@ -356,9 +358,8 @@ existing paragraphs file, which may hold your corrections, is left alone.
 The extract step ends by naming what looks wrong in the paragraphs, if
 anything: numbers split by a space ("3 7", which a PDF saved from Word can
 print, and from which no claim's value can be read), a section's first
-paragraph that looks like the rest of its heading, and lines starting like
-figure legends that were left out with the reference list. Each comes with
-what to do; deal with them before segmenting.
+paragraph that looks like the rest of its heading. Each comes with what to
+do; deal with them before segmenting.
 Extracting again after later steps is safe as long as the paragraphs keep
 their numbers: the next time the record is built (`miragold record`, or
 the guide's last step), each quote is found again in its paragraph, and
