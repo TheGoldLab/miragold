@@ -356,7 +356,7 @@ def test_the_guide_offers_to_look_over_the_paragraphs(tmp_path, upstream):
         {"section": "Results", "paragraph": 2, "text": second, "approximate": True},
     ]), encoding="utf-8")  # fmt: skip
     answer = ws / "layout.txt"
-    answer.write_text(json.dumps({"instructions": "layout v2",
+    answer.write_text(json.dumps({"instructions": "layout v3",
         "decisions": [{"spot": "B1", "new_paragraph": False}], "fixes": [
             {"fix": "missing", "paragraph": "M1.1", "note": "A line is cut."}]}), encoding="utf-8")  # fmt: skip
 

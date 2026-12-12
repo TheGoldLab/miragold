@@ -96,3 +96,7 @@ if an audit runs into one.
   (layout v2). A sentence range may also be one number, which the
   assistant gave for one sentence of clutter; the table showed
   `[first, last]` only for legends.
+- 2026-12-12: In a second run with a real assistant, the assistant asked
+  whether sentence numbers count before or after a join of the same two
+  paragraphs. The tool takes them as shown in the task, before any fix,
+  and the instructions now say so (layout v3).

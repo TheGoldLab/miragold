@@ -41,7 +41,7 @@ ENTRIES = [
 def reply(*fixes, **decisions):
     return json.dumps(
         {
-            "instructions": "layout v2",
+            "instructions": "layout v3",
             "decisions": [
                 {"spot": s, "new_paragraph": v} for s, v in decisions.items()
             ],
@@ -131,7 +131,7 @@ def test_import_problems(tmp_path):
         ws,
         json.dumps(
             {
-                "instructions": "layout v2",
+                "instructions": "layout v3",
                 "decisions": [
                     {"spot": "B1", "new_paragraph": True},
                     {"spot": "B1", "new_paragraph": False},

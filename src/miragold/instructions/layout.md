@@ -1,6 +1,6 @@
 ---
 step: layout
-version: 2
+version: 3
 ---
 
 # Look over the paragraphs
@@ -63,6 +63,9 @@ Read through and name what is clearly wrong, using only these fixes:
 - Do not use these fixes for spelling, spacing, or wording: the tool
   checks every quote against the PDF itself, and lists such problems on
   its own.
+- Labels and sentence numbers are always as shown in this task, before
+  any fix: after a `join`, still name the second paragraph's sentences
+  by its own label and numbers.
 - Two fixes may not take the same text (for example, `clutter` and
   `legend` on one sentence), and a paragraph made a heading or moved to
   another section takes no other fix.
@@ -83,7 +86,7 @@ Reply with a single JSON block and nothing else, in this form:
 
 ```json
 {
-  "instructions": "layout v2",
+  "instructions": "layout v3",
   "decisions": [
     {"spot": "B1", "new_paragraph": true}
   ],
@@ -134,7 +137,7 @@ Answer:
 
 ```json
 {
-  "instructions": "layout v2",
+  "instructions": "layout v3",
   "decisions": [
     {"spot": "B1", "new_paragraph": true},
     {"spot": "B2", "new_paragraph": false}

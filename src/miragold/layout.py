@@ -215,7 +215,7 @@ Fix = Annotated[
 
 class LayoutAnswer(Frozen):
     instructions: NonEmptyStr
-    """The instructions the answer followed, e.g. ``"layout v2"``."""
+    """The instructions the answer followed, e.g. ``"layout v3"``."""
     decisions: tuple[Decision, ...] = ()
     fixes: tuple[Fix, ...] = ()
 
