@@ -102,6 +102,7 @@ your own `.claude/settings.local.json`.
 | `materials` | Lists every file in the materials, what each data file holds, and what the code reads (`miragold materials`) |
 | `extract` | The extract step, `miragold extract`: writes the paper's text, outline, paragraphs, and equations, choosing the route, and names what looks wrong |
 | `pdftext` | The PDF's text layer (`published.txt`), with symbols in maths fonts as printed; every check reads it |
+| `running` | Running headers, footers, and page numbers: left out of paragraphs cut from the PDF, and set aside when a quote is checked across a page break |
 | `jats`, `docx` | Paragraphs and equations from the publisher's XML, or from the authors' Word file |
 | `locate` | Finds those paragraphs in the PDF: each one's pages, and characters the PDF prints that they leave out |
 | `pdflines`, `pdfparagraphs` | Without the XML or Word file: the PDF's printed lines and how the body is set, and the paragraphs cut from them |

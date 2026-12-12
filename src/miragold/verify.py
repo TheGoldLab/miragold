@@ -34,6 +34,7 @@ from pathlib import Path
 from miragold import codeindex
 from miragold import values as derivation_values
 from miragold.paragraphs import EQUATION_MARK
+from miragold.running import running_lines
 from miragold.schema import (
     Anchor,
     AuditRecord,
@@ -136,6 +137,10 @@ def _normalize(text: str, *, loose: bool) -> str:
     return _WHITESPACE.sub("", text)
 
 
+SPLIT_PART = 10
+"""Fewest characters (whitespace removed) of a quote on each side of a page
+break, unless the parts sit at the page's edges
+(:meth:`ManuscriptText.find_split`)."""
 EQUATION_GAP = 3000
 """Characters (whitespace removed) an equation's text can take in the text
 layer, between the parts of a quote around its mark."""
@@ -200,6 +205,24 @@ class ManuscriptText:
     def __init__(self, pages: Sequence[str], files: Sequence[str] = ()) -> None:
         self._levels = {loose: self._join(pages, loose) for loose in (False, True)}
         self._files = [*files, *[""] * (len(pages) - len(files))]
+        self._bodies = self._find_bodies(pages)
+
+    def _find_bodies(self, pages: Sequence[str]) -> list[tuple[int, int] | None]:
+        """Where each page's body starts and ends in its loose text, without
+        running headers, footers, and page numbers; ``None`` where that
+        cannot be told."""
+        running = running_lines(pages)
+        text, starts = self._levels[True]
+        out: list[tuple[int, int] | None] = []
+        for p, (a, b) in enumerate(pairwise([*starts, len(text)])):
+            lines = pages[p].splitlines()
+            body = _normalize(
+                "\n".join(x for i, x in enumerate(lines) if (p, i) not in running),
+                loose=True,
+            )
+            at = text.find(body, a, b) if body else -1
+            out.append((at - a, at - a + len(body)) if at >= 0 else None)
+        return out
 
     def name(self, page: int) -> str:
         """``"page 3"``, or ``"page 1 of figures.pdf"`` in a supplement."""
@@ -254,29 +277,47 @@ class ManuscriptText:
             i = text.find(parts[0], i + 1)
         return pages
 
-    def find_split(self, quote: str, *, min_part: int = 10) -> list[int]:
+    def find_split(self, quote: str) -> list[int]:
         """Return pages where ``quote`` starts and continues on a later page.
 
         Running headers, footers, or body text can interrupt a quote at a page
         break, and a page that holds only a figure can come between its two
         parts, so the rest may be on the next page or the one after. Matches
-        loosely; both parts must be at least ``min_part`` characters
-        (whitespace removed).
+        loosely. Where both parts are at least :data:`SPLIT_PART` characters
+        (whitespace removed), each may be anywhere on its page. A shorter
+        part (the last word of a sentence alone on the next page) is found
+        only at the break itself: the first part must end the page's body
+        and the rest must start the later page's, running headers, footers,
+        and page numbers aside; the longer part must still be at least
+        :data:`SPLIT_PART` characters.
         """
         text, starts = self._levels[True]
         needle = _normalize(quote, loose=True)
         bounds = [*starts, len(text)]
         page_text = [text[a:b] for a, b in pairwise(bounds)]
         found = set()
-        for cut in range(min_part, len(needle) - min_part + 1):
+        for cut in range(1, len(needle)):
             head, tail = needle[:cut], needle[cut:]
+            short, long = sorted((len(head), len(tail)))
+            if long < SPLIT_PART:
+                continue
+            at_edges = short < SPLIT_PART
             for p, this in enumerate(page_text, 1):
-                if head not in this:
+                if at_edges:
+                    body = self._bodies[p - 1]
+                    if body is None or not this.endswith(head, 0, body[1]):
+                        continue
+                elif head not in this:
                     continue
                 for q in (p + 1, p + 2):  # the next page, or past a figure page
                     if q > len(page_text) or self._files[q - 1] != self._files[p - 1]:
                         break  # no such page, or it is in another file
-                    if tail in page_text[q - 1]:
+                    rest = page_text[q - 1]
+                    if at_edges:
+                        body = self._bodies[q - 1]
+                        if body is not None and rest.startswith(tail, body[0]):
+                            found.add(p)
+                    elif tail in rest:
                         found.add(p)
         return sorted(found)
 

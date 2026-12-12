@@ -4,9 +4,8 @@
 
 :func:`read_lines` reads each page's lines with where and how each is
 printed (:class:`Line`). :func:`layout` works out the body's type size,
-columns, indent, and line spacing (:class:`Layout`), :func:`facing` lines
-up facing pages with mirrored margins, and :func:`running_lines` finds
-running headers, footers, and page numbers.
+columns, indent, and line spacing (:class:`Layout`), and :func:`facing` lines
+up facing pages with mirrored margins.
 """
 
 from __future__ import annotations
@@ -25,11 +24,6 @@ from pypdf import PdfReader
 from miragold.pdftext import font_name, symbols
 
 # --- Route 2: the PDF only ---------------------------------------------------
-
-EDGE = 3
-"""Lines at the top and bottom of a page where running headers and footers
-are looked for."""
-
 
 ENDS_SENTENCE = re.compile(r"[.!?:][\"'”’)\]]*$")
 
@@ -409,25 +403,3 @@ def layout(pages: Sequence[Sequence[Line]], size: float | None = None) -> Layout
         fonts[ln.font] += len(ln.text)
     font = fonts.most_common(1)[0][0] if fonts else ""
     return Layout(size, [float(s) for s in starts], indent, spacing, full, font)
-
-
-def running_lines(pages: Sequence[str]) -> set[tuple[int, int]]:
-    """(page index, line) of running headers, footers, and page numbers.
-
-    A line near the top or bottom of a page counts if, with its digits and
-    spaces ignored, it appears near the edge of at least half the pages (and
-    at least three), or if it is only a number. A page number at either end
-    is ignored too, since it moves from side to side on facing pages, and
-    so are spaces, which some PDFs leave out on every other page
-    (``"OPEN ACCESSArticle"``).
-    """
-    edges: dict[tuple[int, int], str] = {}
-    for p, page in enumerate(pages):
-        lines = page.splitlines()
-        kept = [i for i, line in enumerate(lines) if line.strip()]
-        for i in kept[:EDGE] + kept[-EDGE:]:
-            key = re.sub(r"\s+", "", re.sub(r"\d+", "#", lines[i]))
-            edges[(p, i)] = re.sub(r"^#(?=.)|(?<=.)#$", "", key)
-    seen = Counter(key for _, key in {(p, key) for (p, _), key in edges.items()})
-    common = max(3, (len(pages) + 1) // 2)
-    return {at for at, key in edges.items() if seen[key] >= common or key == "#"}

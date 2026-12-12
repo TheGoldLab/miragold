@@ -35,8 +35,8 @@ from miragold.pdflines import (
     Line,
     facing,
     layout,
-    running_lines,
 )
+from miragold.running import running_lines
 from miragold.sections import (
     FRONT,
     SEPARATOR,

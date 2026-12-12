@@ -60,8 +60,8 @@ from miragold.pdflines import (
     Line,
     facing,
     layout,
-    running_lines,
 )
+from miragold.running import running_lines
 from miragold.words import plural
 
 EQUATIONS_FILE = FOLDER / "equations.json"

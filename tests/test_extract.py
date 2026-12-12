@@ -20,6 +20,7 @@ from miragold import (
     pdflines,
     pdfparagraphs,
     pdftext,
+    running,
 )
 from miragold.paragraphs import PARAGRAPHS, read_paragraphs
 from miragold.verify import ManuscriptText
@@ -76,7 +77,7 @@ def read_lines(tmp_path, pages):
 
 def test_running_lines_are_headers_footers_and_page_numbers(pdf_pages):
     lines = [p.splitlines() for p in pdf_pages]
-    found = {lines[p][i] for p, i in pdflines.running_lines(pdf_pages)}
+    found = {lines[p][i] for p, i in running.running_lines(pdf_pages)}
     assert {HEADER.format(n) for n in (1, 2, 3)} <= found
     assert {"1", "2", "3"} <= found
     assert not any("paragraph" in line for line in found)
@@ -91,7 +92,7 @@ def test_running_lines_on_facing_pages():
         else f"Journal of Examples {n}\nOPEN ACCESSArticle\n{body[n - 1]}"
         for n in range(1, 5)
     ]
-    assert pdflines.running_lines(pages) == {(p, i) for p in range(4) for i in (0, 1)}
+    assert running.running_lines(pages) == {(p, i) for p in range(4) for i in (0, 1)}
 
 
 def test_facing_pages_are_lined_up():

@@ -706,3 +706,47 @@ def test_a_quote_is_filled_in_only_where_the_page_has_a_few_characters_more():
         text.filled("When the likelihood value is on the boundary, we stop here.")
         is None
     )
+
+
+HEADER = "Running title of the paper\n"
+
+
+def test_a_short_part_at_the_page_break_is_found():
+    text = ManuscriptText(
+        [
+            HEADER + "Rates rose in every block of the task",
+            HEADER + "session.\nThe next sentence starts here.\n2",
+            HEADER + "Licking rates rose with reward\n3",
+            HEADER + "size. More text follows.\n4",
+        ]
+    )
+    # the last word alone on the next page, after its running header
+    quote = "Rates rose in every block of the task session."
+    outcome, detail = check_manuscript_anchor(ms(quote, page=1), text)
+    assert outcome is Outcome.VERIFIED_NORMALIZED and "page break" in detail
+    # the first part ends the page's body, before its page number
+    assert text.find_split("Licking rates rose with reward size.") == [3]
+
+
+def test_a_short_part_not_at_the_page_break_is_not_found():
+    text = ManuscriptText(
+        [
+            HEADER + "Rates rose in every block of the task",
+            HEADER + "The next sentence ends in session.",
+            HEADER + "Rates rose in every block of the task. More text.",
+            HEADER + "session. And more.",
+        ]
+    )
+    # the short part is on the next page, but not at its start
+    assert text.find_split("Rates rose in every block of the task session.") == []
+
+
+def test_a_short_part_past_a_figure_page_is_found():
+    text = ManuscriptText(
+        [
+            HEADER + "Rates rose in every block of the task",
+            HEADER + "Figure 4. Rates by block.",
+            HEADER + "session. More text follows.",
+        ]
+    )
+    assert text.find_split("Rates rose in every block of the task session.") == [1]
