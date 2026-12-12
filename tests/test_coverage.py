@@ -44,6 +44,11 @@ def test_panel_lists_joined_by_and_are_references():
     assert [i.text for i in items(text)] == ["12"]
 
 
+def test_figure_abbreviations_without_a_period_are_references():
+    text = "Rates rose by 12 (Fig 2B iii; Figs 3A and 4; Supplementary Fig 5)."
+    assert [i.text for i in items(text)] == ["12"]
+
+
 def test_statistical_tests_are_items():
     assert [i.text for i in items(TEST_TEXT)] == [
         "Wilcoxon", "signed-rank", "linear fit", "95%", "CI",
