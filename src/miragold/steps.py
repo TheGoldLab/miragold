@@ -21,13 +21,13 @@ from types import ModuleType
 from typing import Any
 
 from miragold import (
-    breaks,
     compare,
     crosscheck,
     decompose,
     derive,
     docs,
     header,
+    layout,
     segment,
     trace,
 )
@@ -50,7 +50,7 @@ class Run:
     workspace: Path
     given: Settings | None = None
     """The audit's settings, if already read; else read from the manifest
-    when a step first needs them (breaks, say, needs none)."""
+    when a step first needs them (layout, say, needs none)."""
     max_chars: int | None = None
     """Segment and decompose: paragraph text per handoff (default: the step's own)."""
     scripts: Sequence[str] = ()
@@ -84,6 +84,8 @@ class Step:
     """What an accepted answer holds, for the message after an import."""
     applies: Callable[[Run], bool] = lambda run: True
     """Whether the guided audit has this step at all."""
+    left: Callable[[Any], Sequence[str]] = lambda accepted: ()
+    """What an accepted answer leaves for the user, each with what to do."""
     after_import: Callable[[Run, Path], str | None] = lambda run, saved: None
     """Run after a reply is saved. A message means the reply was not an
     answer but a request (trace asking for code), and new handoffs are out."""
@@ -178,15 +180,16 @@ def _derive(a: derive.Accepted) -> str:
 
 _ALL: list[Step] = [
     Step(
-        "breaks",
-        breaks,
-        plan=lambda run: breaks.plan_handoffs(run.workspace),
-        write=lambda run: breaks.write_handoffs(run.workspace),
-        import_answer=_plain(breaks),
+        "layout",
+        layout,
+        plan=lambda run: layout.plan_handoffs(run.workspace),
+        write=lambda run: layout.write_handoffs(run.workspace),
+        import_answer=_plain(layout),
         describe=lambda a: (
-            f"{plural(a.split, 'paragraph')} split in two and "
-            f"{plural(a.joined, 'pair')} joined into one (now in {PARAGRAPHS})"
+            f"{'; '.join(a.changes) or 'nothing changed'} (now in {PARAGRAPHS}; "
+            f"as it was before in {layout.BEFORE})"
         ),
+        left=lambda a: a.for_you,
         applies=_approximate,
         next_hint="Next: miragold handoff segment",
     ),

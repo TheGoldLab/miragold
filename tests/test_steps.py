@@ -7,7 +7,7 @@ from miragold import instructions, steps
 
 def test_every_step_has_instructions_and_the_functions_it_is_used_through():
     names = list(steps.STEPS)
-    assert names[0] == "breaks" and names[-1] == "header"
+    assert names[0] == "layout" and names[-1] == "header"
     for name, step in steps.STEPS.items():
         assert step.name == name
         assert instructions.load(name).label

@@ -17,8 +17,9 @@ order, using the same functions as the separate commands:
    from the PDF alone; paragraphs cut from a PDF are a best guess, so the
    guide offers to stop for the user to look them over, unless a coding
    assistant does the tasks.
-4. **Breaks** (PDF only, optional). Offers to have the assistant decide
-   the paragraph breaks the tool is unsure of.
+4. **Layout** (PDF only, optional). Offers to have the assistant look
+   over the paragraphs: the breaks the tool is unsure of, and anything else
+   that looks wrong (decision 0034); the tool makes the fixes.
 5. **Docs, segment, decompose, trace, derive, compare, crosscheck,
    header.** For each handoff: the file to give
    the assistant, then the path of the saved reply, which is checked; a
@@ -57,7 +58,6 @@ from pathlib import Path, PurePosixPath
 
 from miragold import (
     api,
-    breaks,
     check,
     clipboard,
     compare,
@@ -66,6 +66,7 @@ from miragold import (
     feedback,
     handoffs,
     instructions,
+    layout,
     materials,
     matlab,
     osf,
@@ -353,7 +354,7 @@ class Guide:
             seconds=time.monotonic() - start,
         )
         self.say(extract.describe(result))
-        if note := breaks.rough_note(self.workspace):
+        if note := layout.rough_note(self.workspace):
             self.say(note)
         if result.route not in ("xml", "docx"):
             self.by = self.by or self.who(s)
@@ -529,18 +530,31 @@ class Guide:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(choices, indent=1) + "\n", encoding="utf-8")
 
-    def check_breaks(self, run: steps.Run) -> None:
-        """Offer the optional breaks step; skipping it is remembered."""
-        the = steps.STEPS["breaks"]
+    def check_layout(self, run: steps.Run) -> None:
+        """Offer the optional layout step; skipping it is remembered. Then
+        say what the tool changed and what it left for the user."""
+        the = steps.STEPS["layout"]
         (planned,) = the.plan(run)
+        unsure = (
+            f" (the tool is unsure about {plural(len(planned.spots), 'paragraph break')})"
+            if planned.spots
+            else ""
+        )
         if not self.yes(
-            f"The tool is unsure about {plural(len(planned.spots), 'paragraph break')} "
-            "in the text cut from the PDF. Have your assistant check them? (Answer "
-            "no to skip; you can still fix paragraphs.json by hand.)"
+            "The paragraphs were read from the PDF, so their breaks, headings, and "
+            f"legends are a best guess{unsure}. Have your assistant look them over? "
+            "(Answer no to skip; you can still fix paragraphs.json by hand.)"
         ):
-            self.choose("breaks", "skip")
+            self.choose("layout", "skip")
             return
         self.work_through(the, run)
+        for accepted in layout.read_accepted(self.workspace):
+            self.say(f"Layout: {the.describe(accepted)}.")
+            if left := the.left(accepted):
+                self.say(
+                    "Left for you, before going on:\n"
+                    + "\n".join(f"- {line}" for line in left)
+                )
 
     def work_through(self, the: steps.Step, run: steps.Run) -> None:
         """Hand off every task of a step and import each reply, until done."""
@@ -946,7 +960,7 @@ class Guide:
             )
 
         def finished(step: steps.Step) -> bool:
-            if step.name == "breaks" and self.choice("breaks") == "skip":
+            if step.name == "layout" and self.choice("layout") == "skip":
                 return True
             return step.done(run())
 
@@ -981,8 +995,8 @@ class Guide:
                     s = self.ask_programs(s)
                     if step.name == "derive":
                         s = self.ask_pickles(s)
-                    if step.name == "breaks":
-                        self.check_breaks(run())
+                    if step.name == "layout":
+                        self.check_layout(run())
                     else:
                         self.work_through(step, run())
         except (Waiting, Stop, KeyboardInterrupt, EOFError):

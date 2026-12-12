@@ -322,9 +322,11 @@ def test_the_guide_extracts_the_paragraphs_and_offers_to_stop(tmp_path, upstream
         ("Results", RESULTS),
     ]
 
-    # next time the paragraphs are there, so the guide goes on
-    outcome, script = run(ws, "")
-    assert "Extracting" not in script.text and "  [ ] docs" in script.text
+    # next time the paragraphs are there, so the guide goes on, offering
+    # the look-over first (skipped here)
+    outcome, script = run(ws, "n", "")
+    assert "Extracting" not in script.text and "look them over" in script.text
+    assert "  [x] layout" in script.text and "  [ ] docs" in script.text
 
 
 def test_a_coding_assistant_is_not_stopped_to_look_over_paragraphs(tmp_path, upstream):
@@ -334,12 +336,12 @@ def test_a_coding_assistant_is_not_stopped_to_look_over_paragraphs(tmp_path, ups
     fill_in(ws, repo, commit)
     paper = ws / "materials" / "manuscript" / "paper.pdf"
     paper.write_bytes(make_pdf([["Methods", METHODS, "Results", RESULTS]]))
-    _, script = run(ws, "2", "Test assistant")
+    _, script = run(ws, "2", "Test assistant", "n")  # no look-over
     assert "best guess" in script.text and "Go on to the next" not in script.text
     assert "  [ ] docs" in script.text
 
 
-def test_the_guide_offers_to_check_doubtful_breaks(tmp_path, upstream):
+def test_the_guide_offers_to_look_over_the_paragraphs(tmp_path, upstream):
     repo, commit = upstream
     ws = tmp_path / "audit"
     run(ws)
@@ -353,14 +355,17 @@ def test_the_guide_offers_to_check_doubtful_breaks(tmp_path, upstream):
         {"section": "Results", "paragraph": 1, "text": first, "approximate": True},
         {"section": "Results", "paragraph": 2, "text": second, "approximate": True},
     ]), encoding="utf-8")  # fmt: skip
-    answer = ws / "breaks.txt"
-    answer.write_text(json.dumps({"instructions": "breaks v2",
-        "decisions": [{"spot": "B1", "new_paragraph": False}]}), encoding="utf-8")  # fmt: skip
+    answer = ws / "layout.txt"
+    answer.write_text(json.dumps({"instructions": "layout v1",
+        "decisions": [{"spot": "B1", "new_paragraph": False}], "fixes": [
+            {"fix": "missing", "paragraph": "M1.1", "note": "A line is cut."}]}), encoding="utf-8")  # fmt: skip
 
     outcome, script = run(ws, "1", "Test assistant", "y", str(answer), "")
     assert outcome == "stopped"
     assert "unsure about 1 paragraph break" in script.text
-    assert "breaks: done." in script.text
+    assert "layout: done." in script.text
+    assert "Layout: 1 pair of paragraphs joined" in script.text
+    assert "Left for you, before going on:\n- M1.1: A line is cut." in script.text
     paras = json.loads(path.read_text(encoding="utf-8"))
     assert [p["text"] for p in paras] == [METHODS, f"{first} {second}"]
 
@@ -369,11 +374,11 @@ def test_the_guide_offers_to_check_doubtful_breaks(tmp_path, upstream):
         json.dumps([*paras, {**paras[1], "paragraph": 2, "text": "and"}]),
         encoding="utf-8",
     )
-    (ws / "work" / "breaks" / "answers" / "breaks.json").unlink()
+    (ws / "work" / "layout" / "answers" / "layout.json").unlink()
     outcome, script = run(ws, "n", "")
-    assert "unsure about" in script.text
+    assert "look them over" in script.text
     outcome, script = run(ws, "")
-    assert "unsure about" not in script.text and "  [x] breaks" in script.text
+    assert "look them over" not in script.text and "  [x] layout" in script.text
 
 
 def test_code_on_osf_is_fetched_without_its_large_files(tmp_path, monkeypatch):

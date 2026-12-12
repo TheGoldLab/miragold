@@ -12,7 +12,6 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from miragold import (
-    breaks,
     check,
     compare,
     derive,
@@ -20,6 +19,7 @@ from miragold import (
     extract,
     feedback,
     guide,
+    layout,
     materials,
     mira,
     osf,
@@ -373,7 +373,7 @@ def _extract(workspace: Path, replace: bool, server: str | None):
         raise FileNotFoundError(missing)
     result = extract.extract(workspace, s.manuscript, server or s.grobid, s.supplement)
     print(extract.describe(result))
-    if note := breaks.rough_note(workspace):
+    if note := layout.rough_note(workspace):
         print(note)
     return f"wrote ({result.route})", [], None
 
@@ -435,6 +435,8 @@ def _import(step: str, workspace: Path, reply: Path, by: str, handoff: str | Non
         f"Accepted {accepted.handoff}: {the.describe(accepted)}, saved to "
         f"{saved.relative_to(workspace).as_posix()}."
     )
+    if left := the.left(accepted):
+        print("Left for you:\n" + "\n".join(f"- {line}" for line in left))
     if waiting := the.pending(run):
         print(f"Still waiting for an answer: {', '.join(h.name for h in waiting)}.")
     elif the.next_hint is not None:

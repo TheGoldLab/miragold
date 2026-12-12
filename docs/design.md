@@ -269,7 +269,7 @@ for now the manifest is written by hand.
 |---|---|---|---|
 | materials | 1 | materials → every file, what each data file holds, and what the code reads | the list, `work/materials/files.md`, written at every guided run (`materials`, [0014](decisions/0014-list-the-materials.md)); a pickle is opened, in a separate process, only once the user agrees ([0021](decisions/0021-pickles-approved-once.md)) |
 | extract | 2 | manuscript → structured text with anchors; code and data indexed | `miragold extract` (`extract`): paragraphs from the publisher's XML (`jats`) or the authors' Word file (`docx`), each sentence found in the PDF for its page, with characters either leaves out put in from the PDF (`locate`); or a best guess from the PDF's printed lines (`pdflines`, `pdfparagraphs`), its spaces inside words and its hyphens at lines' ends decided from the paper's own words (`pdfparagraphs.Words`) (the tool's own, or GROBID's if a server is named); the text layer quotes are checked against (`pdftext`); display equations (`equations`, [0026](decisions/0026-display-equations.md)); code indexed for trace (`codeindex`). Each build of the record finds every quote again in the paragraphs as now extracted, so extracting again after later steps is safe (`Paragraph.locate`) |
-| breaks | 2 | doubtful paragraph breaks → split or join, asked as yes or no | optional, offered only for paragraphs read from the PDF and before segment has an answer; the answer holds no text (`breaks`, [0025](decisions/0025-extraction-routes.md)) |
+| layout | 2 | paragraphs read from the PDF → doubtful breaks decided, and fixes named from a fixed list (split, join, legend, heading, not_heading, section, clutter, missing) | optional, offered only for paragraphs read from the PDF and before segment has an answer; the answer names paragraphs and sentences, never text; the tool checks and makes the fixes, removes clutter only where it is short and printed on other pages, and lists the rest for the user (`layout`, [0034](decisions/0034-paragraphs-looked-over.md)) |
 | docs | 3 | the authors' documentation → what each file says about running the code | listing, handoff, and check (`docs`); the guided command does it before segment, and derive hands its notes to the assistant writing scripts |
 | segment | 3 | text → claims, each with its type | instructions, files to paste into an assistant, the check and import of its reply, and record claims built from accepted replies (`segment`); the type is given in the same pass (there is no separate classify stage) |
 | decompose | 3 | new-result claim → facets | instructions, the check and import of an assistant's reply, and the Results observations built from it (`decompose`); values are read from the text as printed. Each reported test is copied part by part, and the tool works out p, N, and the effect size from it and builds those findings itself, drafted by the tool (`stats`, [0015](decisions/0015-statistical-tests.md)) |
@@ -284,9 +284,9 @@ for now the manifest is written by hand.
 *Guide* is the section of the [user guide](guide.md) that describes the
 stage. The guided command runs them in this order (so verify, whose
 section is 6, runs after header, just before the report); the stages an
-assistant does, from breaks to header, are one table, `steps.STEPS`,
+assistant does, from layout to header, are one table, `steps.STEPS`,
 which gives each the same interface; the guided command and
-`miragold handoff <step>` and `miragold import <step>` all use it. Breaks, docs,
+`miragold handoff <step>` and `miragold import <step>` all use it. Layout, docs,
 segment, decompose, trace, derive (writing the scripts), compare,
 crosscheck, and header use a language model; the other stages never do.
 A model's output passes the same checks as a hand-built record before it

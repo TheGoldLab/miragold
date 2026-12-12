@@ -115,7 +115,7 @@ your own `.claude/settings.local.json`.
 | `locate` | Finds those paragraphs in the PDF: each one's pages, and characters the PDF prints that they leave out |
 | `pdflines`, `pdfparagraphs` | Without the XML or Word file: the PDF's printed lines and how the body is set, and the paragraphs cut from them |
 | `grobid` | Optional: reads the PDF with a GROBID server the user runs |
-| `breaks` | For paragraphs cut from a PDF: the breaks the tool is unsure of, handed to an assistant, and its decisions applied |
+| `layout` | For paragraphs cut from a PDF: the whole list handed to an assistant, with the breaks the tool is unsure of, and the fixes it names checked and made |
 | `paragraphs` | Reads the extracted paragraphs, gives each a label (`R1.2`), and says which are in the audited sections |
 | `sections` | Finds the paper's major sections, for laying out the report |
 | `equations`, `numbering`, `pictures` | Display equations: found in the PDF or matched to the XML's, numbered (`numbering`: keys and the auditor's corrections), drawn as printed (`pictures`), and shown beside the auditor's typed-in LaTeX (drawn with KaTeX, bundled in `katex/`) |

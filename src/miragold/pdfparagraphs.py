@@ -376,7 +376,7 @@ def pdf_paragraphs(
     Where a new sentence starts after a short line, or after a figure or
     page break, without the layout's sign of a new paragraph, the
     paragraph's ``doubts`` lists the sentence's offset in its text: a
-    break the layout may hide (:mod:`miragold.breaks`).
+    break the layout may hide (:mod:`miragold.layout`).
 
     The lines of ``equations`` (:func:`display_equations`) are left out
     too: a mark (``"[Equation 3]"``) stands in the paragraph where each is

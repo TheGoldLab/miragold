@@ -120,7 +120,7 @@ details.
 | `audit` | The guided audit: takes you through every step in order |
 | `materials` | Lists every file in the materials, what each data file holds, and what the code reads |
 | `extract` | Writes the paper's paragraphs, from the publisher's XML, the authors' Word file, or the PDF |
-| `handoff <step>` | Writes the files to give an AI assistant for a step: `breaks`, `docs`, `segment`, `decompose`, `trace`, `derive`, `compare`, `crosscheck`, or `header` |
+| `handoff <step>` | Writes the files to give an AI assistant for a step: `layout`, `docs`, `segment`, `decompose`, `trace`, `derive`, `compare`, `crosscheck`, or `header` |
 | `import <step> <reply>` | Checks an assistant's reply and saves it if it passes |
 | `record` | Builds the record, `record/record.json`, from the accepted answers |
 | `check` | Checks the record against the materials, and lists what no claim covers |

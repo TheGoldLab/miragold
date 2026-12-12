@@ -62,8 +62,8 @@ neither: it names that workspace and stops.) Then it:
    record; the model is optional. If the authors' code includes MATLAB
    files, it also asks whether the assistant's scripts may start MATLAB
    without asking each time ([step 4](#4-re-derive-claims));
-4. for each step that needs judgment (checking the paragraph breaks it is
-   unsure of, if the text came from the PDF and you agree; reading the
+4. for each step that needs judgment (looking over the paragraphs, if
+   the text came from the PDF and you agree; reading the
    authors' documentation, splitting the text into claims, splitting each claim into facets,
    finding the Methods and code behind each facet), puts each task on
    your clipboard to paste into the assistant's chat, and reads the reply
@@ -347,11 +347,13 @@ picture), the tool puts them in from the PDF and lists the sentence as the
 XML had it under `from_pdf`. Any other
 sentence not found in the PDF is listed under `not_in_pdf`: check those,
 and fix the paragraph before segmenting. With the PDF alone, the breaks between
-paragraphs are a best guess (spaces the PDF puts inside words, "collap
-sed", are taken out where the paper has the word elsewhere, and a hyphen at
-a line's end is kept where the paper writes the word with one): open the file and fix any paragraph that was
-split or run together before going on. Do it before segmenting, since claim
-IDs follow the paragraph numbers. If you find the XML later, put it beside
+paragraphs, the headings, and which text belongs to a legend are a best
+guess (spaces the PDF puts inside words, "collap sed", are taken out where
+the paper has the word elsewhere, and a hyphen at a line's end is kept
+where the paper writes the word with one). Have an assistant look them over
+([Looking over the paragraphs](#looking-over-the-paragraphs)), or fix the
+file by hand, before segmenting, since claim IDs follow the paragraph
+numbers. If you find the XML later, put it beside
 the PDF and run `miragold extract --replace` (the same for a Word
 file); without `--replace` an
 existing paragraphs file, which may hold your corrections, is left alone.
@@ -372,12 +374,29 @@ A paragraph you type in yourself, such as text printed inside a figure,
 is marked `"transcribed": true`: its quotes cannot be found in the PDF's
 text, so the check reports them as unchecked rather than as mismatches.
 
-**Doubtful breaks.** To have an assistant look at the breaks the tool is
-unsure of, run `miragold handoff breaks` (the guide offers it). The
-handoff holds only those places, each with the text around it, and the
-assistant answers whether a new paragraph starts there;
-`miragold import breaks` checks the answer and makes the splits and joins.
-The answer holds no text, so no word can change.
+### Looking over the paragraphs
+
+With the PDF alone, the guide offers to have your assistant look over the
+paragraphs (`miragold handoff layout`; decision 0034). The task holds
+the whole paragraphs list, each paragraph under its label with its
+sentences numbered, and asks two things:
+
+- at each place where the tool is unsure of a break, whether a new
+  paragraph starts there;
+- what else looks wrong, named with a fixed list of fixes: split a
+  paragraph, join it to the next, move sentences to a figure's legend,
+  make a paragraph a heading or put a heading back into its paragraph,
+  move a paragraph to another section, remove page clutter (a running
+  header, a page number), or say that text seems to be missing.
+
+The answer names paragraphs and sentences by number and holds none of the
+paper's words, so no word can change. `miragold import layout` checks it,
+makes the fixes, and says what changed; the paragraphs file as it was
+before is kept in `work/layout/before.json`. Clutter is removed only
+where it is short and printed on other pages too (or is a bare page
+number); other clutter, and any text said to be missing, is listed for
+you to deal with in the paragraphs file before going on. The step is not
+offered once segment has an accepted answer.
 
 **GROBID.** Without the XML, GROBID (a free program that reads scientific
 PDFs) finds paragraph breaks better than the tool does, most of all in
