@@ -44,7 +44,7 @@ record.
 | [0022](0022-card-rows-and-responses.md) | Claim cards: a row per facet, review marks, and responses | [0023](0023-two-buttons-per-claim.md) |
 | [0023](0023-two-buttons-per-claim.md) | Two review buttons per claim: Review claim and Edit claim | [0024](0024-review-section-and-whole-paper.md), notes |
 | [0024](0024-review-section-and-whole-paper.md) | A Review section on each card, notes edited in place, and the Whole paper tab | [0030](0030-whole-paper-into-claims.md), notes |
-| [0025](0025-extraction-routes.md) | Paragraphs from the XML, the Word file, or the PDF; quotes checked against the PDF | notes |
+| [0025](0025-extraction-routes.md) | Paragraphs from the XML, the Word file, or the PDF; quotes checked against the PDF | [0034](0034-paragraphs-looked-over.md), notes |
 | [0026](0026-display-equations.md) | Display equations: a mark in the text, a picture as printed | |
 | [0027](0027-report-header-step.md) | The report's header is drafted by an assistant and written by the tool | |
 | [0028](0028-code-from-osf.md) | Code shared on OSF, pinned by a list of checksums | |
@@ -53,6 +53,7 @@ record.
 | [0031](0031-silence-rests-on-a-search.md) | Saying a source is silent rests on a search the tool repeats | notes |
 | [0032](0032-kinds-of-not-verifiable.md) | Each *Not verifiable* finding names one of four kinds of reason | |
 | [0033](0033-printed-notebook-output.md) | A value the authors' notebook printed can be quoted from its saved output | |
+| [0034](0034-paragraphs-looked-over.md) | Paragraphs read from a PDF are looked over by an assistant, which names fixes the tool makes | |
 
 2026-11-04: The tool was renamed from rigoraudit to miragold. The name
 was replaced in the records above, and nothing else in them was changed.

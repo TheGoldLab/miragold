@@ -61,3 +61,7 @@ no keeps the paper's words the tool's own.
   [0029](0029-cited-legends-are-text.md) a cited legend counts as a
   claim's text, and the PDF route misses legends in several layouts.
 
+- 2026-12-12: Point 4 is changed by
+  [0034](0034-paragraphs-looked-over.md): the `breaks` step is replaced by
+  `layout`, which keeps the yes-or-no question about each doubtful break
+  and adds a look-over of the whole paper, whose fixes the tool makes.
