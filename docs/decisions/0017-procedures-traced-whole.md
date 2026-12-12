@@ -56,3 +56,5 @@ recomputed from the data.
   with the result claims about it; the code is then read once for both.
   A procedure counts as half a result claim toward a task's size. Compare
   still takes procedures in tasks of their own (item 3).
+- 2026-12-12: Item 2's table of units now has length too (nm, µm, mm,
+  cm, m), so a claim in µm can be compared with code that works in mm.

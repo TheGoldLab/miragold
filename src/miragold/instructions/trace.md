@@ -1,6 +1,6 @@
 ---
 step: trace
-version: 9
+version: 10
 ---
 
 # Find where the Methods and the code do what each claim says
@@ -142,8 +142,9 @@ A procedure is traced whole. Give, for the claim itself:
   copied exactly as the code prints it (`0.5`, not `500 ms`), with the
   same `name` as the claim's value. When the code works in another unit
   than the claim, give the code's `unit`, one of `ms`, `s`, `min`, `h`,
-  `Hz`, `kHz`, `%`, or `fraction` (`"printed": "0.5", "unit": "s"` for a
-  claim of 500 ms); the tool converts between them.
+  `Hz`, `kHz`, `%`, `fraction`, `nm`, `µm`, `mm`, `cm`, or `m`
+  (`"printed": "0.5", "unit": "s"` for a claim of 500 ms); the tool
+  converts between them.
 - `searched` and `ruled_out`, as for a facet, when `methods` or `code`
   is empty.
 - `notes` (optional), as for a facet, such as "this step is done by

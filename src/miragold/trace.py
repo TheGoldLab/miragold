@@ -93,9 +93,14 @@ SCALES = {
     "min": ("time", Fraction(60)), "h": ("time", Fraction(3600)),
     "Hz": ("frequency", Fraction(1)), "kHz": ("frequency", Fraction(1000)),
     "%": ("proportion", Fraction(1, 100)), "fraction": ("proportion", Fraction(1)),
+    "nm": ("length", Fraction(1, 10**9)), "µm": ("length", Fraction(1, 10**6)),
+    "μm": ("length", Fraction(1, 10**6)), "um": ("length", Fraction(1, 10**6)),
+    "mm": ("length", Fraction(1, 1000)), "cm": ("length", Fraction(1, 100)),
+    "m": ("length", Fraction(1)),
 }  # fmt: skip
 """Units a procedure's value is converted between, when the code works in
-another unit than the claim: each unit's kind and its size in that kind."""
+another unit than the claim: each unit's kind and its size in that kind.
+Micrometres are written three ways: the micro sign, the Greek mu, or ``u``."""
 METHODS = PurePosixPath("work") / STEP / "methods.md"
 """The Methods, written once for a coding assistant instead of in every task."""
 CODE_MAP = PurePosixPath("work") / STEP / "code.md"

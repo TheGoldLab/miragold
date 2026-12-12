@@ -93,7 +93,7 @@ def reply(analysis_code, analysis_methods=None, extra=()):
         *extra,
     ]  # fmt: skip
     return json.dumps(
-        {"instructions": "trace v9", "claims": [{"id": "R1.1.a", "facets": facets}]}
+        {"instructions": "trace v10", "claims": [{"id": "R1.1.a", "facets": facets}]}
     )
 
 
@@ -319,7 +319,7 @@ def test_searches_too_short_or_too_broad_or_ruling_out_nowhere(ws, monkeypatch):
 
 
 def ask(ws, s, **answer):
-    text = json.dumps({"instructions": "trace v9", **answer})
+    text = json.dumps({"instructions": "trace v10", **answer})
     return trace.import_answer(ws, s, text, "t")
 
 
@@ -626,7 +626,7 @@ def procedure_reply(claim_values=None, code_values=None, **extra):
     claim = {"id": "M1.1.a", "code": [code], "searched": NOWHERE,
              "values": claim_values if claim_values is not None
              else [{"name": "RT limit", "printed": "2 s"}], **extra}  # fmt: skip
-    return json.dumps({"instructions": "trace v9", "claims": [claim]})
+    return json.dumps({"instructions": "trace v10", "claims": [claim]})
 
 
 def test_a_procedure_about_other_things_is_traced_whole_in_a_task_of_its_own(pws):
@@ -849,3 +849,14 @@ def test_the_legend_a_claim_cites_counts_as_its_text(ws):
     assert trace.import_answer(ws, s, reply([], cite("F1.1", "one rat")), "t")[1] == []
     [o] = trace.trace_observations(ws, s)["R1.1.a"][Facet.ANALYSIS]
     assert o.source is Source.RESULTS and o.anchor.section == "Figure 1 legend"
+
+
+@pytest.mark.parametrize(
+    ("claim", "code", "factor"),
+    [("µm", "mm", 1e-3), ("μm", "mm", 1e-3), ("um", "µm", 1), ("cm", "m", 1e-2),
+     ("nm", "µm", 1e-3)],
+)  # fmt: skip
+def test_lengths_convert_like_other_units(claim, code, factor):
+    (kind, size), (code_kind, code_size) = trace.SCALES[claim], trace.SCALES[code]
+    assert kind == code_kind == "length"
+    assert float(size / code_size) == pytest.approx(factor)
