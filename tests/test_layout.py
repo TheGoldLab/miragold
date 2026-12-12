@@ -1,5 +1,7 @@
 import json
 
+import pytest
+
 from miragold import cli, handoffs, layout
 from miragold.paragraphs import PARAGRAPHS
 
@@ -39,7 +41,7 @@ ENTRIES = [
 def reply(*fixes, **decisions):
     return json.dumps(
         {
-            "instructions": "layout v1",
+            "instructions": "layout v2",
             "decisions": [
                 {"spot": s, "new_paragraph": v} for s, v in decisions.items()
             ],
@@ -59,6 +61,21 @@ def test_find_spots():
     assert spots[0].before == TOOK and spots[0].after == NEXT
     assert spots[1].before == CUT and spots[1].place == "Results ¶3"
     assert layout.find_spots([{**e, "approximate": False} for e in ENTRIES]) == []
+
+
+def test_the_reference_list_is_left_out(tmp_path):
+    refs = [
+        entry("1. Made-Up, A. A made-up title. J. Ex.", 1, "References"),
+        entry("Stud 3, 1–9 (2026). 2. Other, B.", 2, "References"),
+        entry("Another made-up title.", 1, "References › Stud"),
+    ]
+    entries = [*ENTRIES, *refs]
+    assert len(layout.find_spots(entries)) == len(layout.find_spots(ENTRIES))
+    ws = workspace(tmp_path, entries)
+    (md,) = layout.write_handoffs(ws)
+    text = md.read_text(encoding="utf-8")
+    assert "Made-Up, A." not in text and "References" not in text
+    assert "(The reference list, 3 paragraphs, is left out.)" in text
 
 
 def test_rough_note_when_many_breaks_are_in_doubt(tmp_path):
@@ -114,7 +131,7 @@ def test_import_problems(tmp_path):
         ws,
         json.dumps(
             {
-                "instructions": "layout v1",
+                "instructions": "layout v2",
                 "decisions": [
                     {"spot": "B1", "new_paragraph": True},
                     {"spot": "B1", "new_paragraph": False},
@@ -247,6 +264,9 @@ def test_headings_made_and_undone(tmp_path):
     assert [(e["section"], e["text"]) for e in got[-1:]] == [
         (f"Methods › {HEADER}", LATER)
     ]
+    saved = tmp_path / "work" / "layout" / "answers" / "layout.json"
+    accepted = layout.Accepted.model_validate_json(saved.read_text(encoding="utf-8"))
+    assert "1 heading put back into the text" in accepted.changes
 
 
 def test_a_paragraph_moved_to_another_section(tmp_path):
@@ -300,4 +320,20 @@ def test_fixes_that_cannot_be_made_are_sent_back(tmp_path):
         "fixed-section",
         "unknown-section",
         "fixes-disagree",
+    ]
+
+
+def test_one_sentence_may_be_one_number():
+    for given in (2, [2], [2, 2]):
+        answer = layout.parse_answer(
+            reply({"fix": "clutter", "paragraph": "R1.1", "sentences": given})
+        )
+        assert answer.fixes[0].sentences == (2, 2)
+
+
+def test_a_field_left_out_is_named_in_plain_words():
+    with pytest.raises(handoffs.AnswerError) as e:
+        layout.parse_answer(reply({"fix": "split", "paragraph": "R1.1"}))
+    assert e.value.problems == [
+        "In fix 1, split, before: this is needed but not given."
     ]

@@ -1,6 +1,6 @@
 ---
 step: layout
-version: 1
+version: 2
 ---
 
 # Look over the paragraphs
@@ -43,6 +43,7 @@ Under *Paragraphs*, every paragraph is shown under its label (`R1.2`),
 with its section and pages, one numbered sentence per line. *Sections*
 lists the sections by ID (`S4`), and *Cited, but no legend found* names
 figures and tables the text cites whose legend the tool did not find.
+The reference list is left out: no claim comes from it.
 
 Read through and name what is clearly wrong, using only these fixes:
 
@@ -50,12 +51,12 @@ Read through and name what is clearly wrong, using only these fixes:
 |---|---|---|
 | `split` | a paragraph runs two together | `paragraph`, `before`: the sentence that starts the new one |
 | `join` | a paragraph goes on in the next one of the same section | `paragraph`: the first of the two |
-| `legend` | text of a figure's legend or a table's caption sits among the paper's text, often after a page break | `paragraph`, `sentences` (`[first, last]`; leave out for the whole paragraph), `of`: `"Figure 3"` or `"Table 1"` |
+| `legend` | text of a figure's legend or a table's caption sits among the paper's text, often after a page break | `paragraph`, `sentences` (`[first, last]`, or one number for one sentence; leave out for the whole paragraph), `of`: `"Figure 3"` or `"Table 1"` |
 | `heading` | a short paragraph is really a heading | `paragraph`, `level`: `1` for a main section (Results), `2` for a subsection |
 | `not_heading` | a section's name is really the start of its first paragraph (a legend line or a sentence taken for a heading) | `section`: its ID |
 | `section` | a paragraph sits in the wrong section | `paragraph`, `to`: the section's ID, `where`: `"start"` or `"end"` (the default) |
-| `clutter` | text is not the paper's: a running header or footer, a page or line number, a journal's banner, text printed inside a figure (an axis label) | `paragraph`, `sentences` (leave out for the whole paragraph) |
-| `missing` | text seems to be missing: a sentence cut off, a legend not found | `paragraph`: where it is missing, `note`: one short sentence saying what |
+| `clutter` | text is not the paper's: a running header or footer, a page or line number, a journal's banner, text printed inside a figure (an axis label) | `paragraph`, `sentences` (`[first, last]`, or one number for one sentence; leave out for the whole paragraph) |
+| `missing` | text seems to be missing: a sentence cut off, a legend not found | `paragraph`: where it is missing (for a legend, the paragraph that first cites the figure), `note`: one short sentence saying what |
 
 - A legend's text goes after what the legend already has; a legend not
   found at all is made from it.
@@ -82,7 +83,7 @@ Reply with a single JSON block and nothing else, in this form:
 
 ```json
 {
-  "instructions": "layout v1",
+  "instructions": "layout v2",
   "decisions": [
     {"spot": "B1", "new_paragraph": true}
   ],
@@ -133,7 +134,7 @@ Answer:
 
 ```json
 {
-  "instructions": "layout v1",
+  "instructions": "layout v2",
   "decisions": [
     {"spot": "B1", "new_paragraph": true},
     {"spot": "B2", "new_paragraph": false}

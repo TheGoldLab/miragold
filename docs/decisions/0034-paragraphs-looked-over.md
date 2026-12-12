@@ -85,3 +85,14 @@ fix.
 Offering the step for a Word file as well was considered. Its breaks
 are exact and the faults above have not been seen there; it can be added
 if an audit runs into one.
+
+## Notes
+
+- 2026-12-12: First tried with a real assistant, on a PDF test-set paper
+  whose reference list the tool had read as text. Most places in doubt
+  were in the reference list, and the assistant left most of its breaks
+  as they were, rightly finding a fix for each one out of proportion. The
+  reference list is now left out of the task, as no claim comes from it
+  (layout v2). A sentence range may also be one number, which the
+  assistant gave for one sentence of clutter; the table showed
+  `[first, last]` only for legends.

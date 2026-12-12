@@ -31,6 +31,7 @@ A spot is either
 
 Breaks in the front matter (title, authors, affiliations) are not asked
 about, nor the one after a legend's title, which the tool always splits off.
+The reference list is left out of the task: no claim comes from it.
 
 :func:`write_handoffs` writes one handoff, ``work/layout/handoffs/layout``,
 and :func:`import_answer` checks a reply, keeps the paragraphs file as it
@@ -51,7 +52,7 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import Annotated, Literal
 
-from pydantic import Field
+from pydantic import BeforeValidator, Field
 
 from miragold import handoffs, instructions, segment
 from miragold.coverage import sentences
@@ -66,9 +67,10 @@ from miragold.paragraphs import (
     read_paragraphs,
 )
 from miragold.pdflines import ENDS_SENTENCE, STARTS_SENTENCE
+from miragold.pdfparagraphs import LEFT_OUT
 from miragold.pdftext import TEXT, read_pages
 from miragold.schema import Frozen, NonEmptyStr
-from miragold.sections import FRONT
+from miragold.sections import FRONT, compact
 from miragold.words import plural
 
 STEP = "layout"
@@ -121,8 +123,21 @@ class Decision(Frozen):
     new_paragraph: bool
 
 
-Sentences = tuple[Annotated[int, Field(ge=1)], Annotated[int, Field(ge=1)]]
-"""First and last sentence, counted from 1, both included."""
+def _one_sentence(value: object) -> object:
+    """One sentence, ``7`` or ``[7]``, as the range ``[7, 7]``."""
+    if isinstance(value, int) and not isinstance(value, bool):
+        return (value, value)
+    if isinstance(value, list | tuple) and len(value) == 1:
+        return (value[0], value[0])
+    return value
+
+
+Sentences = Annotated[
+    tuple[Annotated[int, Field(ge=1)], Annotated[int, Field(ge=1)]],
+    BeforeValidator(_one_sentence),
+]
+"""First and last sentence, counted from 1, both included; one sentence may
+be given as one number."""
 
 
 class Split(Frozen):
@@ -200,7 +215,7 @@ Fix = Annotated[
 
 class LayoutAnswer(Frozen):
     instructions: NonEmptyStr
-    """The instructions the answer followed, e.g. ``"layout v1"``."""
+    """The instructions the answer followed, e.g. ``"layout v2"``."""
     decisions: tuple[Decision, ...] = ()
     fixes: tuple[Fix, ...] = ()
 
@@ -220,6 +235,12 @@ class Accepted(Frozen):
 def parse_answer(text: str) -> LayoutAnswer:
     """Read an answer: bare JSON, or the first fenced block in a reply."""
     return handoffs.parse_reply(text, LayoutAnswer, NOUNS)
+
+
+def _references(section: str) -> bool:
+    """Whether a section is the reference list (or a part of it the tool
+    took for a section): no claim comes from it, so the task leaves it out."""
+    return compact(section.split(SEPARATOR)[0]) in LEFT_OUT
 
 
 def _place(entry: dict) -> str:
@@ -243,7 +264,11 @@ def find_spots(entries: list[dict]) -> list[Spot]:
         )
 
     for i, entry in enumerate(entries):
-        if not entry.get("approximate") or entry["section"] == FRONT:
+        if (
+            not entry.get("approximate")
+            or entry["section"] == FRONT
+            or _references(entry["section"])
+        ):
             continue
         before = entries[i - 1] if i else None
         title = entry["section"].endswith(LEGENDS) and entry["paragraph"] == 2
@@ -267,7 +292,12 @@ def find_spots(entries: list[dict]) -> list[Spot]:
 def rough_note(workspace: Path) -> str:
     """A warning if the paragraphs have many spots in doubt, else ``""``."""
     entries = json.loads((workspace / PARAGRAPHS).read_text(encoding="utf-8"))
-    n = sum(bool(e.get("approximate")) and e["section"] != FRONT for e in entries)
+    n = sum(
+        bool(e.get("approximate"))
+        and e["section"] != FRONT
+        and not _references(e["section"])
+        for e in entries
+    )
     spots = len(find_spots(entries))
     if not n or spots <= ROUGH * n:
         return ""
@@ -354,11 +384,19 @@ def render_handoff(handoff: Handoff, entries: list[dict], labels: list[str]) -> 
     first = {}
     for e, label in zip(entries, labels, strict=True):
         first.setdefault(e["section"], label)
-    body += [f"- {sid}: {s} (from {first[s]})" for sid, s in _sections(entries).items()]
+    body += [
+        f"- {sid}: {s} (from {first[s]})"
+        for sid, s in _sections(entries).items()
+        if not _references(s)
+    ]
     if missing := _no_legend(entries):
         body += ["", "## Cited, but no legend found", "", ", ".join(missing)]
     body += ["", "## Paragraphs"]
+    if left := sum(_references(e["section"]) for e in entries):
+        body += ["", f"(The reference list, {plural(left, 'paragraph')}, is left out.)"]
     for e, label in zip(entries, labels, strict=True):
+        if _references(e["section"]):
+            continue
         pages = sorted(e.get("pages") or ([e["page"]] if e.get("page") else []))
         where = ""
         if pages:
@@ -820,7 +858,7 @@ _SAID = {
     "joined": "pair of paragraphs joined",
     "legend": "passage moved to a legend",
     "heading": "paragraph made a heading",
-    "not_heading": "heading put back into its paragraph",
+    "not_heading": "heading put back into the text",
     "moved": "paragraph moved to another section",
     "clutter": "piece of page clutter removed",
 }

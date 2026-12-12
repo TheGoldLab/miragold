@@ -389,6 +389,8 @@ sentences numbered, and asks two things:
   move a paragraph to another section, remove page clutter (a running
   header, a page number), or say that text seems to be missing.
 
+The reference list is left out of the task: no claim comes from it.
+
 The answer names paragraphs and sentences by number and holds none of the
 paper's words, so no word can change. `miragold import layout` checks it,
 makes the fixes, and says what changed; the paragraphs file as it was

@@ -112,12 +112,13 @@ def _describe(err: dict, nouns: Mapping[str, str]) -> Problem:
         key = loc.pop(0)
         if key in nouns and loc and isinstance(loc[0], int):
             parts.append(f"{nouns[key]} {loc.pop(0) + 1}")
+        elif isinstance(key, int):
+            parts.append(f"item {key + 1}")
         else:
             parts.append(str(key))
     where = ", ".join(parts) or "the answer"
-    return Problem(
-        f"format-{err['type'].replace('_', '-')}", f"In {where}: {err['msg']}."
-    )
+    said = "this is needed but not given" if err["type"] == "missing" else err["msg"]
+    return Problem(f"format-{err['type'].replace('_', '-')}", f"In {where}: {said}.")
 
 
 def version_problem(step: str, named: str) -> Problems:

@@ -90,8 +90,8 @@ def test_unreadable_answers_are_described_in_words():
             '{"instructions": "segment v5", "claims": [{"id": "R1.1.a", "paragraph": "R1.1"}]}'
         )
     assert e.value.problems == [
-        "In claim 1, quote: Field required.",
-        "In claim 1, type: Field required.",
+        "In claim 1, quote: this is needed but not given.",
+        "In claim 1, type: this is needed but not given.",
     ]
 
 
