@@ -347,7 +347,9 @@ def pdf_paragraphs(
     the line below its label if that is a little off the label's
     (:data:`TEXT_SIZE_GAP`); its first sentence, the title, is its first
     paragraph. The reference list is left out except for legends printed
-    after it, as in an author manuscript. A ``"Figure supplement 1."`` line
+    after it, as in an author manuscript: from its heading, printed or in
+    the outline, to the next standard heading (Methods, after it in some
+    journals). A ``"Figure supplement 1."`` line
     under it starts ``"Figure 3—figure supplement 1 legend"``, as in the
     publisher's XML; the note before such a list ("The online version of
     this article includes…") is left out. So does a line labeled in full,
@@ -470,14 +472,19 @@ def pdf_paragraphs(
             if line.cap and front:  # the main text starts here, without a heading
                 major, major_where, minor = "Main text", where, ""
             # in the reference list only legends are read, as an author
-            # manuscript prints them there
-            references = compact(where.split(SEPARATOR)[0]) in LEFT_OUT
+            # manuscript prints them there; the list may start at a heading
+            # the outline leaves out, or places too late, and end at the next
+            # standard heading (Methods, printed after it in some journals)
+            name = named(where).split(SEPARATOR)[0]
+            references = compact(name) in LEFT_OUT and not (
+                standard_kind(text) and compact(text) not in LEFT_OUT
+            )
             if references:
                 body = None
                 labeled = legend_label(line, text) or SUPPLEMENT_LEGEND.match(text)
                 if not labeled and (legend is None or legend["body"] != where):
-                    legend = None
-                    left_out[where] += 1
+                    legend, previous = None, line
+                    left_out[name] += 1
                     continue
             before = opening.text if opening is not None and previous is opening else ""
             is_body = setting.sized(line.size, place) or bool(
@@ -601,7 +608,7 @@ def pdf_paragraphs(
                 above["legend"] = previous = line
                 continue
             if references:  # not the legend's: a page's margin, say
-                left_out[where] += 1
+                left_out[name] += 1
                 continue
             raised = (
                 not is_body

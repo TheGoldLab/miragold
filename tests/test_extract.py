@@ -1545,6 +1545,25 @@ def test_legends_after_the_references_are_read(tmp_path):
     assert left_out == {"References": 3}
 
 
+def test_references_under_a_heading_the_outline_leaves_out(tmp_path):
+    # the outline names Results only (its entry for the list, a passage of
+    # text, is left out); the printed "References" heading starts the list,
+    # and a "Methods" heading after it ends the list
+    from miragold.sections import Heading
+
+    lines = [("Results", 50, 12, 20), *_paragraphs("One")]
+    lines += [("References", 50, 12, 20), body("Doe J (2020) A made-up reference.")]
+    lines += [body("Example Letters")]  # a journal name on a line of its own
+    lines += [("Methods", 50, 12, 20), body(f"Two {FULL}"), body("It ends.")]
+    outline = [Heading("A made-up study", 0, 1), Heading("Results", 1, 1)]
+    paras, left_out = pdfparagraphs.pdf_paragraphs(
+        read_lines(tmp_path, [lines]), outline
+    )
+    assert [p["section"] for p in paras] == ["Results", "Methods"]
+    assert paras[1]["text"].startswith("Two ")
+    assert left_out == {"References": 2}
+
+
 def test_a_label_without_a_stop_in_its_own_font(tmp_path):
     # "Figure 2" in bold, then the title in the legend's own font; the same
     # words in the body's font start a sentence
