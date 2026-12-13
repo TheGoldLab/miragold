@@ -1,6 +1,6 @@
 ---
 step: decompose
-version: 6
+version: 7
 ---
 
 # Split each claim into its parts
@@ -70,7 +70,9 @@ spaces. This is the most common reason a reply is sent back.
 - `quote`: the words that report the test, copied exactly; they must
   appear only once in the paragraph.
 - `named`: the test as the paragraph names it ("paired t test",
-  "Wilcoxon signed-rank test"), copied exactly.
+  "Wilcoxon signed-rank test"), copied exactly. Leave it out for a test
+  the paragraph does not name again: the tool gives it the name of the
+  test before it with the same statistic.
 - `statistic`: one of `t`, `F`, `chi2` (χ²), `r`, `z`, `U`, `W`, or
   `other`.
 - `value`: the statistic as printed ("2.10", "−3.4").
@@ -100,7 +102,7 @@ Reply with a single JSON block and nothing else, in this form:
 
 ```json
 {
-  "instructions": "decompose v6",
+  "instructions": "decompose v7",
   "claims": [
     {"id": "R1.2.a", "facets": [
       {"facet": "quantity", "quote": "exact text", "states": "one sentence",
@@ -134,7 +136,7 @@ Answer:
 
 ```json
 {
-  "instructions": "decompose v6",
+  "instructions": "decompose v7",
   "claims": [
     {"id": "R2.1.a", "facets": [
       {"facet": "quantity", "quote": "licked more often",

@@ -16,6 +16,7 @@ from miragold.decompose import (
     results_observations,
 )
 from miragold.schema import Facet, Relation
+from miragold.trace import Assumption, assumed
 
 TEXT = (
     "Rats pressed faster in block A (Figure 2). Twelve rats completed 40 trials each."
@@ -28,7 +29,7 @@ WHERE = {"R1.1.a": "R1.1", "R1.1.b": "R1.1"}
 PARAS = {"R1.1": TEXT}
 
 
-def answer(claims, version="decompose v6"):
+def answer(claims, version="decompose v7"):
     return parse_answer(json.dumps({"instructions": version, "claims": claims}))
 
 
@@ -180,6 +181,21 @@ def test_a_test_printed_with_p_only_is_copied_by_its_name():
     assert check_answer(a, claims, {"R1.1.a": "R1.1"}, {"R1.1": text}) == []
 
 
+def test_a_test_not_named_again_takes_the_name_of_the_one_before():
+    rho = {"named": "Spearman's \u03c1", "statistic": "r", "value": "0.41"}
+    tests = [
+        {**rho, "quote": "\u03c1 = 0.41, p = 0.01", "p": "= 0.01"},
+        {"quote": "\u03c1 = 0.38, p = 0.02", "statistic": "r", "value": "0.38",
+         "p": "= 0.02"},
+        {"quote": "t(22) = 2.10, p = .047", "statistic": "t", "value": "2.10",
+         "df": ["22"], "p": "= .047"},
+    ]  # fmt: skip
+    _, second, third = answer([{**GOOD[0], "tests": tests}]).claims[0].tests
+    assert second.named == "Spearman's \u03c1"
+    assert Assumption.NORMALITY not in assumed(second)  # a rank test
+    assert third.named is None  # another statistic: not the same test
+
+
 def test_every_claim_answered_once_and_only_those_given():
     extra = {"id": "R9.1.a", "facets": GOOD[0]["facets"]}
     problems = check_answer(answer([GOOD[0], GOOD[0], extra]), CLAIMS, WHERE, PARAS)
@@ -222,7 +238,7 @@ def test_bad_facet_name_is_described():
     with pytest.raises(
         AnswerError, match="In claim 1, facet 1, facet: Input should be"
     ):
-        parse_answer(json.dumps({"instructions": "decompose v6", "claims": bad}))
+        parse_answer(json.dumps({"instructions": "decompose v7", "claims": bad}))
 
 
 # --- From segment answers to observations ------------------------------------
@@ -254,7 +270,7 @@ def test_example_audit_from_segment_to_results_observations(tmp_path, capsys):
     assert "decompose-R1.2.a.md" in capsys.readouterr().out
     reply = tmp_path / "reply.txt"
     dec = {
-        "instructions": "decompose v6",
+        "instructions": "decompose v7",
         "claims": [
             {"id": "R1.2.a", "facets": [
                 {"facet": "population", "quote": "Twelve mice", "states": "12 mice.",

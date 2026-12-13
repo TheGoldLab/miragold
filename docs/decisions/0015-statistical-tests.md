@@ -267,3 +267,8 @@ workspaces.
   name the unit the script uses, the finding is *Not verifiable*, for a
   person to read, rather than *Not described*. A rank test (Spearman's ρ,
   printed as r) is no longer taken to assume normality.
+- 2026-12-13: **A test not named again keeps its name.** A claim printed
+  two Spearman's ρ, naming only the first; the second came with no name,
+  was read as Pearson's r, and was checked for normality. A test with no
+  name of its own now takes the name of the test before it in the claim
+  when they share a statistic (decompose v7).

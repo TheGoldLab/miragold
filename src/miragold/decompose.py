@@ -32,7 +32,7 @@ from enum import StrEnum
 from pathlib import Path
 from typing import Literal
 
-from pydantic import Field
+from pydantic import Field, field_validator
 
 from miragold import handoffs, instructions, segment
 from miragold.coverage import items
@@ -151,6 +151,20 @@ class ClaimFacets(Frozen):
     id: ClaimId
     facets: tuple[FacetAnswer, ...]
     tests: tuple[ReportedTest, ...] = ()
+    """A test the paragraph does not name again ("Spearman's ρ = 0.41,
+    p = 0.01, and ρ = 0.38, p = 0.02") takes the name of the test before
+    it, if they share a statistic, so each is checked as the test it is."""
+
+    @field_validator("tests")
+    @classmethod
+    def _names_carry_over(cls, tests: tuple[ReportedTest, ...]):
+        named: list[ReportedTest] = []
+        for t in tests:
+            last = named[-1] if named else None
+            if t.named is None and last and last.statistic == t.statistic:
+                t = t.model_copy(update={"named": last.named})
+            named.append(t)
+        return tuple(named)
 
 
 class DecomposeAnswer(Frozen):
