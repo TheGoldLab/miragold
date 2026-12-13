@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from miragold import cli, status
+from miragold import cli, report, status
 
 EXAMPLE = Path(__file__).resolve().parents[1] / "examples" / "example-audit"
 
@@ -29,13 +29,17 @@ def test_review_names_the_reviewer(tmp_path, monkeypatch):
     assert seen == {"r": "A. Reviewer", "p": 8765}
 
 
-def test_check_passes_on_the_example_and_fails_on_a_changed_quote(tmp_path, capsys):
+def test_check_passes_on_the_example_writes_the_report_and_fails_on_a_changed_quote(
+    tmp_path, capsys
+):
     ws = tmp_path / "example-audit"
     shutil.copytree(EXAMPLE, ws)
     (ws / status.CHECKS).unlink()
+    (ws / report.PAGE).unlink()
     cli.main(["check", str(ws)])
     out = capsys.readouterr().out
     assert "Anchors: 10 checked; 10 verified." in out and "All checks pass." in out
+    assert "Wrote the report again" in out and (ws / report.PAGE).is_file()
     assert status.load_checks(ws).uncovered == 0
     code = ws / "materials" / "code" / "analysis.py"
     code.write_text(

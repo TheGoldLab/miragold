@@ -129,7 +129,7 @@ details.
 | `handoff <step>` | Writes the files to give an AI assistant for a step: `layout`, `docs`, `segment`, `decompose`, `trace`, `derive`, `compare`, `crosscheck`, or `header` |
 | `import <step> <reply>` | Checks an assistant's reply and saves it if it passes |
 | `record` | Builds the record, `record/record.json`, from the accepted answers |
-| `check` | Checks the record against the materials, and lists what no claim covers |
+| `check` | Checks the record against the materials, lists what no claim covers, and, if it passes, writes the report again |
 | `show <claim>` | Prints everything the audit holds on one claim, as text |
 | `report` | Writes the report page, `report/audit.html` |
 | `review` | Shows the report in your browser, with review actions |

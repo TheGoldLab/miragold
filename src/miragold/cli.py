@@ -136,7 +136,8 @@ def _parser() -> argparse.ArgumentParser:
     command(
         "check",
         "check every quote, code line, checksum, and value in the record against "
-        "the materials, and list checkable statements no claim covers",
+        "the materials, and list checkable statements no claim covers; if it "
+        "passes, write the report again",
     )
     sh = command(
         "show",
@@ -281,6 +282,8 @@ def main(argv: list[str] | None = None) -> None:
             print(check.describe(result))
             if not result.passed:
                 raise SystemExit(1)
+            page = report.write(workspace).resolve()
+            print(f"Wrote the report again, with these results:\n{page}")
         elif args.command == "show":
             print(
                 show.render(workspace, args.claim)

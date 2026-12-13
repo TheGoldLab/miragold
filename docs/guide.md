@@ -834,8 +834,9 @@ claim (a label, a prediction, a restatement):
 
 `paragraph` is the paragraph's label, and `restates` (optional) lists the
 claims the text repeats, e.g. `["R1.2.a"]`. Fix each problem the check reports and run it again
-until it passes. The results are saved in `work/checks.json`, and the
-report's status paragraph says whether they are current. The check also
+until it passes. The results are saved in `work/checks.json`; when the
+check passes, it writes the report again, so the report shows them. The
+report's status paragraph says whether the results are current. The check also
 fails if a gap in the manifest names a claim the record does not have. It
 says LOOK AGAIN, without failing, when a gap names something that is in
 the materials: a data file, a name saved in one, a function defined inside
