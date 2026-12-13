@@ -134,7 +134,7 @@ your own `.claude/settings.local.json`.
 | `matlab` | Starts MATLAB from a derivation script |
 | `verify` | Checks every quote, value, and checksum in a record against the materials |
 | `coverage` | Lists checkable statements in the audited text that no claim covers |
-| `check` | `miragold check`: runs `verify` and `coverage` on a workspace and saves the results |
+| `check` | `miragold check`: runs every mechanical check on a workspace (anchors, coverage, cross-claim values, claim graphs, gaps) and saves the results |
 | `status` | The generated paragraph on where an audit stands |
 | `review` | The review log, and the reviewed record (the draft with the log applied) |
 | `report` | The report page, `miragold report` |
@@ -142,6 +142,37 @@ your own `.claude/settings.local.json`.
 | `server` | The review page, `miragold review` |
 | `feedback` | The feedback report each run writes, which only the user sends |
 | `words` | Wording shared by the tool's messages |
+
+### Adding a step
+
+A step an assistant does (`header.py` is the smallest to copy):
+
+1. A module with `plan_handoffs`, `write_handoffs`, `pending_handoffs`,
+   and `import_answer`, built on the helpers in `handoffs`. Every problem
+   an import returns has a fixed kind (`problems.add("quote-not-found",
+   ...)`), since feedback reports count kinds
+   ([0012](decisions/0012-feedback-reports.md)).
+2. Its instructions, `instructions/<step>.md`, starting with the step's
+   name and version.
+3. A `Step(...)` in `steps.STEPS`, in the order the steps are done; the
+   guided audit and the `handoff` and `import` commands take it from there.
+4. Tests, and the module added to `every_problem_has_a_kind` in
+   `tests/conftest.py`; then rebuild the example audit.
+5. Docs: the step's section in the [guide](guide.md), its row in the
+   pipeline table in [design.md](design.md#pipeline), and its row above.
+
+### Adding a check
+
+A mechanical check, run by `miragold check`:
+
+1. Call it in `check.run` and add what it finds to `check.Result`.
+2. Decide whether a problem fails the checks (add it to `Result.passed`)
+   or is only shown, as cross-claim values are.
+3. Say what it found in `check.describe`: counts first, then each problem
+   with what to do.
+4. Tests, then rebuild the example audit.
+5. Docs: `check`'s module docstring and the guide's
+   [Check claims](guide.md#6-check-claims).
 
 ## Principles
 

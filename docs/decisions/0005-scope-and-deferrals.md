@@ -23,3 +23,9 @@ built first.
 - 2026-10-30: The schema and the first gold-set example are done. Figure
   legends were brought into scope with the Results in the examples. A
   second example is segmented and classified; the pipeline is not yet begun.
+- 2026-12-13: The schema and the pipeline are built. Citation tracing is
+  still deferred, for the reason above. The record is ready for it: a
+  `referenced_result` claim lists its citations as printed and has the
+  trace state `deferred`. What it would need is a step that takes each
+  citation to the cited work and checks the claim against it, and a
+  trace state for a citation so checked.
