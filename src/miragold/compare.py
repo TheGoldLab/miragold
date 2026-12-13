@@ -37,7 +37,16 @@ from pathlib import Path, PurePosixPath
 
 from pydantic import Field, ValidationError, field_validator
 
-from miragold import decompose, derive, handoffs, instructions, segment, stats, trace
+from miragold import (
+    decompose,
+    derive,
+    handoffs,
+    instructions,
+    segment,
+    stats,
+    trace,
+    words,
+)
 from miragold.handoffs import AnswerError, Problem, Problems
 from miragold.paragraphs import PARAGRAPHS, Paragraph, read_paragraphs
 from miragold.schema import (
@@ -565,16 +574,16 @@ def _claim_findings(
                 v = Value(name=name, value=t.value, relation=t.relation)
             else:
                 return tuple(value(r) for r in c.stated)
-            words = [k for k, o in items.items() if o.source in STATING]
-            if not c.hedge or not words:
+            stating = [k for k, o in items.items() if o.source in STATING]
+            if not c.hedge or not stating:
                 raise LookupError(
                     f"{where}: {what} stated as {c.stated[0]} needs the words "
                     f'that state it in hedge ("{example}"), and the Results '
                     "or Methods item with those words among the observations."
                 )
-            o = items[words[0]]
+            o = items[stating[0]]
             if v not in o.values:
-                items[words[0]] = o.model_copy(update={"values": (*o.values, v)})
+                items[stating[0]] = o.model_copy(update={"values": (*o.values, v)})
             return (v,)
 
         try:
@@ -597,7 +606,7 @@ def _claim_findings(
             for err in e.errors():
                 problems.add(
                     "finding-invalid",
-                    f"{where}, a comparison: {err['msg'].removeprefix('Value error, ')}.",
+                    f"{where}, a comparison: {words.invalid(err)}.",
                 )
             continue
         fid = f"{h.claim}/{f.facet or WHOLE}" + (
@@ -627,7 +636,7 @@ def _claim_findings(
             for err in e.errors():
                 problems.add(
                     "finding-invalid",
-                    f"{where}: {err['msg'].removeprefix('Value error, ')}.",
+                    f"{where}: {words.invalid(err)}.",
                 )
     for fid, count in ids.items():
         if count > 1:

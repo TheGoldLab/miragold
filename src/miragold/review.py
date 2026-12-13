@@ -35,6 +35,7 @@ from typing import Literal, Self
 
 from pydantic import BaseModel, ConfigDict, ValidationError, model_validator
 
+from miragold import words
 from miragold.schema import (
     AuditRecord,
     Claim,
@@ -456,7 +457,7 @@ def apply(record: AuditRecord, entries: tuple[Entry, ...]) -> Applied:
                 context=tuple(x for x in record.context if x.claim_id in kept),
             )
         except ValidationError as err:
-            refused.append((e, err.errors()[0]["msg"].removeprefix("Value error, ")))
+            refused.append((e, words.invalid(err.errors()[0])))
             continue
         except ValueError as err:
             refused.append((e, str(err)))

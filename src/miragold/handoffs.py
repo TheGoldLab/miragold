@@ -34,7 +34,7 @@ from typing import Self
 
 from pydantic import BaseModel, ValidationError
 
-from miragold import instructions
+from miragold import instructions, words
 
 FENCE = re.compile(r"```(?:json)?\s*\n(.*?)```", re.DOTALL)
 
@@ -117,7 +117,11 @@ def _describe(err: dict, nouns: Mapping[str, str]) -> Problem:
         else:
             parts.append(str(key))
     where = ", ".join(parts) or "the answer"
-    said = "this is needed but not given" if err["type"] == "missing" else err["msg"]
+    said = (
+        "this is needed but not given"
+        if err["type"] == "missing"
+        else words.invalid(err)
+    )
     return Problem(f"format-{err['type'].replace('_', '-')}", f"In {where}: {said}.")
 
 

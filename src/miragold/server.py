@@ -60,7 +60,7 @@ from urllib.parse import urlsplit
 
 from pydantic import ValidationError
 
-from miragold import codeindex, crosscheck, review
+from miragold import codeindex, crosscheck, review, words
 from miragold import report as report_page
 from miragold.paragraphs import PARAGRAPHS, Paragraph, read_paragraphs
 from miragold.schema import (
@@ -940,7 +940,7 @@ def _checked(
             reviewer=reviewer, date=today, **fields,
         )  # fmt: skip
     except ValidationError as e:
-        raise ReviewError(e.errors()[0]["msg"].removeprefix("Value error, ")) from e
+        raise ReviewError(words.invalid(e.errors()[0])) from e
     except ValueError as e:
         raise ReviewError(str(e)) from e
     if refused := review.apply(current, (entry,)).refused:
