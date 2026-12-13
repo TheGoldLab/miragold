@@ -1167,6 +1167,21 @@ def test_locate_finds_pages_and_lists_what_is_missing():
     assert paras[0]["not_in_pdf"] == ["It was not 90%."]
 
 
+def test_locate_finds_a_sentence_a_legend_breaks_on_its_page():
+    # a figure placed mid-paragraph puts its legend inside the sentence,
+    # and the PDF also splits the sentence's first word
+    text = "At first the subjects guessed before the evidence was in."
+    paras = [{"section": "Results", "paragraph": 1, "text": text}]
+    page = (
+        "Some earlier text. A t first the "
+        "Figure 3: Choices and times. (A) Mean choice per block. (B) Times. "
+        "subjects guessed before the evidence was in. Later they waited."
+    )
+    locate.locate(paras, ManuscriptText(["Title page.", page]))
+    assert paras[0]["pages"] == [2]
+    assert paras[0]["not_in_pdf"] == []
+
+
 def test_locate_skips_a_page_where_a_sentence_is_also_printed():
     # a legend's sentence also in another legend, on an earlier page
     text = "Lever presses by block. Error bars show the standard error of the mean."

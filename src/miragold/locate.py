@@ -80,7 +80,8 @@ def fill_in(
 
 def locate(paragraphs: list[dict], manuscript: ManuscriptText) -> None:
     """Add each paragraph's PDF pages, where in its text each page starts,
-    and the sentences not found there.
+    and the sentences not found there. A sentence broken by a page turn,
+    or by a legend placed inside it, is found.
 
     The pages are the ones the paragraph runs over, from its first; a
     sentence also printed elsewhere (a legend's sentence repeated in
@@ -96,7 +97,11 @@ def locate(paragraphs: list[dict], manuscript: ManuscriptText) -> None:
         pieces = []
         for s in SENTENCE.split(p["text"]):
             at, offset = p["text"].index(s, offset), offset + len(s)
-            found = manuscript.find(s, loose=True) or manuscript.find_split(s)
+            found = (
+                manuscript.find(s, loose=True)
+                or manuscript.find_split(s)
+                or manuscript.find_around_legend(s)
+            )
             if found:
                 pieces.append((at, s, found))
             else:  # place it by its runs of words the PDF has
