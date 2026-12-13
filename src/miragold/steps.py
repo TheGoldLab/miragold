@@ -173,10 +173,18 @@ def _trace(a: trace.Accepted) -> str:
 
 def _derive(a: derive.Accepted) -> str:
     claims = a.answer.claims
+    recomputed = sum(len(c.values) for c in claims)
+    read = sum(len(c.in_code) + len(c.in_output) for c in claims)
     return (
-        f"{plural(sum(len(c.values) for c in claims), 'value')} recomputed, "
+        f"{plural(recomputed, 'value')} recomputed or run, "
+        f"{read} read from the code or its saved output, "
         f"{sum(len(c.cannot) for c in claims)} that cannot be, for "
         f"{plural(len(claims), 'claim')}"
+        + (
+            "; none recomputed, so every value is the authors' own"
+            if read and not recomputed
+            else ""
+        )
     )
 
 

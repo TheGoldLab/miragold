@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: BSD-2-Clause
 """The table of steps that the guided audit and the commands share."""
 
-from miragold import instructions, steps
+from miragold import derive, instructions, steps
 
 
 def test_every_step_has_instructions_and_the_functions_it_is_used_through():
@@ -42,3 +42,20 @@ def test_a_step_that_cannot_be_planned_yet_counts_as_done(tmp_path):
 def test_settings_are_read_only_when_a_step_needs_them(tmp_path):
     run = steps.Run(tmp_path)  # no manifest here
     assert run.workspace == tmp_path
+
+
+def test_a_derive_import_says_how_much_was_recomputed():
+    def accepted(claims):
+        return derive.Accepted.model_construct(
+            answer=derive.DeriveAnswer.model_construct(claims=claims)
+        )
+
+    printed = derive.ClaimValues.model_construct(
+        claim="R1.1.a", values=(), in_code=(), in_output=(object(),), cannot=()
+    )
+    describe = steps.STEPS["derive"].describe
+    assert describe(accepted([printed])) == (
+        "0 values recomputed or run, 1 read from the code or its saved output, "
+        "0 that cannot be, for 1 claim; none recomputed, so every value is the "
+        "authors' own"
+    )
