@@ -1,6 +1,8 @@
 # Copyright (c) 2026, Joshua I. Gold
 # SPDX-License-Identifier: BSD-2-Clause
 
+from pathlib import Path
+
 import numpy as np
 import scipy.io
 
@@ -199,3 +201,26 @@ def test_a_pickle_that_needs_a_missing_module_says_so(tmp_path):
         "could not be opened: it needs the module nowhere_module, which is neither "
         "in the code nor installed"
     )
+
+
+def test_a_pickle_is_opened_when_the_workspace_is_a_relative_path(
+    tmp_path, monkeypatch
+):
+    import pandas as pd
+
+    from miragold.settings import Code
+
+    workspace(tmp_path, {"paper/paper.pdf": "", "code/run.py": ""})
+    data = tmp_path / "materials/data"
+    data.mkdir()
+    pd.DataFrame({"rate": [0.1]}).to_pickle(data / "fits.pkl")
+    s = Settings(
+        manuscript="paper/paper.pdf",
+        code=Code(path="code"),
+        pickles={"data/fits.pkl": materials.sha256(data / "fits.pkl")},
+    )
+    monkeypatch.chdir(tmp_path)
+    [fits] = [
+        f for f in materials.list_files(Path("."), s) if f.path == "data/fits.pkl"
+    ]
+    assert fits.holds.startswith("a pandas table")

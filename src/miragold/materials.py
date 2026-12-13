@@ -410,7 +410,9 @@ def pickle_holds(
     """What each approved pickle holds, in words, and the names in it, by
     path in ``materials/``. They are opened in a separate Python process,
     with the code folder on its path, since a pickle of the authors' own
-    classes loads their code."""
+    classes loads their code. The paths are made absolute, since that
+    process runs in the code folder."""
+    workspace = workspace.resolve()
     root = workspace / "materials"
     big = [p for p in paths if (root / p).stat().st_size > MAX_LOOK]
     files = tuple(
