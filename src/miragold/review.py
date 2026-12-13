@@ -7,7 +7,9 @@ edited by hand. A reviewer acts through a fixed set of operations, each kept
 as an entry in ``review/log.json``: the operation, its target, who, when,
 why, and a fingerprint of the target as the reviewer saw it. Nothing is
 deleted from the log. If a rebuild changes the target, its entries are
-stale: they are shown for re-review and not applied.
+stale: they are shown for re-review and not applied. An Override that gives
+the status the finding now has anyway is moot, not stale; a Confirm or
+Override replaced by a later one is history, and neither.
 
 On claims: Confirm, Edit, Remove, Split, Merge, Add, and Respond. On
 findings: Confirm, Edit trace, Add, Remove, Override. On cross-claim findings
@@ -274,6 +276,18 @@ def add(path: Path, *entries: Entry) -> None:
     _write(path, (*load(path), *entries))
 
 
+def _stale(e: Entry, item: Claim | Finding | CrossFinding) -> bool:
+    """Whether ``item`` changed since ``e`` was made, unless ``e`` is an
+    Override to the status ``item`` now has anyway (it would change nothing)."""
+    moot = (
+        e.operation is Operation.OVERRIDE
+        and not isinstance(item, Claim)
+        and e.status == item.status
+        and e.unverifiable == getattr(item, "unverifiable", None)
+    )
+    return e.fingerprint != fingerprint(item) and not moot
+
+
 @dataclass(frozen=True)
 class Review:
     """The review in force for one item: for a finding or cross-claim finding,
@@ -281,7 +295,7 @@ class Review:
 
     entry: Entry
     stale: bool
-    """The finding has changed since the entry was made."""
+    """The item has changed since the entry was made (:func:`_stale`)."""
 
     @property
     def applies(self) -> bool:
@@ -311,8 +325,7 @@ def current(
         else:
             orphans.append(e)
     reviews = {
-        fid: Review(e, stale=e.fingerprint != fingerprint(findings[fid]))
-        for fid, e in latest.items()
+        fid: Review(e, stale=_stale(e, findings[fid])) for fid, e in latest.items()
     }
     return reviews, tuple(orphans)
 
@@ -332,10 +345,7 @@ def responses(
             latest[e.target] = e
         else:
             orphans.append(e)
-    found = {
-        cid: Review(e, stale=e.fingerprint != fingerprint(claims[cid]))
-        for cid, e in latest.items()
-    }
+    found = {cid: Review(e, stale=_stale(e, claims[cid])) for cid, e in latest.items()}
     return found, tuple(orphans)
 
 
@@ -354,10 +364,7 @@ def current_cross(
             latest[e.target] = e
         else:
             orphans.append(e)
-    reviews = {
-        xid: Review(e, stale=e.fingerprint != fingerprint(by_id[xid]))
-        for xid, e in latest.items()
-    }
+    reviews = {xid: Review(e, stale=_stale(e, by_id[xid])) for xid, e in latest.items()}
     return reviews, tuple(orphans)
 
 
@@ -368,7 +375,9 @@ class Applied:
     record: AuditRecord
     applied: tuple[Entry, ...]
     stale: tuple[Entry, ...]
-    """Entries whose target has changed or gone since the reviewer saw it."""
+    """Entries in force whose target has changed since the reviewer saw it."""
+    gone: tuple[Entry, ...]
+    """Entries whose target is no longer in the record."""
     refused: tuple[tuple[Entry, str], ...]
     """Entries that would leave the record invalid, with the reason."""
     retired: frozenset[str]
@@ -410,10 +419,18 @@ def apply(record: AuditRecord, entries: tuple[Entry, ...]) -> Applied:
     log. Claims that depended on a split or merged claim are pointed at what
     replaced it. Confirm, Override, and Respond change nothing here (they
     are read by :func:`current` and :func:`responses`). Entries on cross-claim findings, which are
-    not in the record, are left to :func:`current_cross`.
+    not in the record, are left to :func:`current_cross`. A changed target
+    makes an entry stale only if it is still in force: a Confirm, Override,
+    or Respond replaced by a later one on the same target is left out.
     """
-    applied, stale, refused = [], [], []
+    applied, stale, gone, refused = [], [], [], []
     retired: set[str] = set()
+    rulings = (Operation.CONFIRM, Operation.OVERRIDE)
+    last = {
+        (e.target, e.operation in rulings): id(e)
+        for e in entries
+        if e.operation in (*rulings, Operation.RESPOND)
+    }
     for e in entries:
         if e.target_kind is Target.CROSS:
             continue
@@ -421,8 +438,13 @@ def apply(record: AuditRecord, entries: tuple[Entry, ...]) -> Applied:
         by_id = {c.id: c for c in claims} | {f.id: f for f in findings}
         if e.operation is not Operation.ADD:
             target = by_id.get(e.target)
-            if target is None or fingerprint(target) != e.fingerprint:
-                stale.append(e)
+            if target is None:
+                gone.append(e)
+                continue
+            if _stale(e, target):
+                replaced = last.get((e.target, e.operation in rulings), id(e))
+                if replaced == id(e):
+                    stale.append(e)
                 continue
         try:
             claims, findings = _apply_one(e, claims, findings, retired, by_id)
@@ -446,7 +468,12 @@ def apply(record: AuditRecord, entries: tuple[Entry, ...]) -> Applied:
         retired.update(e.absorbs)
         applied.append(e)
     return Applied(
-        record, tuple(applied), tuple(stale), tuple(refused), frozenset(retired)
+        record,
+        tuple(applied),
+        tuple(stale),
+        tuple(gone),
+        tuple(refused),
+        frozenset(retired),
     )
 
 

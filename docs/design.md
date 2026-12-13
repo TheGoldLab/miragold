@@ -162,13 +162,15 @@ Split's parts get IDs that start with the original's, an Add carries the new
 item). `review.apply` gives the reviewed record: the draft with the log's
 entries applied in order, each checked against its target as it stands
 after the ones before. An entry whose target has changed is stale and not
-applied; one that would leave the record invalid, or reuse a retired ID,
+applied, unless a later Confirm, Override, or Respond on the same target
+replaced it; an entry whose target is gone is counted apart. One that would leave the record invalid, or reuse a retired ID,
 is refused with the reason. Edit, Split, and Merge reset the claims they
 touch to pending and drop their findings; claims that depended on a split
 or merged claim are pointed at what replaced it. Confirms and overrides
 of findings are read through `review.current`: the latest per finding is
 in force unless its fingerprint no longer matches, in which case it is
-shown as needing re-review. A Respond is a note on a claim (its reason is
+shown as needing re-review; an Override that gives the status the finding
+now has anyway is moot and stays in force. A Respond is a note on a claim (its reason is
 the note), read through `review.responses`, latest per claim; it changes
 nothing in the record and does not count as reviewing it
 ([0022](decisions/0022-card-rows-and-responses.md)). Entries on items no

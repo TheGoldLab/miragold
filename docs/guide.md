@@ -972,8 +972,10 @@ leave a finding invalid is refused, with the reason.
 A reason is optional; each action is saved in the review log,
 `review/log.json`; the report then shows the reviewed record. The record
 itself is never edited by the review: if the record is rebuilt with changes,
-an action whose claim or finding changed is marked as needing re-review
-([0010](decisions/0010-provenance-and-review.md)).
+an action whose claim or finding changed is marked as needing re-review,
+unless it is an override to the status the finding now has anyway, or a
+later action replaced it; actions on claims or findings no longer in the
+record are counted apart ([0010](decisions/0010-provenance-and-review.md)).
 
 ### One claim
 

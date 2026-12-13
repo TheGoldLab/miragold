@@ -183,12 +183,14 @@ def render(workspace: Path, claim_id: str) -> str:
         if e.target == claim_id or e.target.startswith(f"{claim_id}/")
     ]
     if mine:
-        stale = set(map(id, applied.stale)) | {id(e) for e, _ in applied.refused}
+        stale = {id(e) for e in (*applied.stale, *applied.gone)} | {
+            id(e) for e, _ in applied.refused
+        }
         out += ["", "## Review", ""]
         for e in mine:
             status = f" to {e.status}" if e.status else ""
             flag = (
-                " (not applied: its target changed or it was refused)"
+                " (not applied: its target changed or is gone, or it was refused)"
                 if id(e) in stale
                 else ""
             )

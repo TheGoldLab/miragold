@@ -215,6 +215,8 @@ def _reviewed(applied: review.Applied) -> tuple[str, int, int]:
         text += f"; {plural(len(responded), 'claim')} with a response"
     if stale := len(applied.stale):
         text += f"; {plural(stale, 'review action')} {'needs' if stale == 1 else 'need'} re-review"
+    if gone := len(applied.gone):
+        text += f"; {plural(gone, 'review action')} on items no longer in the record"
     if refused := len(applied.refused):
         text += f"; {plural(refused, 'review action')} could not be applied"
     return text + ".", n_claims - len(claims), n_findings - len(findings)

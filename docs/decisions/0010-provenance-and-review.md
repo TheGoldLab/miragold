@@ -172,3 +172,10 @@ tracing, keeps tracing effort from being spent on claims that change.
   `review/overrides.json`; Add and Split by selecting text). Removed and
   merged claims are counted in the status paragraph but not listed. How an
   independent annotation is compared with the record is still open.
+- 2026-12-13: **What needs re-review.** After a rerun, the status line
+  counted every log entry whose target had changed: overrides that give
+  the status the finding now has anyway, confirms and overrides replaced
+  by later ones, and entries on findings split away. Most needed nothing.
+  An override to the status the finding now has is now moot and stays in
+  force; an entry replaced by a later one on the same target is history;
+  entries on items no longer in the record are counted apart.

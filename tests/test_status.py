@@ -73,6 +73,10 @@ def test_review_actions_are_counted_and_stale_ones_set_apart():
     )
     assert "0 of 1 finding (1 confirmed); 1 review action needs re-review." in text
 
+    gone = override(rec, Status.CONSISTENT).model_copy(update={"target": "R9.9/x"})
+    text = status.paragraph(rec, (gone,), checks=checks(Outcome.VERIFIED))
+    assert "; 1 review action on items no longer in the record." in text
+
 
 def test_other_drafters_coverage_and_last_levels():
     rec = record()

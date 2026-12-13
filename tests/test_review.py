@@ -102,8 +102,24 @@ def test_latest_override_applies_until_the_finding_changes():
     assert reviews["F3.B.a/population/sessions"].applies
     assert orphans == ()
 
-    changed, _ = review.current(record(observed=39), (first, second))
+    assert record(observed=39).findings[0].status is Status.DIFFERS
+    changed, _ = review.current(record(observed=39), (second, first))
     assert changed["F3.B.a/population/sessions"].stale
+    # an override to the status the finding now has anyway is moot, not stale
+    moot, _ = review.current(record(observed=39), (first, second))
+    assert moot["F3.B.a/population/sessions"].applies
+
+
+def test_only_entries_in_force_count_as_stale_and_gone_ones_apart():
+    rec, changed = record(), record(observed=39)
+    first, second = (
+        override(rec, Status.DIFFERS, 1),
+        override(rec, Status.CONSISTENT, 2),
+    )
+    out = review.apply(changed, (first, second))
+    assert out.stale == (second,) and out.gone == ()
+    gone = second.model_copy(update={"target": "R9.9/claim"})
+    assert review.apply(changed, (gone,)).gone == (gone,)
 
 
 def test_overrides_of_missing_findings_are_reported():
