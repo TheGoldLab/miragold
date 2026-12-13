@@ -38,7 +38,7 @@ record.
 | [0016](0016-cross-claim-checks.md) | Values that disagree between claims are found by grouping, in a stage after compare | notes |
 | [0017](0017-procedures-traced-whole.md) | Procedure claims are traced and compared whole, not split into facets | notes |
 | [0018](0018-mira-claim-graphs.md) | MIRA claim graphs: linked to claims by quotes; audits exported as Verification records | |
-| [0019](0019-report-layout.md) | Report layout: the paper beside one pane of tabs | [0022](0022-card-rows-and-responses.md) |
+| [0019](0019-report-layout.md) | Report layout: the paper beside one pane of tabs | [0022](0022-card-rows-and-responses.md), notes |
 | [0020](0020-ai-use-kept-small.md) | AI use kept small: instructions sent once, read only what is needed | |
 | [0021](0021-pickles-approved-once.md) | Pickles: each file approved once, and what it holds listed | |
 | [0022](0022-card-rows-and-responses.md) | Claim cards: a row per facet, review marks, and responses | [0023](0023-two-buttons-per-claim.md) |

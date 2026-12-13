@@ -238,13 +238,21 @@ ul.cross .why { color: var(--muted); }
 /* --- Claim graph -------------------------------------------------------------------------------------- */
 .gsec { display: grid; gap: 6px; }
 .tree { display: grid; gap: 4px; margin-top: 6px; }
-.nrow { display: grid; grid-template-columns: auto 1fr; gap: 8px; align-items: baseline; margin-left: calc(var(--d) * 22px);
+.nrow { display: grid; grid-template-columns: 2.2em auto minmax(0, 1fr); gap: 6px; align-items: baseline; margin-left: calc(var(--d) * 22px);
   padding: 6px 10px; border: 1px solid var(--rule); border-radius: 6px; font-size: 14px; cursor: pointer; position: relative; scroll-margin-top: calc(var(--bar-h, 0px) + 10px); }
 .nrow:hover { background: var(--soft); }
 .nrow.cur { border-color: var(--link); box-shadow: 0 0 0 2px color-mix(in srgb, var(--link) 25%, transparent); }
 .nrow:not([style*="--d:0"])::before { content: ""; position: absolute; left: -14px; top: -6px; bottom: 50%; width: 10px;
   border-left: 1.5px solid var(--rule); border-bottom: 1.5px solid var(--rule); border-bottom-left-radius: 5px; }
-.nrel { color: var(--muted); font: 11.5px var(--mono); }
+.nrel { color: var(--muted); font: 11px var(--mono); border: 1px solid var(--rule); border-radius: 4px; padding: 0 4px; margin-right: 2px; }
+.nwhere { display: block; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ntog { font: 11px/1.6 var(--mono); padding: 0; border: 0; background: none; color: var(--muted); cursor: pointer; text-align: left; white-space: nowrap; }
+.ntog:hover { color: var(--link); }
+.nkey { margin: 0; padding: 0; list-style: none; display: grid; gap: 3px; font-size: 13px; }
+.nkey .nid { min-width: 1.8em; }
+.nlevels { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
+.nlevels button { font: 12px var(--sans); border: 1px solid var(--rule); border-radius: 4px; background: none; padding: 1px 7px; cursor: pointer; }
+.nlevels button[aria-pressed="true"] { border-color: var(--link); color: var(--link); }
 .nty { font: 600 11px var(--sans); letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
 .nlinks, .nedge { display: block; font-size: 13px; margin-top: 2px; }
 .nrow .why { color: var(--muted); }
@@ -362,7 +370,10 @@ trials = [t for t in trials if t[&quot;rt&quot;] &lt;= 2.5]</code></pre></li></u
     <h3 class="sec-h">mira/tone-learning-example.graph.json</h3>
     <p class="sec-n">7 nodes of the paper's argument; 3 linked to claims; 5 edges; 1 with a quote not found</p>
     <p class="note">A map of the paper's argument made apart from this audit (MIRA, mira.science), kept in materials/mira/tone-learning-example.graph.json. A node sits under the node it supports, opposes, addresses, grounds, or follows, as the graph's own edges say; the edges are the graph maker's reading of the argument, not checked by this audit. Each node is linked to the claims whose quotes share text with its own. A quote is found only where the paper has the same words, ignoring case, spacing, and the style of quote marks and dashes. A quote from another version of the paper, or shortened with "…", is marked not found: its node is linked to no claim, and what rests on it is unknown here.</p>
-    <div class="tree"><div class="nrow" style="--d:0" id="graph-1-Q1" data-node="1:Q1"><span class="nid tQ">Q1</span><span class="nbody"><span class="nty">Question</span> Can mice learn to tell two tones apart?<span class="nlinks"><span class="why">no claim in the text it quotes (Results › Learning ¶1)</span></span></span></div><div class="nrow" style="--d:1" id="graph-1-C1" data-node="1:C1"><span class="nid tC">C1</span><span class="nbody"><span class="nrel">addresses</span> <span class="nty">Claim</span> Mice learned the tone discrimination over training.<span class="nlinks"><a class="idlink st-dif" href="#card-R1.2.b">R1.2.b</a> <span class="why">inside the node's quote</span></span></span></div><div class="nrow" style="--d:2" id="graph-1-E1" data-node="1:E1"><span class="nid tE">E1</span><span class="nbody"><span class="nrel">supports</span> <span class="nty">Evidence</span> The mice completed 3,600 trials.<span class="nlinks"><a class="idlink st-dif" href="#card-R1.2.a">R1.2.a</a> <span class="why">holds the node's quote</span></span></span></div><div class="nrow" style="--d:2" id="graph-1-E2" data-node="1:E2"><span class="nid tE">E2</span><span class="nbody"><span class="nrel">supports</span> <span class="nty">Evidence</span> Accuracy was 87% in the last session.<span class="nlinks"><a class="idlink st-dif" href="#card-R1.2.b">R1.2.b</a> <span class="why">overlaps it in part</span></span></span></div><div class="nrow" style="--d:3" id="graph-1-P1" data-node="1:P1"><span class="nid tP">P1</span><span class="nbody"><span class="nrel">grounds</span> <span class="nty">Protocol</span> Slow responses were excluded.<span class="nlinks"><span class="why">no claim in the text it quotes (Methods › Subjects and task ¶2)</span></span></span></div><div class="nrow" style="--d:2" id="graph-1-E3" data-node="1:E3"><span class="nid tE">E3</span><span class="nbody"><span class="nrel">supports</span> <span class="nty">Evidence</span> Training lasted ten sessions.<span class="nlinks"><span class="flag">quote not found in the paper:</span> <q>Twelve mice completed 3600 trials in ten sessions</q></span></span></div><div class="nrow" style="--d:0" id="graph-1-S1" data-node="1:S1"><span class="nid tD">S1</span><span class="nbody"><span class="nty">SourceDocument</span> Tone discrimination learning in mice (made-up example)<span class="nlinks"><span class="why">the paper itself</span></span></span></div></div>
+    <p class="note">The node IDs are the graph's own and are not printed in the paper. The graph's maker gives each kind of node a letter and numbers them in the order it made them, which need not be the order of the text. Under each node is where in the paper it quotes; clicking the node marks that passage. The letters in this graph:</p>
+    <ul class="nkey"><li><span class="nid tQ">Q</span> <b>Question</b>: what the paper asks <span class="why">(1)</span></li><li><span class="nid tC">C</span> <b>Claim</b>: a statement the paper puts forward, such as a conclusion drawn from results <span class="why">(1)</span></li><li><span class="nid tE">E</span> <b>Evidence</b>: one observation, from a figure panel or an analysis, that bears on a claim <span class="why">(3)</span></li><li><span class="nid tP">P</span> <b>Protocol</b>: a method <span class="why">(1)</span></li><li><span class="nid tD">S</span> <b>SourceDocument</b>: a paper: this one, or one it cites <span class="why">(1)</span></li></ul>
+    <p class="nlevels" hidden>Show levels: <button type="button" data-lv="1">1</button> <button type="button" data-lv="2">2</button> <button type="button" data-lv="3">3</button> <button type="button" data-lv="4">all</button></p>
+    <div class="tree"><div class="nrow" style="--d:0" data-d="0" id="graph-1-Q1" data-node="1:Q1"><button type="button" class="ntog" aria-expanded="true" title="Hide or show the nodes under this one">▾</button><span class="nid tQ">Q1</span><span class="nbody"><span class="nty">Question</span> Can mice learn to tell two tones apart?<span class="nwhere" title="Results › Learning ¶1">Results › Learning ¶1</span><span class="nlinks"><span class="why">no claim in the text it quotes</span></span></span></div><div class="nrow" style="--d:1" data-d="1" id="graph-1-C1" data-node="1:C1"><button type="button" class="ntog" aria-expanded="true" title="Hide or show the nodes under this one">▾</button><span class="nid tC">C1</span><span class="nbody"><span class="nrel" title="this node addresses the one it is under">addresses ↑</span> <span class="nty">Claim</span> Mice learned the tone discrimination over training.<span class="nwhere" title="Results › Learning ¶2">Results › Learning ¶2</span><span class="nlinks"><a class="idlink st-dif" href="#card-R1.2.b">R1.2.b</a> <span class="why">inside the node's quote</span></span></span></div><div class="nrow" style="--d:2" data-d="2" id="graph-1-E1" data-node="1:E1"><span class="ntog"></span><span class="nid tE">E1</span><span class="nbody"><span class="nrel" title="this node supports the one it is under">supports ↑</span> <span class="nty">Evidence</span> The mice completed 3,600 trials.<span class="nwhere" title="Results › Learning ¶2">Results › Learning ¶2</span><span class="nlinks"><a class="idlink st-dif" href="#card-R1.2.a">R1.2.a</a> <span class="why">holds the node's quote</span></span></span></div><div class="nrow" style="--d:2" data-d="2" id="graph-1-E2" data-node="1:E2"><button type="button" class="ntog" aria-expanded="true" title="Hide or show the nodes under this one">▾</button><span class="nid tE">E2</span><span class="nbody"><span class="nrel" title="this node supports the one it is under">supports ↑</span> <span class="nty">Evidence</span> Accuracy was 87% in the last session.<span class="nwhere" title="Results › Learning ¶2">Results › Learning ¶2</span><span class="nlinks"><a class="idlink st-dif" href="#card-R1.2.b">R1.2.b</a> <span class="why">overlaps it in part</span></span></span></div><div class="nrow" style="--d:3" data-d="3" id="graph-1-P1" data-node="1:P1"><span class="ntog"></span><span class="nid tP">P1</span><span class="nbody"><span class="nrel" title="this node grounds the one it is under">grounds ↑</span> <span class="nty">Protocol</span> Slow responses were excluded.<span class="nwhere" title="Methods › Subjects and task ¶2">Methods › Subjects and task ¶2</span><span class="nlinks"><span class="why">no claim in the text it quotes</span></span></span></div><div class="nrow" style="--d:2" data-d="2" id="graph-1-E3" data-node="1:E3"><span class="ntog"></span><span class="nid tE">E3</span><span class="nbody"><span class="nrel" title="this node supports the one it is under">supports ↑</span> <span class="nty">Evidence</span> Training lasted ten sessions.<span class="nlinks"><span class="flag">quote not found in the paper:</span> <q>Twelve mice completed 3600 trials in ten sessions</q></span></span></div><div class="nrow" style="--d:0" data-d="0" id="graph-1-S1" data-node="1:S1"><span class="ntog"></span><span class="nid tD">S1</span><span class="nbody"><span class="nty">SourceDocument</span> Tone discrimination learning in mice (made-up example)<span class="nlinks"><span class="why">the paper itself</span></span></span></div></div>
   </section></main>
     <main class="view" id="about"><h2 class="view-h">About this audit</h2>
       <header class="top">
@@ -605,6 +616,7 @@ trials = [t for t in trials if t[&quot;rt&quot;] &lt;= 2.5]</code></pre></li></u
     const el = byId(id);
     if (!el) return false;
     if (['claims', 'graph', 'about'].includes(id)) { show(id); return true; }
+    if (el.matches('.nrow')) reveal(el);
     const view = el.closest('main.view');
     if (view) show(view.id);
     for (let d = el.closest('details'); d; d = d.parentElement.closest('details')) d.open = true;
@@ -641,10 +653,56 @@ trials = [t for t in trials if t[&quot;rt&quot;] &lt;= 2.5]</code></pre></li></u
     e.preventDefault(); show('claims'); go.focus(); go.select();
   });
 
+  // --- Claim graph: fold a node's branch, or show the tree to a given depth (it opens two levels deep)
+  const depthOf = r => +r.dataset.d;
+  const branch = r => {  // the rows under a row, in order
+    const out = [];
+    for (let x = r.nextElementSibling; x && depthOf(x) > depthOf(r); x = x.nextElementSibling) out.push(x);
+    return out;
+  };
+  const shut = (r, yes) => {
+    const b = r.querySelector('button.ntog');
+    if (!b) return;
+    r.classList.toggle('shut', yes);
+    b.setAttribute('aria-expanded', String(!yes));
+    b.textContent = yes ? `\u25b8 ${branch(r).length}` : '\u25be';
+  };
+  const refold = tree => {
+    let below = Infinity;
+    for (const r of tree.children) {
+      const d = depthOf(r);
+      r.hidden = d > below;
+      if (!r.hidden) below = r.classList.contains('shut') ? d : Infinity;
+    }
+  };
+  const toLevel = (sec, lv) => {
+    const tree = sec.querySelector('.tree');
+    for (const r of tree.children) shut(r, depthOf(r) + 1 >= lv);
+    sec.querySelectorAll('.nlevels button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.lv === lv)));
+    refold(tree);
+  };
+  const reveal = row => {  // open every branch the row is in
+    let d = depthOf(row);
+    for (let x = row.previousElementSibling; x && d > 0; x = x.previousElementSibling)
+      if (depthOf(x) < d) { shut(x, false); d = depthOf(x); }
+    refold(row.parentElement);
+  };
+  document.querySelectorAll('.gsec').forEach(sec => { sec.querySelector('.nlevels').hidden = false; toLevel(sec, 2); });
+  document.addEventListener('click', e => {
+    const lv = e.target.closest('.nlevels button');
+    if (lv) { toLevel(lv.closest('.gsec'), +lv.dataset.lv); return; }
+    const tog = e.target.closest('button.ntog');
+    if (!tog) return;
+    const r = tog.closest('.nrow');
+    shut(r, !r.classList.contains('shut'));
+    r.closest('.gsec').querySelectorAll('.nlevels button').forEach(b => b.setAttribute('aria-pressed', 'false'));
+    refold(r.parentElement);
+  });
+
   // --- Claim graph: clicking a node marks the paragraphs its quotes are in, or its first claim
   document.addEventListener('click', e => {
     const row = e.target.closest('.nrow');
-    if (!row || e.target.closest('a')) return;
+    if (!row || e.target.closest('a, button')) return;
     const n = ND[row.dataset.node];
     $$('.nrow.cur').forEach(x => x.classList.remove('cur'));
     $$('.ms-p.node-on').forEach(p => p.classList.remove('node-on'));

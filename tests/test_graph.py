@@ -163,8 +163,33 @@ def test_the_graph_is_a_tree_built_from_its_own_edges(ws):
     tab = graph_tab(report.render(ws)[0])
     depth = {n: row(tab, n).split("--d:")[1][0] for n in ("Q1", "C1", "E2", "P1")}
     assert depth == {"Q1": "0", "C1": "1", "E2": "2", "P1": "3"}
-    assert '<span class="nrel">supports</span>' in row(tab, "E1")
+    assert ">supports \u2191</span>" in row(tab, "E1")
     assert tab.index('data-node="1:Q1"') < tab.index('data-node="1:C1"')
+    # a node with nodes under it can be folded; the levels go to the deepest
+    assert 'class="ntog" aria-expanded="true"' in row(tab, "C1")
+    assert 'button class="ntog"' not in row(tab, "E1")
+    assert '<button type="button" data-lv="4">all</button>' in tab
+
+
+def test_the_key_says_what_each_letter_stands_for_and_where_nodes_quote(ws):
+    put(ws, {"nodes": [
+        {"id": "H1", "type": "Claim", "subtype": "Hypothesis", "text": "Mice learn."},
+        {"id": "F1", "type": "Claim", "text": "Accuracy rose.",
+         "anchor": "completed 3,600 trials"},
+        {"id": "E1", "type": "Evidence", "text": "A.", "anchor": "completed 3,600 trials"},
+        {"id": "E2", "type": "Evidence", "subtype": "Cited", "text": "B."},
+    ], "edges": [{"subject": "E1", "relation": "supports", "object": "H1"}]})  # fmt: skip
+    assert nodes(ws)["H1"].subtype == "Hypothesis"
+    tab = graph_tab(report.render(ws)[0])
+    key = tab[tab.index('<ul class="nkey">') : tab.index("</ul>")]
+    assert "<b>Hypothesis (Claim)</b>: an answer the paper proposes" in key
+    assert "<b>Claim</b>" in key and "<b>Cited (Evidence)</b>" in key
+    assert key.count(">E</span>") == 2  # one letter, two kinds
+    assert '<span class="nty" title="MIRA type: Claim">Hypothesis</span>' in row(
+        tab, "H1"
+    )
+    assert '<span class="nwhere"' in row(tab, "E1")
+    assert "nwhere" not in row(tab, "E2")
 
 
 def test_a_node_under_two_others_is_drawn_once_and_other_edges_are_listed(ws):

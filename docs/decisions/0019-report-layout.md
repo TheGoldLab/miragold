@@ -88,3 +88,10 @@ clear what was checked.
 - 2026-12-08: The claim cards' layout is decided in
   [0022](0022-card-rows-and-responses.md): one table, a row per facet,
   each opening to its findings.
+- 2026-12-13: Used on a real graph (131 nodes), the tree was hard to read
+  at full depth, and the node IDs (the graph maker's letters, numbered in
+  the order it made the nodes) were not explained. The Claim graph tab
+  now has a key to the letters as the graph uses them, names a node by
+  its subtype when it has one, shows where in the paper each node quotes,
+  and folds: it opens two levels deep, each branch folds, and *Show
+  levels* sets the depth.

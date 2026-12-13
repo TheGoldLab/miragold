@@ -986,9 +986,15 @@ ignoring case, spacing, and the style of quote marks and dashes. Each link
 says whether the claim is inside the node's quote, the node inside the
 claim's, or each holds part of the other. The links are saved in
 `work/mira/links.json`; the report's Claim graph tab shows each node with
-the claims under it, in their status colours (clicking a node marks the
-paragraphs its quotes are in); and the export names the nodes each claim
-is linked to. A quote not found in the paper, as when it was copied from
+where in the paper it quotes and the claims under it, in their status
+colours (clicking a node marks the paragraphs its quotes are in); and the
+export names the nodes each claim is linked to. A key above the tree says
+what each letter of the node IDs stands for: the IDs are the graph
+maker's, numbered in the order it made the nodes, and are not printed in
+the paper. A node is named by its subtype when the graph gives one
+(Hypothesis, Alternative, Check, Cited). The tree opens two levels deep;
+the triangle beside a node folds or opens its branch, and *Show levels*
+opens the whole tree to a depth. A quote not found in the paper, as when it was copied from
 another version or pieced together with "…", is listed as not found, not
 matched by guesswork: the check counts these nodes and says why, and the
 report marks each such quote, since what rests on its node is unknown. To link

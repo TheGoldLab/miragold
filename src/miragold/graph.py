@@ -9,7 +9,9 @@ either of two forms:
 
 - the claim-graphs JSON format: a list of ``nodes``, each with an ``id``,
   a ``type``, its ``text``, and the paper's words it comes from in
-  ``anchor`` (and ``anchors``, when it is stated in several places);
+  ``anchor`` (and ``anchors``, when it is stated in several places), and
+  perhaps a ``subtype`` that narrows the type (a Claim that is a
+  Hypothesis);
 - MIRA's own JSON-LD: nodes in ``@graph``, each with an ``@id``, an
   ``@type``, and a ``title``. MIRA has no field for a node's quote, so
   such a node is linked only when it has ``anchor`` or ``anchors`` too.
@@ -111,6 +113,9 @@ class Link(Frozen):
 class Node(Frozen):
     id: str
     type: str
+    subtype: str = ""
+    """What kind of ``type`` the graph says it is (Hypothesis, Check, ...),
+    when it says so."""
     text: str = ""
     quotes: tuple[str, ...] = ()
     places: tuple[str, ...] = ()
@@ -174,6 +179,7 @@ class _Raw(NamedTuple):
     text: str
     quotes: tuple[str, ...]
     paper: bool
+    subtype: str
 
 
 def same_doi(a: str | None, b: str | None) -> bool:
@@ -265,6 +271,7 @@ def read(path: Path) -> tuple[str | None, list[_Raw], list[Edge]]:
         if label is None or not isinstance(node_id, str):
             continue  # not a node: an account, a schema, ...
         text = n.get("text") or n.get("title") or ""
+        subtype = n.get("subtype")
         own = n.get("doi")
         is_paper = (
             label == "SourceDocument" and isinstance(own, str) and same_doi(own, doi)
@@ -276,6 +283,7 @@ def read(path: Path) -> tuple[str | None, list[_Raw], list[Edge]]:
                 text if isinstance(text, str) else "",
                 _quotes(n),
                 is_paper,
+                subtype if isinstance(subtype, str) else "",
             )
         )
     return doi, nodes, _edges(data, items)
@@ -314,10 +322,17 @@ def _link(
             (c.id, c.anchor.char_start, c.anchor.char_end)
         )
     out = []
-    for node_id, label, text, quotes, is_paper in nodes:
+    for node_id, label, text, quotes, is_paper, subtype in nodes:
         if is_paper:
             out.append(
-                Node(id=node_id, type=label, text=text, quotes=quotes, paper=True)
+                Node(
+                    id=node_id,
+                    type=label,
+                    subtype=subtype,
+                    text=text,
+                    quotes=quotes,
+                    paper=True,
+                )
             )
             continue
         places: dict[str, None] = {}
@@ -344,6 +359,7 @@ def _link(
             Node(
                 id=node_id,
                 type=label,
+                subtype=subtype,
                 text=text,
                 quotes=quotes,
                 places=tuple(places),

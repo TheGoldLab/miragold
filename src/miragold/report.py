@@ -1310,6 +1310,54 @@ TREE = ("addresses", "supports", "opposes", "grounds", "follows")
 sits under the node they point to (Evidence under the Claim it supports)."""
 LETTER = {"Question": "Q", "Claim": "C", "Evidence": "E", "Study": "S",
           "Protocol": "P", "Request": "R", "SourceDocument": "D"}  # fmt: skip
+MEANING = {
+    "Question": "what the paper asks",
+    "Claim": "a statement the paper puts forward, such as a conclusion drawn from results",
+    "Hypothesis": "an answer the paper proposes and tests",
+    "Alternative": "a rival account the paper weighs",
+    "Evidence": "one observation, from a figure panel or an analysis, that bears on a claim",
+    "Check": "a control or check",
+    "Cited": "a result from another paper",
+    "Study": "an experiment, or a group of participants",
+    "Protocol": "a method",
+    "Request": "a call for further work",
+    "SourceDocument": "a paper: this one, or one it cites",
+}  # fmt: skip
+"""What each MIRA type, and each subtype the claim-graphs format uses, is,
+for the key above a graph's tree."""
+
+
+def _label(n: graph.Node) -> str:
+    """A node's kind as the tree names it: its subtype, if it has one."""
+    if n.subtype:
+        return (
+            f'<span class="nty" title="MIRA type: {escape(n.type)}">'
+            f"{escape(n.subtype)}</span>"
+        )
+    return f'<span class="nty">{escape(n.type)}</span>'
+
+
+def _key(g: graph.Graph) -> str:
+    """What the letters of a graph's node IDs stand for, as the graph uses
+    them, with how many nodes of each kind it has."""
+    order = {t: k for k, t in enumerate(graph.NODE_TYPES)}
+    kinds: dict[tuple[str, str, str], int] = {}
+    for n in g.nodes:
+        m = re.match(r"[A-Za-z]+", n.id)
+        k = (m.group() if m else "", n.type, n.subtype)
+        kinds[k] = kinds.get(k, 0) + 1
+    items = []
+    for (letter, kind, sub), count in sorted(
+        kinds.items(), key=lambda x: (order.get(x[0][1], len(order)), x[0])
+    ):
+        name = f"{sub} ({kind})" if sub else kind
+        meaning = MEANING.get(sub or kind, "")
+        items.append(
+            f'<li><span class="nid t{LETTER.get(kind, "D")}">{escape(letter)}</span> '
+            f"<b>{escape(name)}</b>{': ' + meaning if meaning else ''} "
+            f'<span class="why">({count})</span></li>'
+        )
+    return f'<ul class="nkey">{"".join(items)}</ul>'
 
 
 def _slug(node_id: str) -> str:
@@ -1323,7 +1371,7 @@ def _node_ref(i: int, n: graph.Node | None, node_id: str) -> str:
         return f'{escape(node_id)} <span class="why">(not in the graph)</span>'
     ref = (
         f'<a class="idlink" href="#graph-{i}-{escape(_slug(n.id))}">'
-        f"{escape(n.type)} {escape(n.id)}</a>"
+        f"{escape(n.subtype or n.type)} {escape(n.id)}</a>"
     )
     if n.not_found and not n.links:
         ref += ' <span class="why">(its quote was not found)</span>'
@@ -1345,10 +1393,7 @@ def _node_links(page: _Page, n: graph.Node) -> str:
     elif not n.quotes:
         parts.append('<span class="why">the node quotes no text of the paper</span>')
     elif not n.links and n.places:
-        parts.append(
-            f'<span class="why">no claim in the text it quotes '
-            f"({escape('; '.join(n.places))})</span>"
-        )
+        parts.append('<span class="why">no claim in the text it quotes</span>')
     parts += [
         f'<span class="flag">quote not found in the paper:</span> <q>{escape(q)}</q>'
         for q in n.not_found
@@ -1362,7 +1407,10 @@ def _tree(page: _Page, i: int, g: graph.Graph) -> str:
     A node under several others is drawn in full the first time and named,
     with a link back, after that; nodes in a loop with no top are drawn
     after the rest. Other edges, and those naming a node the graph does not
-    have, are listed on the nodes at both ends.
+    have, are listed on the nodes at both ends. Each row carries its depth,
+    and a node drawn in full with nodes under it, a button that folds its
+    branch (the page's script folds the tree to two levels and opens the
+    branches a link points into).
     """
     by_id = {n.id: n for n in g.nodes}
     kids: dict[str, list[tuple[str, str]]] = {}
@@ -1392,22 +1440,40 @@ def _tree(page: _Page, i: int, g: graph.Graph) -> str:
         first = nid not in drawn
         drawn.add(nid)
         key = f"{i}:{n.id}"
-        rel_text = f'<span class="nrel">{escape(rel)}</span> ' if rel else ""
+        rel_text = (
+            f'<span class="nrel" title="this node {escape(rel)} the one it is under">'
+            f"{escape(rel)} \u2191</span> "
+            if rel
+            else ""
+        )
+        where = (
+            f'<span class="nwhere" title="{escape("; ".join(n.places))}">'
+            f"{escape('; '.join(n.places))}</span>"
+            if first and n.places
+            else ""
+        )
         if first:
             body = (
-                f'<span class="nty">{escape(n.type)}</span> {escape(n.text)}'
+                f"{_label(n)} {escape(n.text)}{where}"
                 f'<span class="nlinks">{_node_links(page, n)}</span>'
                 + "".join(f'<span class="nedge">{x}</span>' for x in other.get(nid, ()))
             )
             ident = f' id="graph-{i}-{escape(_slug(n.id))}"'
         else:
             body = (
-                f'<span class="nty">{escape(n.type)}</span> <a class="idlink" '
+                f'{_label(n)} <a class="idlink" '
                 f'href="#graph-{i}-{escape(_slug(n.id))}">shown above</a>'
             )
             ident = ""
+        fold = (
+            '<button type="button" class="ntog" aria-expanded="true" '
+            'title="Hide or show the nodes under this one">\u25be</button>'
+            if first and kids.get(nid)
+            else '<span class="ntog"></span>'
+        )
         rows.append(
-            f'<div class="nrow" style="--d:{depth}"{ident} data-node="{escape(key)}">'
+            f'<div class="nrow" style="--d:{depth}" data-d="{depth}"{ident} '
+            f'data-node="{escape(key)}">{fold}'
             f'<span class="nid t{LETTER.get(n.type, "D")}">{escape(n.id)}</span>'
             f'<span class="nbody">{rel_text}{body}</span></div>'
         )
@@ -1436,6 +1502,15 @@ def _graphs(page: _Page, found: graph.Links | None) -> tuple[str, dict]:
         return "", {}
     out, data = [], {}
     for i, g in enumerate(found.graphs, start=1):
+        tree = _tree(page, i, g)
+        deepest = max((int(d) for d in re.findall(r'data-d="(\d+)"', tree)), default=0)
+        levels = (
+            " ".join(
+                f'<button type="button" data-lv="{lv}">{lv}</button>'
+                for lv in range(1, deepest + 1)
+            )
+            + f' <button type="button" data-lv="{deepest + 1}">all</button>'
+        )
         linked = sum(1 for n in g.nodes if n.links)
         missing = sum(1 for n in g.nodes if n.not_found)
         unknown = g.unknown_ends()
@@ -1453,12 +1528,15 @@ def _graphs(page: _Page, found: graph.Links | None) -> tuple[str, dict]:
     <h3 class="sec-h">{escape(g.file)}</h3>
     <p class="sec-n">{"; ".join(counts)}</p>
     <p class="note">A map of the paper's argument made apart from this audit (MIRA, mira.science), kept in materials/{escape(g.file)}. A node sits under the node it supports, opposes, addresses, grounds, or follows, as the graph's own edges say; the edges are the graph maker's reading of the argument, not checked by this audit. Each node is linked to the claims whose quotes share text with its own. A quote is found only where the paper has the same words, ignoring case, spacing, and the style of quote marks and dashes. A quote from another version of the paper, or shortened with "…", is marked not found: its node is linked to no claim, and what rests on it is unknown here.</p>
-    <div class="tree">{_tree(page, i, g)}</div>
+    <p class="note">The node IDs are the graph's own and are not printed in the paper. The graph's maker gives each kind of node a letter and numbers them in the order it made them, which need not be the order of the text. Under each node is where in the paper it quotes; clicking the node marks that passage. The letters in this graph:</p>
+    {_key(g)}
+    <p class="nlevels" hidden>Show levels: {levels}</p>
+    <div class="tree">{tree}</div>
   </section>"""
         )
         for n in g.nodes:
             data[f"{i}:{n.id}"] = {
-                "type": n.type,
+                "type": n.subtype or n.type,
                 "text": n.text,
                 "paragraphs": [
                     page.at_place[p] for p in n.places if p in page.at_place
