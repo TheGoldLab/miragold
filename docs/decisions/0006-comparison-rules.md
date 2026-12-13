@@ -83,3 +83,11 @@ tolerance while the pooled values did not, as for subject B above.
 - 2026-10-30: The examples above are synthetic. The originals, from an
   example audit, were moved to that audit's workspace so that this
   repository holds no audit content (see [release.md](../release.md)).
+- 2026-12-13: **Opposite sign conventions.** A paper may print a loss as
+  negative where the code stores it as a positive cost. Compared as
+  stated, every such value differed, though the sources agree. A
+  comparison may now be marked `negated`: the observed values are
+  compared with their sign reversed, and the tolerance in the report says
+  so. A flag was chosen over a computed negated item, as for unit
+  changes, because the assistant, not the tool, can tell that the two
+  sources mean the same quantity. Compare v12.

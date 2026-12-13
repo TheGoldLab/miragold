@@ -522,6 +522,10 @@ class Comparison(Frozen):
     """For a value worked out from rounded printed values: the lowest and
     highest it can be, given that rounding. It agrees if any value in the
     span agrees (decision 0015, note of 2026-11-02)."""
+    negated: bool = False
+    """The sources use opposite sign conventions (a loss printed as -5,
+    stored as a cost of 5): the observed values are compared with their
+    sign reversed."""
 
     @model_validator(mode="after")
     def _well_formed(self) -> Self:
@@ -585,6 +589,15 @@ class Comparison(Frozen):
                 f"a printed bound ({bounds[0].printed()}) points the other way from "
                 f"the stated {stated[0].printed()}, so it cannot show it"
             )
+        if self.negated and (
+            k is Kind.P
+            or bounds
+            or any(isinstance(v.value, bool | str) for v in self.observed)
+        ):
+            raise ValueError(
+                "a sign convention (negated) is for numbers stated with =, "
+                "not p values, printed bounds, or text"
+            )
         if self.span is not None:
             if (
                 k not in (Kind.PRECISION, Kind.INEQUALITY, Kind.P)
@@ -611,6 +624,16 @@ class Comparison(Frozen):
 
     def agrees(self) -> bool:
         """Whether every observed value agrees with the stated value."""
+        if self.negated:
+            flip = lambda v: v.model_copy(update={"value": -v.value})
+            span = (flip(self.span[1]), flip(self.span[0])) if self.span else None
+            return self.model_copy(
+                update={
+                    "negated": False,
+                    "observed": tuple(map(flip, self.observed)),
+                    "span": span,
+                }
+            ).agrees()
         ref = self.reference.value
         k = self.kind
         if k is Kind.EXACT:
@@ -697,10 +720,20 @@ class Comparison(Frozen):
             )
             for v in self.observed
         )
-        return f"{name} {stated} vs {found}"
+        return f"{name} {stated} vs {found}" + (
+            " (sign reversed)" if self.negated else ""
+        )
 
     def describe(self) -> str:
         """The tolerance as printed in the report (decision 0006, rule 4)."""
+        text = self._rule()
+        if self.negated:
+            text += (
+                ", with the sign reversed (the sources use opposite sign conventions)"
+            )
+        return text
+
+    def _rule(self) -> str:
         ref = self.reference
         unit = f" {ref.unit}" if ref.unit and ref.unit != "%" else (ref.unit or "")
         k = self.kind
@@ -938,8 +971,13 @@ class Finding(Frozen):
         """The tolerance as printed in the report."""
         if not self.comparisons:
             return self.tolerance
-        # Exact comparisons have no tolerance to state; repeated rules print once
-        texts = [c.describe() for c in self.comparisons if c.kind is not Kind.EXACT]
+        # Exact comparisons have no tolerance to state unless the sign is
+        # reversed; repeated rules print once
+        texts = [
+            c.describe()
+            for c in self.comparisons
+            if c.kind is not Kind.EXACT or c.negated
+        ]
         return "; ".join(dict.fromkeys(texts)) or None
 
     @model_validator(mode="after")

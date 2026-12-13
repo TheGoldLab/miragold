@@ -100,6 +100,8 @@ class ComparisonAnswer(Frozen):
     predicted: str | None = None
     amount: float | None = None
     hedge: str | None = None
+    negated: bool = False
+    """The sources use opposite sign conventions (:attr:`Comparison.negated`)."""
 
 
 class FindingAnswer(Frozen):
@@ -496,6 +498,7 @@ def _claim_findings(
                     predicted=value(c.predicted) if c.predicted else None,
                     amount=c.amount,
                     hedge=c.hedge,
+                    negated=c.negated,
                 )
                 for c in f.comparisons
             ]

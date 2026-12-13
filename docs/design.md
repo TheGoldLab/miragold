@@ -86,7 +86,8 @@ applied. Design statements are checked per subject. See
 [0006](decisions/0006-comparison-rules.md).
 
 For numeric comparisons the values and tolerance are stored as data, and the
-status is computed from them, never set by hand. Each observation states how
+status is computed from them, never set by hand; a comparison may reverse
+the observed sign where the sources use opposite sign conventions. Each observation states how
 it was obtained (*quoted*, *read*, *executed*, *printed* in a notebook's
 saved output and not run ([0033](decisions/0033-printed-notebook-output.md)),
 *recomputed*, or *computed* from printed values, such as p from a printed t;

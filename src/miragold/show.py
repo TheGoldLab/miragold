@@ -57,7 +57,8 @@ def _values(c: Comparison) -> str:
     against = f" (predicted: {shown([c.predicted])})" if c.predicted else ""
     if c.span:
         against += f" (span: {shown(c.span)})"
-    line = f"{c.kind}: stated {shown(c.stated)}{against}; observed {shown(c.observed)}"
+    flipped = " (sign reversed)" if c.negated else ""
+    line = f"{c.kind}: stated {shown(c.stated)}{against}; observed {shown(c.observed)}{flipped}"
     return f"{line} — agrees" if c.agrees() else f"**{line} — does not agree**"
 
 

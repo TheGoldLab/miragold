@@ -233,7 +233,11 @@ def fingerprint(item: Claim | Finding | CrossFinding) -> str:
         content = {
             "status": item.status,
             "basis": item.basis,
-            "comparisons": [c.model_dump(mode="json") for c in item.comparisons],
+            # the sign flag only when set: unset, it tells the reviewer nothing
+            "comparisons": [
+                c.model_dump(mode="json", exclude=None if c.negated else {"negated"})
+                for c in item.comparisons
+            ],
             "tolerance": item.tolerance,
             "evidence": [
                 {

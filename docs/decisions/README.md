@@ -25,7 +25,7 @@ record.
 | [0003](0003-readable-output.md) | The report is human-readable and anchored to the manuscript | [0019](0019-report-layout.md) |
 | [0004](0004-neutral-language.md) | Report language is thorough, professional, and neutral | |
 | [0005](0005-scope-and-deferrals.md) | Initial scope: citation tracing deferred; schema, gold set, then pipeline | notes |
-| [0006](0006-comparison-rules.md) | When sources differ: comparison bases and tolerances | |
+| [0006](0006-comparison-rules.md) | When sources differ: comparison bases and tolerances | notes |
 | [0007](0007-structured-values.md) | Values and comparisons are data; statuses are computed; reviewers override | [0010](0010-provenance-and-review.md), notes |
 | [0008](0008-wording-thresholds.md) | How wording with a threshold, or with none, is read | |
 | [0009](0009-language-models.md) | Which stages may use a language model; its output passes the same checks as hand-built records | notes |

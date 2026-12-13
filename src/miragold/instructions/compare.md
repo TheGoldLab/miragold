@@ -1,6 +1,6 @@
 ---
 step: compare
-version: 11
+version: 12
 ---
 
 # Compare what each source says about each claim
@@ -69,6 +69,11 @@ give that prediction as `predicted`. Never set a status by a p-value.
   tighter bound.
 - `hedge` (optional): the wording that set the tolerance ("~80"), or that
   an inequality reads ("no reliable difference", read as p ≥ 0.05).
+- `negated` (optional): `true` when the two sources use opposite sign
+  conventions for the same quantity, such as a loss printed as −5 and
+  stored in the code as a cost of 5. The observed values are compared
+  with their sign reversed, and the report says so. Not for p values or
+  printed bounds; a sign that differs for any other reason differs.
 - For `sign`, `stated` is `"+"` or `"-"`, the direction the words state,
   and `hedge` gives those words ("higher in block A"); the Results or
   Methods item with the words must be among the finding's observations.
@@ -147,7 +152,7 @@ nothing else, in this form:
 
 ```json
 {
-  "instructions": "compare v11",
+  "instructions": "compare v12",
   "claims": [
     {"claim": "R1.2.a",
      "findings": [

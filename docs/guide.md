@@ -697,7 +697,11 @@ finding. Procedures come in tasks of their own, up to 15 each, and get
 findings for the claim as a whole, with no facet: the claim's values beside
 the values the code sets, compared exactly. The reply gives the
 findings by those labels: which items each compares, the basis, and the
-comparisons; the tool computes each status from the values. A finding the
+comparisons; the tool computes each status from the values. Where the two
+sources use opposite sign conventions (a loss printed as −5, stored in the
+code as a cost of 5), a comparison can say so, and the observed values are
+compared with their sign reversed; the report states it beside the
+tolerance. A finding the
 record's rules refuse (a comparison with one source, a status that
 contradicts the values) is sent back with the reason. A finding that is
 *not verifiable* gives its reason and one of four kinds of reason:

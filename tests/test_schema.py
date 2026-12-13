@@ -812,3 +812,30 @@ def test_a_p_margin_widens_the_comparison_for_resampling():
         amount=0.0175,
     )  # fmt: skip
     assert "±0.018 for resampling error" in c.describe()
+
+
+def test_a_sign_convention_compares_the_observed_values_negated():
+    loss = Value(name="loss", value=-5.0, decimals=1)
+    cost = (Value(name="loss", value=5.02),)
+    plain = Comparison(kind=Kind.PRECISION, stated=(loss,), observed=cost)
+    flipped = plain.model_copy(update={"negated": True})
+    assert not plain.agrees()
+    assert Comparison.model_validate(flipped.model_dump()).agrees()
+    assert flipped.describe().endswith(
+        "with the sign reversed (the sources use opposite sign conventions)"
+    )
+    assert flipped.values_text() == "loss -5.0 vs 5.02 (sign reversed)"
+    exact = Comparison(
+        kind=Kind.EXACT,
+        stated=(Value(name="loss", value=-5),),
+        observed=(Value(name="loss", value=5),),
+        negated=True,
+    )
+    assert exact.agrees() and "sign reversed" in exact.describe()
+    with pytest.raises(ValidationError, match="sign convention"):
+        Comparison(
+            kind=Kind.P,
+            stated=(Value(name="p", value=0.03, decimals=2),),
+            observed=(Value(name="p", value=0.03),),
+            negated=True,
+        )
