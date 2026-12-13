@@ -6,7 +6,7 @@ import re
 
 import pytest
 
-from miragold import clipboard, compare, decompose, derive, handoffs, segment, trace
+from miragold import clipboard, handoffs, steps
 from miragold.schema import Drafter, DrafterKind
 
 DRAFTER = Drafter(
@@ -25,8 +25,9 @@ def no_clipboard(monkeypatch):
 @pytest.fixture(autouse=True)
 def every_problem_has_a_kind(monkeypatch):
     """Feedback reports count problems by kind (decision 0012), so every problem
-    an import returns, in any test, must have one."""
-    for module in (segment, decompose, trace, derive, compare):
+    an import returns, in any test, must have one. Every step in
+    :data:`~miragold.steps.STEPS` is checked."""
+    for module in {s.module for s in steps.STEPS.values()}:
         original = module.import_answer
 
         def checked(*args, _original=original, **kwargs):

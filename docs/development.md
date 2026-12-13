@@ -156,8 +156,8 @@ A step an assistant does (`header.py` is the smallest to copy):
    name and version.
 3. A `Step(...)` in `steps.STEPS`, in the order the steps are done; the
    guided audit and the `handoff` and `import` commands take it from there.
-4. Tests, and the module added to `every_problem_has_a_kind` in
-   `tests/conftest.py`; then rebuild the example audit.
+4. Tests (every problem's kind is checked in all of them), then rebuild
+   the example audit.
 5. Docs: the step's section in the [guide](guide.md), its row in the
    pipeline table in [design.md](design.md#pipeline), and its row above.
 
