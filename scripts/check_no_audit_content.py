@@ -11,8 +11,10 @@ can see, which stay outside the repository:
   as whole words, case-sensitively;
 - copied text: any run of ``RUN`` words that also occurs in a workspace's
   extracted manuscript text, record, or code, if at least half its words are
-  longer than one character (runs of single digits and letters, such as
-  ``1 1 2 2`` or ``x = a + b``, are common to any two documents); lines that
+  longer than one character and are not Python keywords or built-in names
+  (runs of single digits and letters, such as ``1 1 2 2`` or ``x = a + b``,
+  and idioms such as ``for i in range(n)``, are common to any two documents
+  or scripts); lines that
   only import Python modules (``import numpy as np``) are left out on both
   sides, since any two scripts may share them;
 - material files: PDFs, data and archive formats, and files over ``MAX_BYTES``.
@@ -35,7 +37,9 @@ Usage:
 """
 
 import argparse
+import builtins
 import json
+import keyword
 import os
 import re
 import subprocess
@@ -72,6 +76,9 @@ IMPORT_LINE = re.compile(
 )
 """A line that only imports Python modules."""
 
+GENERIC = {w.lower() for w in [*keyword.kwlist, *dir(builtins)]}
+"""Python keywords and built-in names, which any two scripts share."""
+
 _DASHES = str.maketrans({"−": "-", "–": "-", "—": "-", "‐": "-"})
 
 
@@ -86,7 +93,7 @@ def runs(tokens: list[str]) -> Iterator[tuple[int, tuple[str, ...]]]:
     """Each run of ``RUN`` tokens worth comparing, with where it starts."""
     for i in range(len(tokens) - RUN + 1):
         run = tuple(tokens[i : i + RUN])
-        if 2 * sum(len(t) > 1 for t in run) >= RUN:
+        if 2 * sum(len(t) > 1 and t not in GENERIC for t in run) >= RUN:
             yield i, run
 
 

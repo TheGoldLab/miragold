@@ -58,7 +58,9 @@ commit message, and push, and refuse any that contain:
 - eight or more words in a row that also appear in a workspace's paper
   text, record, or code, unless the file already held them when last
   committed (the tool's own wording, which a helper may copy into a
-  record);
+  record), or fewer than half of them are longer than one character and
+  not Python keywords or built-in names (`for i in range(n)`, which any
+  two scripts may share);
 - a material file: a PDF, data or archive file, or any file over 1 MB.
 
 The check looks for workspaces in `../audit_examples/`, beside the
@@ -114,6 +116,7 @@ your own `.claude/settings.local.json`.
 | `pdftext` | The PDF's text layer (`published.txt`), with symbols in maths fonts as printed; every check reads it |
 | `running` | Running headers, footers, and page numbers: left out of paragraphs cut from the PDF, and set aside when a quote is checked across a page break |
 | `jats`, `docx` | Paragraphs and equations from the publisher's XML, or from the authors' Word file |
+| `tables` | Tables kept as Excel files beside the manuscript, as paragraphs |
 | `locate` | Finds those paragraphs in the PDF: each one's pages, and characters the PDF prints that they leave out |
 | `pdflines`, `pdfparagraphs` | Without the XML or Word file: the PDF's printed lines and how the body is set, and the paragraphs cut from them |
 | `grobid` | Optional: reads the PDF with a GROBID server the user runs |

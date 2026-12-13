@@ -97,6 +97,23 @@ def test_runs_of_single_digits_and_letters_are_not_compared(root):
     assert check.text_problems("f.py", text, terms, seen)
 
 
+def test_runs_of_python_keywords_and_builtins_are_not_compared(root):
+    code = root / "2025_Example" / "materials" / "code"
+    code.mkdir(parents=True)
+    idiom = "grid = [[get((i, j)) for j in range(n_x)] for i in range(n_y)]\n"
+    (code / "plot.py").write_text(idiom, encoding="utf-8")
+    terms, seen = private(root)
+    assert check.text_problems("f.py", idiom, terms, seen) == []
+    # code with distinctive names is still compared
+    (code / "plot.py").write_text(
+        "weights = fit_tilt(grating_angle, cued_window, response_key)\n",
+        encoding="utf-8",
+    )
+    terms, seen = private(root)
+    text = "w = 1\nweights = fit_tilt(grating_angle, cued_window, response_key)\n"
+    assert check.text_problems("f.py", text, terms, seen)
+
+
 def test_record_keys_are_not_compared(root):
     space = root / "2025_Example"
     (space / "record").mkdir()
