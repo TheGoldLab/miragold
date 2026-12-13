@@ -1,15 +1,28 @@
 # miragold: the gold standard for manuscript integrity and rigor audits
 
-Audits a scientific paper together with its code and data. The audit identifies every claim, along with its supporting evidence (methods, code, and data), in the paper (**transparency**) and checks for agreement between each claim and its evidence (**consistency**).
+Audits a scientific paper together with its code and data. An audit finds
+every claim the paper makes and the evidence behind it in the Methods, code,
+and data (**transparency**), and checks whether each claim agrees with its
+evidence (**consistency**).
 
-Several stages of the audit can be (tediously) done by hand but are typically done with an AI assistant. These stages include extracting claims from the paper; parsing them into testable components; aligning them with appropriate sections of methods, code, and data; and running the relevant code. The remaining stages, involving cross-checking the claims and writing the report, are done by code included in this repository.
+An AI assistant does the steps that need judgment: splitting the paper into
+claims, splitting each claim into parts that can be checked, finding the
+Methods passages and code behind each part, and writing scripts that rerun
+the code. (A person can do these by hand, slowly.) The tool's own code does
+the rest: it checks every answer, compares claims with each other, and
+writes the report.
 
-The result is a report that displays the manuscript text beside a card for each claim the paper
-makes. Each card says what the Results, Methods, code, and data show for that
-claim, including quoting the exact text, code lines, or values behind each statement. The card also indicates whether or not the claim is consistent across all those conditions, and if not how they differ. A human reviewer can add to (but not edit or replace) the record, for example to add context that might help explain mismatched claims (e.g., "expected variability across samples").
+The report shows the paper beside a card for each claim. Each card says
+what the Results, Methods, code, and data show, quotes the text, code
+lines, or values behind each statement, and says whether they agree and, if
+not, how they differ. A reviewer can add to the record but not change it,
+for example to note that a mismatch reflects expected variability across
+samples.
 
-This tool has been designed and tested primarily using neuroscience studies and thus is likely to have quirks (e.g., what counts as a "result") specific to that domain. It also provides a way to have AI guide a user through a full audit but is intended to be used in a way that is not fully automated. Instead, human review is expected at multiple stages to check on and, if necessary, adjust how the specific set of claims for the paper are extracted and parsed. Moreover, the final report is purely descriptive and leaves judgment to the reader/reviewer.
-
+The tool is not meant to run unattended. A person checks the claims at
+several stages, and the report only describes: judgment is left to the
+reader. It was built and tested mostly on neuroscience papers, so some
+choices (such as what counts as a result) may fit that field best.
 
 ## How an audit works
 
@@ -53,23 +66,42 @@ please [report them](docs/guide.md#feedback). Known limits:
 
 - **Cited results are not checked.** A claim that rests on another paper is
   marked as such, and the cited paper is not read.
-- **Paragraphs from a PDF alone are a best guess.** With the publisher's
-  XML or the authors' Word file they are exact, but its text can still
-  differ from the printed page, and the quote check then reports a mismatch
-  to look at. A PDF made from a Word file can put spaces inside numbers
-  ("3 7"), which no claim's value can then be read from: give the Word file
-  too. Tables kept as separate Excel files are read as typed-in text, and
-  their quotes are not checked against the PDF.
+- **Paragraphs from a PDF alone are a best guess.** The publisher's XML or
+  the authors' Word file gives exact paragraphs, but its text can still
+  differ from the printed page; the quote check then reports a mismatch to
+  look at.
+- **A PDF saved from Word** can put spaces inside numbers ("3 7"), from
+  which no value can be read. Give the Word file too.
+- **Tables kept as Excel files** are read as typed-in text, so their quotes
+  are not checked against the PDF.
 - **A sentence continued after a full-page figure** is not found by the
   quote check.
 - **Code:** Python, MATLAB, R, and Julia files and Jupyter notebooks are
-  read. Of what a notebook saved when it was run, only the text is read,
-  not its pictures. Files inside archives (`.zip`, `.tar.gz`) are listed but not read
-  when tracing claims to code. A derivation script may be allowed to start
-  MATLAB without asking; one that starts any other program waits for you to
-  read it and agree.
+  read. Of a notebook's saved output, only the text is read, not pictures.
+  Files inside archives (`.zip`, `.tar.gz`) are listed, but trace does not
+  read them.
+- **Scripts:** a derivation script may start MATLAB without asking; one
+  that starts any other program waits for you to read it and agree.
 - **Audits run only on a Mac so far.** The tests pass on Windows and Linux
   too, but no real audit has been run on them yet.
+
+## Working with MIRA
+
+[MIRA](https://www.mira.science) is a draft standard for *claim graphs*:
+maps of the argument a paper makes, built from quotes of the paper.
+miragold works with it in both directions
+([guide](docs/guide.md#for-mira-claim-graphs)):
+
+- **Reading a graph.** Put a claim graph of the paper in
+  `materials/mira/`. `miragold check` links each node to the claims whose
+  quotes overlap it, and the report's Claim graph tab draws the graph as a
+  tree, with each node's claims in their status colours.
+- **Writing results.** `miragold export` writes the audit's findings as
+  MIRA Verification records (JSON-LD), one for each checked claim.
+
+The two stay separate: a graph maps the argument, and a miragold record
+checks the text against the code and data
+([0018](docs/decisions/0018-mira-claim-graphs.md)).
 
 ## Install
 
@@ -81,11 +113,12 @@ this repository:
 uv tool install --editable .
 ```
 
-This puts the `miragold` command on your path, so it can be run from any
-folder. (Changes to the repository take effect without reinstalling.) To
-let the tool send tasks to Claude itself with your Anthropic API key
-(optional, and it costs money: see the guide's
-[API mode](docs/guide.md#api-mode)), install it with that option instead:
+This puts the `miragold` command on your path, so it runs from any folder.
+Changes to the repository take effect without reinstalling.
+
+To let the tool send tasks to Claude itself with your Anthropic API key
+(optional, and it costs money: see [API mode](docs/guide.md#api-mode)),
+install it with that option instead:
 
 ```
 uv tool install --editable '.[api]'
@@ -132,6 +165,7 @@ details.
 | `check` | Checks the record against the materials, lists what no claim covers, and, if it passes, writes the report again |
 | `show <claim>` | Prints everything the audit holds on one claim, as text |
 | `report` | Writes the report page, `report/audit.html` |
+| `export` | Writes the findings for tools that read MIRA claim graphs, `report/verification.jsonld` |
 | `review` | Shows the report in your browser, with review actions |
 | `equations` | Shows each display equation as printed beside your typed-in version |
 | `osf <link> <folder>` | Downloads an OSF project's files, checking each one |
