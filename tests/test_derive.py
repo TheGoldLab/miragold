@@ -107,6 +107,13 @@ def test_a_coding_assistant_reads_the_shared_material_once(ws):
     assert "documentation says" in (ws / derive.DOCS).read_text(encoding="utf-8")
 
 
+def test_a_long_task_file_says_to_read_it_in_parts(ws, monkeypatch):
+    (ws / handoffs.CHOICES).write_text('{"mode": "files"}\n', encoding="utf-8")
+    monkeypatch.setattr(handoffs, "LONG_TASK", 100)
+    [path] = derive.write_handoffs(ws, settings.load(ws))
+    assert path.read_text(encoding="utf-8").startswith("This file is long (")
+
+
 def test_linked_folders_are_listed_and_the_code_documentation_left_out(ws, tmp_path):
     elsewhere = tmp_path / "elsewhere"
     (elsewhere / "sessions").mkdir(parents=True)

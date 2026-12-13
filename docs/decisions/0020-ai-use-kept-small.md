@@ -88,3 +88,8 @@ across modes and across audits.
   listed once. This made those tasks about a sixth smaller (compare v17).
   In derive tasks, a Methods sentence is now quoted once too; their size
   is mostly the code each claim needs, already shown once.
+  The crosscheck task names each section once, over its claims, and
+  quotes words shared by a claim's values once (about a third
+  smaller), and its saved answer keeps the candidate groups it was given,
+  so a later answer can be matched to it. In files mode, a task file over
+  40 KB says to read it in parts, by line ranges (crosscheck v2).

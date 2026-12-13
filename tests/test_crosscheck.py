@@ -109,7 +109,7 @@ def candidates(rec, tmp_path):
 
 def answer(*groups, set_aside=()):
     return crosscheck.CrossAnswer(
-        instructions="crosscheck v1",
+        instructions="crosscheck v2",
         groups=tuple(crosscheck.Group(values=g, reason="r") for g in groups),
         set_aside=tuple(
             crosscheck.SetAside(candidate=c, reason="r") for c in set_aside
@@ -128,6 +128,19 @@ def test_the_same_label_in_two_claims_is_a_candidate(tmp_path):
     assert x.rules == (Rule.SAME_LABEL,)
     assert x.claim_ids == ("R1.1.a", "F2.1.a")
     assert x.summary == "R1.1.a and F2.1.a give sessions (group B) as 60 and 61."
+
+
+def test_the_task_names_each_section_once_and_each_quote_once_a_claim(tmp_path):
+    rec = record(
+        (claim("R1.1.a"), [stated("A", v("sessions", 60, "group B"),
+                                  v("rats", 8, "group B"))]),
+        (claim("F2.1.a"), [stated("B", v("sessions", 61, "group B"))]),
+    )  # fmt: skip
+    [h] = crosscheck.plan_handoffs(tmp_path, rec)
+    text = crosscheck.render_handoff(h)
+    for c in h.claims:
+        assert text.count(f"### {c.section}\n") <= 1
+    assert "8 — the same words" in text
 
 
 def test_a_summary_lists_each_claims_values_once(tmp_path):
@@ -259,10 +272,13 @@ def test_an_answer_is_used_only_for_the_values_it_was_given(tmp_path):
     assert crosscheck.write(tmp_path, rec(21)) is None
     assert "not done" in crosscheck.describe(None)
     crosscheck.write_handoffs(tmp_path, rec(21))
-    reply = json.dumps({"instructions": "crosscheck v1",
+    reply = json.dumps({"instructions": "crosscheck v2",
         "groups": [{"values": ["V1", "V2"], "reason": "N of group B."}]})  # fmt: skip
+    [planned] = crosscheck.plan_handoffs(tmp_path, rec(21))
     saved, problems = crosscheck.import_answer(tmp_path, reply, "T")
     assert saved is not None and not problems
+    # the candidates are kept with the answer, to match a later one to it
+    assert crosscheck.read_accepted(tmp_path)[0].candidates == planned.candidates
     assert not crosscheck.plan_handoffs(tmp_path, rec(21))
     found = crosscheck.write(tmp_path, rec(21))
     saved = crosscheck.CrossCheck.model_validate_json(

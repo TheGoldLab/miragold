@@ -244,6 +244,11 @@ def instructions_file(step: str) -> PurePosixPath:
     return PurePosixPath("work", step, INSTRUCTIONS)
 
 
+LONG_TASK = 40_000
+"""Bytes past which a task file is to be read in parts: about what a coding
+assistant reads in one go."""
+
+
 def write_handoffs(
     workspace: Path,
     step: str,
@@ -255,7 +260,8 @@ def write_handoffs(
     Handoffs left from an earlier run without an accepted answer are removed
     first, so the folder holds only the answered ones and the new ones. For
     a coding assistant (:func:`reads_files`), the instructions go once into
-    :func:`instructions_file`, and each task file names it instead.
+    :func:`instructions_file`, and each task file names it instead; a task
+    file over :data:`LONG_TASK` says to read it in parts.
     """
     folder = handoff_dir(workspace, step)
     folder.mkdir(parents=True, exist_ok=True)
@@ -274,11 +280,17 @@ def write_handoffs(
             handoff.model_dump_json(indent=1) + "\n", encoding="utf-8"
         )
         if shared.is_file():
+            text = text.removeprefix(given.text.rstrip()).lstrip("\n")
+            long = (
+                f"This file is long ({text.count(chr(10))} lines): read it in "
+                "parts, by line ranges. "
+                if len(text.encode()) > LONG_TASK
+                else ""
+            )
             text = (
-                f"Read the instructions in `{instructions_file(step)}` "
+                f"{long}Read the instructions in `{instructions_file(step)}` "
                 f"({given.label}) once, before your first {step} task; they are "
-                "the same for every one.\n\n"
-                + text.removeprefix(given.text.rstrip()).lstrip("\n")
+                "the same for every one.\n\n" + text
             )
         md = folder / f"{name}.md"
         md.write_text(text, encoding="utf-8")

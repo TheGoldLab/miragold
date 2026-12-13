@@ -373,7 +373,7 @@ class SetAside(Frozen):
 
 class CrossAnswer(Frozen):
     instructions: NonEmptyStr
-    """The instructions the answer followed, e.g. ``"crosscheck v1"``."""
+    """The instructions the answer followed, e.g. ``"crosscheck v2"``."""
     groups: tuple[Group, ...] = ()
     set_aside: tuple[SetAside, ...] = ()
 
@@ -385,6 +385,9 @@ class Accepted(Frozen):
     """Date the answer was accepted, ``YYYY-MM-DD``."""
     rows: tuple[Row, ...]
     """The values it was given; it is used only for a record with these."""
+    candidates: tuple[Candidate, ...] = ()
+    """The candidate groups it was given, so a later answer can be matched
+    to this one by them."""
     answer: CrossAnswer
 
 
@@ -477,12 +480,17 @@ def render_handoff(h: Handoff) -> str:
         body.append(f"- {c.label} ({rules}): {', '.join(c.values)}")
     if not h.candidates:
         body.append("(none)")
-    body += ["", "## The values, claim by claim"]
+    body += ["", "## The values, claim by claim, under their sections"]
     by_claim: dict[str, list[Row]] = defaultdict(list)
     for r in h.rows:
         by_claim[r.claim_id].append(r)
+    section = None
     for c in h.claims:
-        body += ["", f"### {c.id} ({c.section})", "", f"> {c.quote}", ""]
+        if c.section != section:
+            section = c.section
+            body += ["", f"### {section}"]
+        body += ["", f"#### {c.id}", "", f"> {c.quote}", ""]
+        quote = None
         for r in by_claim[c.id]:
             label = r.name + "".join(
                 f"; {what} {text}"
@@ -491,7 +499,9 @@ def render_handoff(h: Handoff) -> str:
             )
             same = f" (the same words as {r.same_text})" if r.same_text else ""
             facet = f" · {r.facet}" if r.facet else ""
-            body.append(f"- {r.label}{facet} · {label}: {r.value}{same} — “{r.quote}”")
+            words = "the same words" if r.quote == quote else f"“{r.quote}”"
+            quote = r.quote
+            body.append(f"- {r.label}{facet} · {label}: {r.value}{same} — {words}")
     what = (
         f"the {plural(len(h.rows), 'value')} from {plural(len(h.claims), 'claim')} "
         f"and the {plural(len(h.candidates), 'candidate group')} below"
@@ -606,6 +616,7 @@ def import_answer(
         drafted_by=drafted_by,
         imported=(today or datetime.date.today()).isoformat(),
         rows=chosen.rows,
+        candidates=chosen.candidates,
         answer=answer,
     )
     return handoffs.save_answer(workspace, STEP, chosen.name, accepted), []

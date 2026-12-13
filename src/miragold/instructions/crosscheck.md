@@ -1,6 +1,6 @@
 ---
 step: crosscheck
-version: 1
+version: 2
 ---
 
 # Find the values printed for one thing in more than one claim
@@ -12,8 +12,11 @@ Results and in a figure legend), and only setting the claims side by side
 shows it.
 
 Below is every value the paper prints in the claims audited, claim by
-claim, each labelled `V1`, `V2`, …, with its name, subject, unit, and the
-words it is printed in. Say which values, from different claims, are about
+claim under each claim's section, each labelled `V1`, `V2`, …, with its
+name, subject, unit, and the words it is printed in ("the same words" when
+they are those of the value before). Where a claim's own words do not say
+which group, experiment, or condition it is about, its section or the
+legend it belongs to often does. Say which values, from different claims, are about
 the same thing. The tool then compares the values in each group; do not
 compare them yourself, and do not judge which is right.
 
@@ -79,7 +82,7 @@ Reply with a single JSON block and nothing else, in this form:
 
 ```json
 {
-  "instructions": "crosscheck v1",
+  "instructions": "crosscheck v2",
   "groups": [
     {"values": ["V3", "V17"],
      "reason": "Number of mice in the trained group, over the whole study: the Results and the Figure 2 legend count the same animals."},
