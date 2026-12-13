@@ -179,13 +179,13 @@ def parse_answer(text: str) -> DecomposeAnswer:
 
 # --- Values from printed text ----------------------------------------------
 
-WORDS = {
-    w: i
-    for i, w in enumerate(
-        ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty"]
-    )
-} | {"thirty": 30, "forty": 40, "fifty": 50, "sixty": 60, "seventy": 70,
-     "eighty": 80, "ninety": 90, "hundred": 100}  # fmt: skip
+ONES = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen"]  # fmt: skip
+TENS = {"twenty": 20, "thirty": 30, "forty": 40, "fifty": 50, "sixty": 60,
+        "seventy": 70, "eighty": 80, "ninety": 90}  # fmt: skip
+WORDS = dict(zip(ONES, range(20))) | TENS | {"hundred": 100}
+"""Numbers written as words; a ten and a digit, with a hyphen or a space
+("thirty-two", "forty five"), are read together (:data:`WORD_NUMBER`)."""
+WORD_NUMBER = rf"(?i:(?:{'|'.join(TENS)})[-‐ ](?:{'|'.join(ONES[1:10])})\b)|[A-Za-z]+"
 RELATIONS = {
     "<": Relation.LT, "≤": Relation.LE, "<=": Relation.LE, ">": Relation.GT,
     "≥": Relation.GE, ">=": Relation.GE, "~": Relation.APPROX, "∼": Relation.APPROX, "≈": Relation.APPROX,
@@ -194,7 +194,9 @@ RELATIONS = {
 RELATION = r"^\s*(?P<rel><=|>=|[<>≤≥~∼≈=])?\s*"
 PRINTED = re.compile(
     RELATION
-    + r"(?P<num>[-−–+]?(?:(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?|\.\d+)|[A-Za-z]+)"
+    + r"(?P<num>[-−–+]?(?:(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?|\.\d+)|"
+    + WORD_NUMBER
+    + r")"
     r"\s*(?P<unit>\S.*?)?\s*$"
 )
 POWER = re.compile(
@@ -225,7 +227,7 @@ class Printed:
 
 def read_printed(text: str) -> Printed | None:
     """The value of a number as printed (``"3,600"``, ``"87%"``, ``"+2"``, ``"< 0.01"``,
-    ``"twelve"``, ``"p<10−5"``'s ``"<10−5"``), or ``None`` if it is not one
+    ``"twelve"``, ``"thirty-two"``, ``"p<10−5"``'s ``"<10−5"``), or ``None`` if it is not one
     number. A power of ten too small to store is not one either, nor is a
     count out of a total (``"13/16"``, :data:`COUNT_OF_TOTAL`)."""
     if m := POWER.match(text):
@@ -234,10 +236,11 @@ def read_printed(text: str) -> Printed | None:
     if not m:
         return None
     num = m["num"]
-    if num.isalpha():
-        if num.lower() not in WORDS:
+    if num[0].isalpha():
+        words = re.split(r"[-‐ ]", num.lower())
+        if not all(w in WORDS for w in words):
             return None
-        value: int | float = WORDS[num.lower()]
+        value: int | float = sum(WORDS[w] for w in words)
         decimals = 0
     else:
         digits = num.replace(",", "").replace("−", "-").replace("–", "-").lstrip("+")
