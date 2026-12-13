@@ -1,6 +1,7 @@
 # Copyright (c) 2026, Joshua I. Gold
 # SPDX-License-Identifier: BSD-2-Clause
 
+import dataclasses
 import json
 
 import pytest
@@ -191,3 +192,22 @@ def test_a_threshold_stated_in_words_is_compared_by_inequality(derived):
     assert found.status is Status.CONSISTENT
     assert found.observations[0].values[-1].value == 50  # added to the Results item
     assert found.comparisons[0].describe() == "“most” read as accuracy > 50"
+
+
+def test_a_stated_value_is_given_in_the_codes_unit(ws):  # noqa: F811
+    code = ws / "materials" / "code"
+    code.mkdir()
+    (code / "fit.py").write_text("LEVEL = 0.75\n", encoding="utf-8")
+    s = dataclasses.replace(settings.load(ws), code=settings.Code(path="code"))
+    derive.write_handoffs(ws, s)
+    setting = {"for": "V1", "file": "fit.py", "lines": [1, 1], "value": 0.75,
+               "unit": "fraction"}  # fmt: skip
+    answer = {"instructions": "derive v11",
+              "claims": [{"claim": "R1.1.a", "in_code": [setting]}]}  # fmt: skip
+    _, problems = derive.import_answer(
+        ws, s, json.dumps(answer), "T", approve=lambda p, c: True
+    )
+    assert not problems
+    [[task]] = compare.claim_tasks(ws, s, [["R1.1.a"]])
+    computed = [o for o in task.observations.values() if o.obtained == "computed"]
+    assert [o.statement for o in computed] == ["accuracy 75% is 0.75 fraction."]

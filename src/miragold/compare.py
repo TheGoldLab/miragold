@@ -286,10 +286,22 @@ def claim_tasks(
             observations: dict[str, Observation] = {}
             facet_of: dict[str, Facet] = {}
             for facet in Facet:
-                found = [
-                    *([facets[facet]] if facet in facets else []),
+                others = [
                     *traced.get(claim, {}).get(facet, []),
                     *derived.get(claim, {}).get(facet, []),
+                ]
+                own = [facets[facet]] if facet in facets else []
+                found = [
+                    *own,
+                    # the stated values in the code's or output's units
+                    *(
+                        c
+                        for o in own
+                        for c in trace.in_units_of(
+                            o, (v for x in others for v in x.values)
+                        )
+                    ),
+                    *others,
                 ]
                 for o in found:
                     n += 1

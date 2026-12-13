@@ -576,7 +576,11 @@ bound the output prints (`p<0.001` is given with its "<"). The handoff shows, be
 notebook cell the trace cites, what the cell printed when the authors last
 ran it (up to 40 lines; pictures and errors left out). A value quoted from
 there is marked in the report as printed by the authors' notebook, not run
-by the audit.
+by the audit. A setting or printed value in another unit than the paper's
+(s for ms, a fraction for %) names its unit, and the compare task then
+gives the paper's value in that unit too. A count out of a total ("13/16")
+is two values, the count and the total, so each can be compared with what
+the data count.
 
 For each statistical test a claim reports that the script recomputes, the
 reply also says where the script saves the N behind it and what one of

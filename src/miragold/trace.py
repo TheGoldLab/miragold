@@ -55,7 +55,7 @@ from __future__ import annotations
 
 import datetime
 import re
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from enum import StrEnum
 from fractions import Fraction
 from pathlib import Path, PurePosixPath
@@ -570,6 +570,14 @@ def _check_values(
                 "value-not-in-quote",
                 f"In {where}: the value {v.printed!r} ({v.name}) is not in the "
                 f"{what} word for word.",
+            )
+        elif decompose.read_printed(v.printed) is None and (
+            decompose.COUNT_OF_TOTAL.search(v.printed)
+        ):
+            problems.add(
+                "value-is-a-ratio",
+                f"In {where}: the value {v.printed!r} ({v.name}) is a count out of "
+                f"a total; {decompose.COUNT_HINT}",
             )
         elif decompose.read_printed(v.printed) is None:
             problems.add(
@@ -1689,7 +1697,7 @@ def procedure_observations(
             )
             out[c.id] = [
                 own,
-                *_converted(own, c),
+                *in_units_of(own, (v for k in c.code for v in k.values)),
                 *(cite.methods(m) for m in c.methods),
                 *(
                     cite.code(k, a.commit).model_copy(
@@ -1701,31 +1709,37 @@ def procedure_observations(
     return out
 
 
-def _converted(own: Observation, c: ClaimTrace) -> list[Observation]:
-    """The claim's values in the code's units, where the code works in another
-    unit of the same kind, so they can be compared (decision 0017)."""
+def in_units_of(own: Observation, others: Iterable[Value]) -> list[Observation]:
+    """The stated values of ``own`` in the units of ``others`` (values of the
+    same name from code, output, or data), where those are another unit of
+    the same kind (:data:`SCALES`), so they can be compared (decision
+    0017). Each is a computed observation of ``own``'s source."""
     stated = {v.name: v for v in own.values}
     out = []
-    for k in c.code:
-        for v in k.values:
-            s = stated.get(v.name)
-            if v.unit is None or s is None or s.unit not in SCALES or s.unit == v.unit:
-                continue
-            (kind, size), (code_kind, code_size) = SCALES[s.unit], SCALES[v.unit]
-            if kind != code_kind:
-                continue
-            x = float(Fraction(repr(s.value)) * size / code_size)
-            out.append(
-                own.model_copy(
-                    update={
-                        "statement": f"{s.name} {s.printed()} is {x:g} {v.unit}.",
-                        "obtained": Obtained.COMPUTED,
-                        "values": (
-                            Value(name=s.name, value=x, unit=v.unit, subject=s.subject),
-                        ),
-                    }
-                )
+    for v in others:
+        s = stated.get(v.name)
+        if (
+            s is None
+            or s.unit == v.unit
+            or s.unit not in SCALES
+            or v.unit not in SCALES
+        ):
+            continue
+        (kind, size), (other_kind, other_size) = SCALES[s.unit], SCALES[v.unit]
+        if kind != other_kind:
+            continue
+        x = float(Fraction(repr(s.value)) * size / other_size)
+        out.append(
+            own.model_copy(
+                update={
+                    "statement": f"{s.name} {s.printed()} is {x:g} {v.unit}.",
+                    "obtained": Obtained.COMPUTED,
+                    "values": (
+                        Value(name=s.name, value=x, unit=v.unit, subject=s.subject),
+                    ),
+                }
             )
+        )
     return list({o.statement: o for o in out}.values())
 
 

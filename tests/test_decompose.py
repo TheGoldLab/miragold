@@ -81,9 +81,6 @@ def test_example_in_the_instructions_passes():
         ("2.3e-5", 2.3e-5, None, Relation.EQ, 6),
         # no leading zero, as in many journals' style for p
         ("= .047", 0.047, None, Relation.EQ, 3),
-        # fractions show no decimal places
-        ("13/16", 13 / 16, None, Relation.EQ, None),
-        ("3 / 4 trials", 0.75, "trials", Relation.EQ, None),
     ],
 )
 def test_values_are_read_from_printed_text(text, value, unit, relation, decimals):
@@ -129,6 +126,7 @@ def test_a_value_takes_the_unit_printed_after_it(quote, printed, units):
         "<10−400",
         "3/0",
         "3/4/5",
+        "13/16",
     ],
 )
 def test_text_that_is_not_one_number(text):
@@ -315,3 +313,22 @@ def test_a_claim_followed_by_a_figure_reference_needs_its_display_facet():
         )
     ]
     assert check_answer(answer(GOOD), CLAIMS, WHERE, PARAS) == []
+
+
+def test_a_count_out_of_a_total_is_given_as_two_values():
+    text = "Of the mice, 13/16 learned the task."
+    claims = {"R1.1.a": "13/16 learned the task"}
+    facet = {
+        "facet": "population",
+        "quote": "13/16",
+        "states": "13 of 16 mice learned.",
+    }
+
+    def problems(*printed):
+        values = [{"name": "mice", "printed": x} for x in printed]
+        a = answer([{"id": "R1.1.a", "facets": [{**facet, "values": values}]}])
+        return check_answer(a, claims, {"R1.1.a": "R1.1"}, {"R1.1": text})
+
+    [ratio] = problems("13/16")
+    assert ratio.kind == "value-is-a-ratio" and "'13' (mice)" in ratio
+    assert problems("13", "16") == []

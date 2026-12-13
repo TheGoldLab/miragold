@@ -130,7 +130,7 @@ def replies(ws):
     data = ws / "materials" / "data" / "correct.json"
     data.parent.mkdir(parents=True, exist_ok=True)
     data.write_text("[1, 1, 1, 1, 0]", encoding="utf-8")
-    answer = {"instructions": "derive v10", "claims": [{"claim": "R1.1.a", "values": [
+    answer = {"instructions": "derive v11", "claims": [{"claim": "R1.1.a", "values": [
         {"for": "V1", "key": "accuracy", "how": "recomputed",
          "source": "data/correct.json", "derivation": "percent correct"}]}]}  # fmt: skip
     script = DERIVE

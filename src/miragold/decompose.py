@@ -191,10 +191,13 @@ POWER = re.compile(
 """A power of ten: ``10−5`` (a superscript flattened in the PDF's text, so
 only with the minus sign −, not a hyphen), ``10⁻⁵``, ``10^-5``,
 ``2.3×10−5``, or ``2.3e-5``."""
-FRACTION = re.compile(
-    RELATION + r"(?P<top>\d+)\s*/\s*(?P<bottom>\d+)\s*(?P<unit>\S.*?)?\s*$"
+COUNT_OF_TOTAL = re.compile(r"\d+\s*/\s*\d+|\d+ (?:of|out of) \d+")
+"""A count out of a total, e.g. ``13/16`` or ``13 of 16``: two values, so
+that each can be compared with what the data count."""
+COUNT_HINT = (
+    "give each number as its own value, named for what it counts: '13/16' is "
+    "'13' (mice) and '16' (mice in all)."
 )
-"""A fraction as printed, e.g. ``13/16`` or ``13/16 mice``."""
 SUPERSCRIPT = str.maketrans("⁰¹²³⁴⁵⁶⁷⁸⁹⁻", "0123456789-")
 
 
@@ -203,18 +206,16 @@ class Printed:
     value: int | float
     unit: str | None
     relation: Relation
-    decimals: int | None
-    """``None`` for a fraction, which shows no decimal places."""
+    decimals: int
 
 
 def read_printed(text: str) -> Printed | None:
     """The value of a number as printed (``"3,600"``, ``"87%"``, ``"+2"``, ``"< 0.01"``,
-    ``"twelve"``, ``"13/16"``, ``"p<10−5"``'s ``"<10−5"``), or ``None`` if it
-    is not one number. A power of ten too small to store is not one either."""
+    ``"twelve"``, ``"p<10−5"``'s ``"<10−5"``), or ``None`` if it is not one
+    number. A power of ten too small to store is not one either, nor is a
+    count out of a total (``"13/16"``, :data:`COUNT_OF_TOTAL`)."""
     if m := POWER.match(text):
         return _power(m)
-    if m := FRACTION.match(text):
-        return _fraction(m)
     m = PRINTED.match(text)
     if not m:
         return None
@@ -270,19 +271,6 @@ def read_stated(values: Sequence[StatedValue], quote: str) -> list[Printed | Non
                 out[i] = dataclasses.replace(p, unit=q.unit)
                 break
     return out
-
-
-def _fraction(m: re.Match[str]) -> Printed | None:
-    bottom = int(m["bottom"])
-    unit = m["unit"]
-    if bottom == 0 or (unit and re.search(r"\d", unit)):
-        return None
-    return Printed(
-        int(m["top"]) / bottom,
-        unit or None,
-        RELATIONS.get(m["rel"] or "=", Relation.EQ),
-        None,
-    )
 
 
 def _power(m: re.Match[str]) -> Printed | None:
@@ -377,6 +365,14 @@ def check_answer(
                         f"The value {v.printed!r} ({v.name}) for claim {c.id} is too "
                         "small for the tool to store; leave it out of values (the "
                         "quote still covers it).",
+                    )
+                elif read_printed(v.printed) is None and COUNT_OF_TOTAL.search(
+                    v.printed
+                ):
+                    problems.add(
+                        "value-is-a-ratio",
+                        f"The value {v.printed!r} ({v.name}) for claim {c.id} is a "
+                        f"count out of a total; {COUNT_HINT}",
                     )
                 elif read_printed(v.printed) is None:
                     problems.add(

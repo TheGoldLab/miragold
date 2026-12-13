@@ -58,6 +58,8 @@ give that prediction as `predicted`. Never set a status by a p-value.
 - `predicted` (optional): one label, not a list (`"O5.v1"`), of a
   computed item that gives the stated value in the observed value's unit
   or form; the comparison then uses it in place of the stated value.
+  Where the code or a printed output works in another unit (s for ms, a
+  fraction for %), the tool lists such an item: use it.
 - `observed`: the labels of the values it is compared with, from code,
   recomputed, or printed output items. Every observed value must agree for the comparison to
   agree.

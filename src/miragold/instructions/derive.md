@@ -1,6 +1,6 @@
 ---
 step: derive
-version: 10
+version: 11
 ---
 
 # Recompute the claims' numbers
@@ -101,13 +101,19 @@ in `values`, `in_code`, `in_output`, or `cannot`:
   data or code file it comes from, relative to `materials/`, or the folder
   when it comes from several files there), and
   `derivation` (how it is obtained, in a few words: "percent correct over
-  session 1 trials"). Save the value in the paper's units: a percentage as
-  a percentage, milliseconds as milliseconds.
+  session 1 trials"). Save the value in the paper's units and direction: a
+  percentage as a percentage, milliseconds as milliseconds, and a ratio
+  the way the paper gives it ("three times higher" is high over low, 3,
+  not 0.33). A count out of a total is two numbers: save the count and
+  the total, each as its own value, never their ratio.
 - in `in_code`: when the number is a setting the code fixes rather than
   computes (a time window, a bound, a number of iterations): `for`, `file`
   (the code file, named as the task's code passages name it), `lines` (the
   first and last line that set it), and `value` (as the code writes it;
-  add `unit` if the code's unit differs from the paper's). The tool quotes
+  add `unit` if the code's unit differs from the paper's, such as `"s"`
+  for a time the paper gives in ms, or `"fraction"` for a share between 0
+  and 1 that the paper gives as a percentage; the tool then gives the
+  paper's value in the code's unit). The tool quotes
   those lines and checks that they show the value; the script need not
   save it.
 - in `in_output`: when the number cannot be recomputed (the data are not
@@ -117,7 +123,7 @@ in `values`, `in_code`, `in_output`, or `cannot`:
   `cell` (the code cell's number, as the task's saved outputs number it),
   `quote` (the whole lines of that output that show it, copied exactly),
   and `value` (the number as the output prints it; add `unit` if it
-  differs from the paper's). If the output prints a bound, such as
+  differs from the paper's, as for `in_code`). If the output prints a bound, such as
   `p<0.001`, add `relation` (`"<"`, `"≤"`, `">"`, or `"≥"`) and give the
   bound as `value` (`0.001`). The task shows the saved output of each
   notebook cell it cites. The tool checks the quote against the notebook,
@@ -181,7 +187,7 @@ script in a `python` block, and nothing else:
 
 ```json
 {
-  "instructions": "derive v10",
+  "instructions": "derive v11",
   "claims": [
     {"claim": "R1.2.a",
      "values": [

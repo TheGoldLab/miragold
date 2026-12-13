@@ -46,8 +46,10 @@ what the paper says about the claim.
 - `values` (only for numbers): each number the facet states, with a `name`
   for what it is ("latency", "mice", "p", "mean"), and `printed`, the
   number exactly as printed, with its unit or sign if it has one ("120 ms",
-  "87%", "3,600", "< 0.01", "∼100 ms", "twelve", "13/16", "<10−5" for a
-  power of ten). For a range, give each end as its own value, named for which end
+  "87%", "3,600", "< 0.01", "∼100 ms", "twelve", "<10−5" for a
+  power of ten). A count out of a total ("13/16", "13 of 16 mice") is two
+  values, named for what each counts: "13" (mice) and "16" (mice in all).
+  For a range, give each end as its own value, named for which end
   it is: "5–10%" is "5" (low) and "10%" (high); the tool gives "5" the
   unit printed after "10", as it does "168.25" in "168.25 ± 4.1 ms". Add `subject` when the
   value applies to one group or condition only ("block A"). Do not work out, round, or

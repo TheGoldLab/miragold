@@ -63,7 +63,7 @@ def ws(tmp_path):
 
 
 def reply(values, cannot=(), script=SCRIPT):
-    answer = {"instructions": "derive v10", "claims": [{"claim": "R1.1.a",
+    answer = {"instructions": "derive v11", "claims": [{"claim": "R1.1.a",
               "values": values, "cannot": list(cannot)}]}  # fmt: skip
     text = f"```json\n{json.dumps(answer)}\n```\n"
     return text + (f"\n```python\n{script}```\n" if script else "")
@@ -202,7 +202,7 @@ def test_a_number_the_code_sets_is_quoted_from_the_code(ws):
     def answer(**setting):
         entry = {"for": "V1", "file": "fit.py", "lines": [2, 2], "value": 75}
         claims = [{"claim": "R1.1.a", "in_code": [{**entry, **setting}]}]
-        return json.dumps({"instructions": "derive v10", "claims": claims})
+        return json.dumps({"instructions": "derive v11", "claims": claims})
 
     def kinds(**setting):
         _, problems = derive.import_answer(ws, s, answer(**setting), "T",
@@ -240,7 +240,7 @@ def test_a_number_the_notebook_printed_is_quoted_from_its_saved_output(ws):
     def kinds(**printed):
         entry = {"for": "V1", "file": "fig1.ipynb", "cell": 2, "quote": "75.3",
                  "value": 75.3, **printed}  # fmt: skip
-        answer = {"instructions": "derive v10",
+        answer = {"instructions": "derive v11",
                   "claims": [{"claim": "R1.1.a", "in_output": [entry]}]}  # fmt: skip
         _, problems = derive.import_answer(ws, s, json.dumps(answer), "T",
             approve=lambda p, c: pytest.fail("nothing to run"))  # fmt: skip
@@ -266,7 +266,7 @@ def test_a_bound_the_notebook_printed_keeps_its_relation(ws):
     def kinds(**printed):
         entry = {"for": "V1", "file": "fig1.ipynb", "cell": 2, "quote": "p<0.001",
                  "value": 0.001, **printed}  # fmt: skip
-        answer = {"instructions": "derive v10",
+        answer = {"instructions": "derive v11",
                   "claims": [{"claim": "R1.1.a", "in_output": [entry]}]}  # fmt: skip
         _, problems = derive.import_answer(ws, s, json.dumps(answer), "T",
             approve=lambda p, c: pytest.fail("nothing to run"))  # fmt: skip
@@ -535,7 +535,7 @@ def ws_two(tmp_path):
 
 
 def both(*claims):
-    answer = {"instructions": "derive v10", "claims": list(claims)}
+    answer = {"instructions": "derive v11", "claims": list(claims)}
     return f"```json\n{json.dumps(answer)}\n```\n\n```python\n{BOTH}```\n"
 
 
@@ -629,7 +629,7 @@ def reply_for_test(**test):
     entry = {"test": 1, "n": "test_1/n", "unit": "test_1/unit",
              "source": "data/trials.json", "groups": "test_1/groups",
              "stated_unit": "not stated"} | test  # fmt: skip
-    answer = {"instructions": "derive v10", "claims": [{"claim": "R1.1.a",
+    answer = {"instructions": "derive v11", "claims": [{"claim": "R1.1.a",
               "cannot": [{"for": f"V{i}", "reason": "r"} for i in (1, 2, 3)],
               "tests": [entry]}]}  # fmt: skip
     return f"```json\n{json.dumps(answer)}\n```\n\n```python\n{TEST_SCRIPT}```\n"
