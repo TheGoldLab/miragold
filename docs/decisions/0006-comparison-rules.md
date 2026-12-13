@@ -108,3 +108,8 @@ tolerance while the pooled values did not, as for subject B above.
   to judge each facet as stated, for its own claim, and to name in the
   summary the claim it may belong to, so the reviewer corrects the split.
   Compare v14.
+- 2026-12-13: **Range ends at the decimals shown.** A range printed
+  without decimals ("20–40%") was compared with its ends as exact, so
+  ends recomputed as 19.6 and 40.4 differed though they print as stated.
+  Each end is now judged at the decimals shown, as `precision` judges
+  one value: widened by half a unit in its last place. Compare v15.

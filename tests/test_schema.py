@@ -852,6 +852,23 @@ def test_a_sign_convention_compares_the_observed_values_negated():
         )
 
 
+def test_range_ends_are_judged_at_the_decimals_shown():
+    # "20-40%" printed without decimals holds 19.6 and 40.4, not 19.4
+    low, high = v(20, "low", unit="%", decimals=0), v(40, "high", unit="%", decimals=0)
+
+    def agrees(*xs: float) -> bool:
+        obs = tuple(obs_value(x, unit="%") for x in xs)
+        return Comparison(kind=Kind.RANGE, stated=(low, high), observed=obs).agrees()
+
+    assert agrees(19.6, 40.4)
+    assert not agrees(19.4, 40.0)
+    assert not agrees(20.0, 40.6)
+    c = Comparison(kind=Kind.RANGE, stated=(low, high), observed=(obs_value(30),))
+    assert c.describe().endswith(
+        "within the stated range (20\u201340%), each end at the decimals shown"
+    )
+
+
 def test_a_hedged_range_needs_an_amount_and_says_how_far_it_is_widened():
     low, high = v(2, "low", relation=Relation.APPROX), v(4, "high")
     with pytest.raises(ValidationError, match="hedged range"):

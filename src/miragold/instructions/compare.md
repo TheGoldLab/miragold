@@ -1,6 +1,6 @@
 ---
 step: compare
-version: 14
+version: 15
 ---
 
 # Compare what each source says about each claim
@@ -75,6 +75,8 @@ give that prediction as `predicted`. Never set a status by a p-value.
   comparison, low and high, against the values it describes: the printed
   or recomputed ends of the same spread (such as the quartiles), or every
   value. Do not compare its ends one by one with a median or a mean.
+  The tool judges each end at the decimals shown ("20–40%" holds
+  19.6), so give no `amount` for rounding.
 - `hedge` (optional): the wording that set the tolerance ("~80"), or that
   an inequality reads ("no reliable difference", read as p ≥ 0.05).
 - `negated` (optional): `true` when the two sources use opposite sign
@@ -169,7 +171,7 @@ nothing else, in this form:
 
 ```json
 {
-  "instructions": "compare v14",
+  "instructions": "compare v15",
   "claims": [
     {"claim": "R1.2.a",
      "findings": [

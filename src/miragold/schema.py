@@ -259,8 +259,9 @@ class Kind(StrEnum):
     ABSOLUTE = "absolute"
     """Observed within ``amount`` (in the values' unit) of the reference."""
     RANGE = "range"
-    """Every observed value within the stated low and high values; a hedged
-    range ("~2–4") is widened at each end by ``amount``, a fraction."""
+    """Every observed value within the stated low and high values, each end
+    judged at the decimals shown (17–33% holds 16.67); a hedged range
+    ("~2–4") is also widened at each end by ``amount``, a fraction."""
     SIGN = "sign"
     """Observed has the stated sign (stated value +1 or -1)."""
     P = "p"
@@ -496,6 +497,11 @@ class Value(Frozen):
         return f"{rel}{x}{unit}"
 
 
+def _half(v: Value) -> float:
+    """Half a unit in the last place a stated value shows; 0 if not known."""
+    return 0.0 if v.decimals is None else 0.5 * 10.0**-v.decimals
+
+
 def _decimals_of(x: float) -> int:
     text = repr(float(x))
     return 0 if "e" in text else len(text.split(".")[1].rstrip("0"))
@@ -685,11 +691,13 @@ class Comparison(Frozen):
         raise AssertionError(k)
 
     def _range(self) -> tuple[float, float]:
-        """:attr:`Kind.RANGE`: the stated ends, each widened by ``amount``
-        (a fraction of itself) when the range is hedged."""
-        low, high = (float(v.value) for v in self.stated)
+        """:attr:`Kind.RANGE`: the stated ends, each widened by half a unit
+        in its last place shown, and by ``amount`` (a fraction of itself)
+        when the range is hedged."""
+        lo, hi = self.stated
+        low, high = float(lo.value), float(hi.value)
         a = self.amount or 0.0
-        return low - a * abs(low), high + a * abs(high)
+        return low - a * abs(low) - _half(lo), high + a * abs(high) + _half(hi)
 
     def _p_agrees(self, ref: float, obs: list[float], slack: float) -> bool:
         """:attr:`Kind.P`: each observed value, or its span, widened by
@@ -783,6 +791,8 @@ class Comparison(Frozen):
             text = (
                 f"all values within the stated range ({low.value}–{high.value}{unit})"
             )
+            if low.decimals is not None or high.decimals is not None:
+                text += ", each end at the decimals shown"
             if self.amount:
                 places = max(_decimals_of(float(v.value)) for v in self.stated) + 1
                 wide = "–".join(_fmt(x, places) for x in self._range())
