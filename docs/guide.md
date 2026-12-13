@@ -905,8 +905,9 @@ prints the file's full path to open in your browser
     step 6), right after the card of its first claim, which each claim it
     involves links to. The buttons above the cards show or hide each
     outcome (always in the order Consistent, Differs, Not described, Not
-    verifiable, Not traced, Not a claim), the menu picks card types, and
-    *Go to* finds a card by its ID (press `/` to get there). With *follow
+    verifiable, Not traced, Not a claim), the menu picks card types,
+    *Open all* opens (or closes) every card shown, and *Go to* finds a
+    card by its ID (press `/` to get there). With *follow
     the text* on, scrolling the paper moves the cards to the section you
     are reading;
   - **Claim graph**, if the audit has one ([below](#for-mira-claim-graphs)).

@@ -127,6 +127,7 @@ img.eqpic.full { display: block; height: auto; margin: 6px 0; padding: 6px; curs
 .fn { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .tools select, .tools input#go { font: 13px var(--sans); border: 1px solid var(--rule); border-radius: 6px; padding: 2px 6px; background: var(--panel); color: var(--ink); }
 .tools input#go { font-family: var(--mono); width: 7em; }
+.tools button#openall { font: 13px var(--sans); border: 1px solid var(--rule); border-radius: 6px; padding: 2px 8px; background: var(--panel); color: var(--ink); cursor: pointer; }
 #go-msg { color: var(--dif); }
 #shown { color: var(--muted); margin-left: auto; font-variant-numeric: tabular-nums; }
 main.view { padding: 12px 0 24px; display: grid; gap: 10px; align-content: start; }
@@ -313,6 +314,7 @@ footer p { margin: 0; }
       <div class="tools" id="tools">
         {{FILTERS}}
         <label>Order <select id="order"><option value="text">as in the text</option><option value="effect">by potential effect</option></select></label>
+        <button type="button" id="openall" title="Open or close every card shown">Open all</button>
         <label>Go to <input id="go" autocomplete="off" spellcheck="false" title="Type a claim ID and press Enter (shortcut: /)"></label>
         <span id="go-msg" aria-live="polite"></span>
         <span id="shown" aria-live="polite"></span>
@@ -437,6 +439,14 @@ footer p { margin: 0; }
     ol.after(t);
   }
 
+  // Open all / Close all: the cards the filters show
+  const openAll = byId('openall');
+  const shownCards = () => cards.filter(c => !c.hidden);
+  const allOpen = () => shownCards().every(c => c.open);
+  const label = () => { openAll.textContent = allOpen() ? 'Close all' : 'Open all'; };
+  openAll.addEventListener('click', () => { const open = !allOpen(); shownCards().forEach(c => { c.open = open; }); label(); });
+  cards.forEach(c => c.addEventListener('toggle', label));
+
   const pressed = () => new Set(pills.filter(p => p.getAttribute('aria-pressed') === 'true').map(p => p.dataset.out));
   const chosen = () => new Set(types.filter(i => i.checked).map(i => i.value));
   function apply(save = true) {
@@ -468,6 +478,7 @@ footer p { margin: 0; }
       if (m) m.classList.toggle('off', card.hidden);
       if (ok) n++;
     }
+    label();
     const view = byId('claims'), end = byId('fempty'), heads = $$('#claims .sec-h');
     if (byEffect) {
       heads.forEach(h => { h.hidden = true; });
