@@ -69,7 +69,9 @@ neither: it names that workspace and stops.) Then, in this order, it:
   authors' documentation, splitting the text into claims, splitting each claim into facets,
   finding the Methods and code behind each facet), puts each task on
   your clipboard to paste into the assistant's chat, and reads the reply
-  you copy back. Every reply is checked; a reply with problems gets a note
+  you copy back. Before each task it says how far the step has come,
+  such as `segment: 3 of 11 tasks done` ("so far" while answers can still
+  open more tasks). Every reply is checked; a reply with problems gets a note
   to paste back to the assistant, on the clipboard too. (Where the tool
   cannot use the clipboard, it gives you a file to paste or attach, and
   asks for the path of the reply you saved.)

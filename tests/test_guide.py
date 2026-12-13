@@ -282,6 +282,7 @@ def test_problems_are_given_to_paste_back_and_the_guide_can_stop(tmp_path, upstr
 
     outcome, script = run(ws, "1", "Test assistant", "missing.txt", str(bad), "")
     assert outcome == "stopped"
+    assert re.search(r"docs: 0 of \d+ tasks? done\. Give your assistant", script.text)
     assert "There is no file at missing.txt." in script.text
     assert "Please correct these problems" in script.text
     assert "code/README.md has no answer" in script.text
@@ -755,6 +756,9 @@ def test_tasks_and_replies_go_through_the_clipboard(tmp_path, upstream):
     g = guide.Guide(ws, ask=script.ask, say=script.say, clip=clip)
     assert g.run() == "stopped"
     assert clip.copied[0].startswith(instructions.load("docs").text.rstrip()[:40])
+    assert re.search(
+        r"docs: 0 of \d+ tasks? done; the next is on your clipboard", script.text
+    )
     assert "still holds the task, not the reply" in script.text
     assert "A note listing them is on your clipboard" in script.text
     assert "Please correct these problems" in clip.copied[1]
@@ -821,3 +825,22 @@ def test_the_guide_asks_before_derive_whether_pickles_may_be_opened(tmp_path):
     s, text = ask("y")
     assert "changed since you agreed" in text
     assert s.pickles == {"code/fits.pkl": materials.sha256(code / "fits.pkl")}
+
+
+def test_the_user_is_told_how_far_a_step_has_come(tmp_path):
+    @dataclasses.dataclass
+    class Task:
+        name: str
+
+    ws = tmp_path / "audit"
+    answers = handoffs.answer_dir(ws, "segment")
+    answers.mkdir(parents=True)
+    for name in ("segment-R1", "segment-R2", "segment-R3"):
+        (answers / f"{name}.json").write_text("{}", encoding="utf-8")
+    # segment-R3 was handed off again: it counts as waiting, not done
+    waiting = [Task("segment-R3"), Task("segment-R4")]
+    g = guide.Guide(ws, interactive=False, clip=None)
+    assert g.progress("segment", waiting, None) == "segment: 2 of 4 tasks done"
+    assert g.progress("segment", waiting, "more follow") == (
+        "segment: 2 of 4 tasks done so far"
+    )

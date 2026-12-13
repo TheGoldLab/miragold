@@ -608,12 +608,27 @@ class Guide:
                     by_api = False  # this task, and the rest of the step, by hand
                     continue
             else:
-                saved = self.ask_user(step, h.name, path, waiting, import_answer)
+                progress = self.progress(step, waiting, the.later(run))
+                saved = self.ask_user(step, h.name, path, progress, import_answer)
                 if saved is None:
                     continue
             if then is not None:
                 then(saved)
         self.say(f"{step}: done.")
+
+    def progress(self, step: str, waiting: Sequence, later: str | None) -> str:
+        """How far the step has come, e.g. ``segment: 3 of 11 tasks done``:
+        the answers accepted out of those plus the tasks waiting, "so far"
+        when answers can open more tasks."""
+        names = {h.name for h in waiting}
+        done = sum(
+            p.stem not in names
+            for p in handoffs.answer_dir(self.workspace, step).glob("*.json")
+        )
+        total = done + len(names)
+        return f"{step}: {done} of {plural(total, 'task')} done" + (
+            " so far" if later else ""
+        )
 
     def _import(
         self,
@@ -824,13 +839,13 @@ class Guide:
             )
         )
 
-    def ask_user(self, step, name, path, waiting, import_answer) -> Path | None:
+    def ask_user(self, step, name, path, progress, import_answer) -> Path | None:
         """One task by hand: the file to give, then the saved reply."""
         if self.clip is not None and self.clip.copy(path.read_text(encoding="utf-8")):
-            return self.ask_clipboard(step, name, path, waiting, import_answer)
+            return self.ask_clipboard(step, name, path, progress, import_answer)
         self.say(
-            f"\n{step}: {plural(len(waiting), 'task')} left. Give your assistant "
-            f"this file (paste its text, or attach it):\n  {self.rel(path)}\n"
+            f"\n{progress}. Give your assistant the next task, this file "
+            f"(paste its text, or attach it):\n  {self.rel(path)}\n"
             "Save the assistant's whole reply as a text file."
         )
         reply = self.ask("Path of the saved reply (press Enter to stop for now): ")
@@ -854,7 +869,7 @@ class Guide:
             self.say(handoffs.paste_back(problems))
         return saved
 
-    def ask_clipboard(self, step, name, path, waiting, import_answer) -> Path | None:
+    def ask_clipboard(self, step, name, path, progress, import_answer) -> Path | None:
         """One task through the clipboard, which already holds it: each reply
         the user copies is checked, and the problems with one copied back,
         until one is accepted."""
@@ -871,10 +886,7 @@ class Guide:
             )
             self.explained = True
         task = path.read_text(encoding="utf-8")
-        self.say(
-            f"\n{step}: {plural(len(waiting), 'task')} left; the next is on your "
-            "clipboard."
-        )
+        self.say(f"\n{progress}; the next is on your clipboard.")
         replies = self.workspace / "work" / step / "replies"
         for n in itertools.count(1):
             answer = self.ask(question).strip()
