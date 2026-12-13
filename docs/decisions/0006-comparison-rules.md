@@ -100,3 +100,11 @@ tolerance while the pooled values did not, as for subject B above.
   basis, for a range a result states. The instructions say to compare a
   range with the values it describes (the ends of the same spread, or
   every value), not end by end with a summary. Compare v13.
+- 2026-12-13: **A facet is judged as stated.** A citation at the end of a
+  sentence that makes several claims was split onto the last claim. A
+  first answer judged it there and found it differs; a later answer read
+  the citation as belonging to an earlier clause and judged that instead,
+  so the finding turned consistent and was lost. The instructions now say
+  to judge each facet as stated, for its own claim, and to name in the
+  summary the claim it may belong to, so the reviewer corrects the split.
+  Compare v14.

@@ -1,6 +1,6 @@
 ---
 step: compare
-version: 13
+version: 14
 ---
 
 # Compare what each source says about each claim
@@ -103,6 +103,11 @@ give that prediction as `predicted`. Never set a status by a p-value.
 - `facet`: the facet it is about. Give every facet of every claim at
   least one finding. If a source covers only part of a facet (two blocks of
   three), give one finding per part, each with a `scope` ("block A").
+- Judge each facet as it is stated, for its own claim. If it seems to
+  belong to another claim (one citation at the end of a sentence that
+  makes several claims), still judge it as stated, and say in the summary
+  which claim it may belong to: the reviewer corrects the split. Never
+  judge another statement in its place.
 - `observations`: the labels of every item it rests on, from at least two
   sources when it compares them, all from the claim's own items.
 - `basis` and `comparisons`, when it compares numbers. The tool computes
@@ -164,7 +169,7 @@ nothing else, in this form:
 
 ```json
 {
-  "instructions": "compare v13",
+  "instructions": "compare v14",
   "claims": [
     {"claim": "R1.2.a",
      "findings": [
