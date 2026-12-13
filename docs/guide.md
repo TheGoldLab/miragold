@@ -988,7 +988,8 @@ claim's, or each holds part of the other. The links are saved in
 `work/mira/links.json`; the report's Claim graph tab shows each node with
 where in the paper it quotes and the claims under it, in their status
 colours (clicking a node marks the paragraphs its quotes are in); and the
-export names the nodes each claim is linked to. A key above the tree says
+export names the nodes each claim is linked to. A key above the tree
+(under *About this graph*, folded until opened) says
 what each letter of the node IDs stands for: the IDs are the graph
 maker's, numbered in the order it made the nodes, and are not printed in
 the paper. A node is named by its subtype when the graph gives one

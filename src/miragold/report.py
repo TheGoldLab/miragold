@@ -1527,9 +1527,11 @@ def _graphs(page: _Page, found: graph.Links | None) -> tuple[str, dict]:
             f"""<section class="gsec" id="graph-{i}">
     <h3 class="sec-h">{escape(g.file)}</h3>
     <p class="sec-n">{"; ".join(counts)}</p>
+    <details class="nabout"><summary>About this graph, and what the node letters stand for</summary>
     <p class="note">A map of the paper's argument made apart from this audit (MIRA, mira.science), kept in materials/{escape(g.file)}. A node sits under the node it supports, opposes, addresses, grounds, or follows, as the graph's own edges say; the edges are the graph maker's reading of the argument, not checked by this audit. Each node is linked to the claims whose quotes share text with its own. A quote is found only where the paper has the same words, ignoring case, spacing, and the style of quote marks and dashes. A quote from another version of the paper, or shortened with "…", is marked not found: its node is linked to no claim, and what rests on it is unknown here.</p>
     <p class="note">The node IDs are the graph's own and are not printed in the paper. The graph's maker gives each kind of node a letter and numbers them in the order it made them, which need not be the order of the text. Under each node is where in the paper it quotes; clicking the node marks that passage. The letters in this graph:</p>
     {_key(g)}
+    </details>
     <p class="nlevels" hidden>Show levels: {levels}</p>
     <div class="tree">{tree}</div>
   </section>"""

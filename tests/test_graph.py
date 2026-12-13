@@ -182,6 +182,9 @@ def test_the_key_says_what_each_letter_stands_for_and_where_nodes_quote(ws):
     assert nodes(ws)["H1"].subtype == "Hypothesis"
     tab = graph_tab(report.render(ws)[0])
     key = tab[tab.index('<ul class="nkey">') : tab.index("</ul>")]
+    # the notes and the key are folded away until asked for
+    about = tab[tab.index('<details class="nabout">') : tab.index("</details>")]
+    assert '<ul class="nkey">' in about and '<details class="nabout" open' not in tab
     assert "<b>Hypothesis (Claim)</b>: an answer the paper proposes" in key
     assert "<b>Claim</b>" in key and "<b>Cited (Evidence)</b>" in key
     assert key.count(">E</span>") == 2  # one letter, two kinds
