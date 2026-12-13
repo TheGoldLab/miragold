@@ -1,6 +1,6 @@
 ---
 step: compare
-version: 10
+version: 11
 ---
 
 # Compare what each source says about each claim
@@ -38,6 +38,12 @@ comparison:
 
 Compare a p value with `p`, printed as `= 0.031` or `< 0.001` alike: it
 agrees to 3 decimal places, so any p below 0.0005 counts as 0.000.
+
+A notebook may print a bound (`p < 0.001`). It agrees with a stated
+inequality the same way round when it is at least as strict: `< 0.001`
+agrees with "p < 0.001" and "p < 0.01". It cannot confirm a stated value
+("p = 0.0004") or a bound the other way, so give that finding as
+`not_verifiable` (`wording`) and say in the summary what was printed.
 
 Compare like with like: if a stated value predicts something different
 for the quantity observed (a truncated distribution has a different mean),
@@ -141,7 +147,7 @@ nothing else, in this form:
 
 ```json
 {
-  "instructions": "compare v10",
+  "instructions": "compare v11",
   "claims": [
     {"claim": "R1.2.a",
      "findings": [

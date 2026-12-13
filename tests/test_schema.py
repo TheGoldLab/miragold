@@ -764,6 +764,45 @@ def test_a_p_bound_below_three_decimals_is_read_as_0_0005():
     assert _p(Value(name="p", value=0.05, relation=Relation.GT), 0.2)
 
 
+def test_a_printed_bound_agrees_when_it_is_at_least_as_strict_as_the_stated_one():
+    def agrees(stated: str, printed: str, kind: Kind = Kind.P) -> bool:
+        def value(text: str) -> Value:
+            rel, x = text.split()
+            return Value(name="p", value=float(x), relation=Relation(rel))
+
+        c = Comparison(kind=kind, stated=(value(stated),), observed=(value(printed),))
+        return c.agrees()
+
+    assert agrees("< 0.001", "< 0.001")
+    assert agrees("< 0.01", "< 0.001")
+    assert agrees("≤ 0.01", "< 0.01")
+    assert agrees("< 0.01", "≤ 0.005")
+    assert not agrees("< 0.01", "≤ 0.01")
+    assert not agrees("< 0.001", "< 0.01")
+    assert agrees("> 0.05", "> 0.1", Kind.INEQUALITY)
+    assert not agrees("> 0.1", "> 0.05", Kind.INEQUALITY)
+    c = Comparison(
+        kind=Kind.P,
+        stated=(Value(name="p", value=0.001, relation=Relation.LT),),
+        observed=(Value(name="p", value=0.001, relation=Relation.LT),),
+    )
+    assert c.values_text() == "p < 0.001 vs < 0.001"
+
+
+def test_a_printed_bound_cannot_confirm_a_stated_value_or_the_other_direction():
+    bound = Value(name="p", value=0.001, relation=Relation.LT)
+    with pytest.raises(ValidationError, match="cannot confirm a stated value"):
+        Comparison(
+            kind=Kind.P, stated=(Value(name="p", value=0.0004),), observed=(bound,)
+        )
+    with pytest.raises(ValidationError, match="points the other way"):
+        Comparison(
+            kind=Kind.P,
+            stated=(Value(name="p", value=0.05, relation=Relation.GT),),
+            observed=(bound,),
+        )
+
+
 def test_a_p_margin_widens_the_comparison_for_resampling():
     stated = Value(name="p", value=0.031, decimals=3)
     assert not _p(stated, 0.040)

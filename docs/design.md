@@ -90,7 +90,10 @@ status is computed from them, never set by hand. Each observation states how
 it was obtained (*quoted*, *read*, *executed*, *printed* in a notebook's
 saved output and not run ([0033](decisions/0033-printed-notebook-output.md)),
 *recomputed*, or *computed* from printed values, such as p from a printed t;
-a computed value is compared with the text it was worked out from). Reviewers who
+a computed value is compared with the text it was worked out from). Observed
+values are exact, except a bound a notebook printed (`p < 0.001`): it agrees
+with a stated inequality when it is at least as strict, and is compared
+with nothing else. Reviewers who
 disagree with a computed status record an override from the report. The
 override is kept in `review/`, shown beside the computed status, and marked
 stale if the values change. See [0007](decisions/0007-structured-values.md).

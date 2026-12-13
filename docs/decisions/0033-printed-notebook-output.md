@@ -55,3 +55,17 @@ Reading saved outputs in the trace step instead was considered. Trace
 finds where the code does what a claim says; derive is where a value is
 obtained, and where the alternative to a printed output, *cannot*, is
 given.
+
+## Notes
+
+**2026-12-13.** A notebook often prints a p value as a bound
+(`p<0.001`). The value could only be entered with "=", so it was saved
+as p = 0.001 and compared with the paper's "p < 0.001": 0.001 is not
+below 0.001, and each such finding was marked as differing when nothing
+differed. Now `in_output` takes the `relation` the output prints, and
+the tool sends back a value whose quote shows a bound the answer leaves
+out. A printed bound agrees with a stated inequality in the same
+direction when every value it allows satisfies it (`< 0.001` agrees with
+`< 0.001` and `< 0.01`; `≤ 0.01` does not agree with `< 0.01`). It
+cannot confirm a stated value or a bound the other way, so the compare
+step gives such a finding as not verifiable. Derive v10, compare v11.

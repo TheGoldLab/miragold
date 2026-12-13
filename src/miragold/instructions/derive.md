@@ -1,6 +1,6 @@
 ---
 step: derive
-version: 9
+version: 10
 ---
 
 # Recompute the claims' numbers
@@ -117,7 +117,9 @@ in `values`, `in_code`, `in_output`, or `cannot`:
   `cell` (the code cell's number, as the task's saved outputs number it),
   `quote` (the whole lines of that output that show it, copied exactly),
   and `value` (the number as the output prints it; add `unit` if it
-  differs from the paper's). The task shows the saved output of each
+  differs from the paper's). If the output prints a bound, such as
+  `p<0.001`, add `relation` (`"<"`, `"≤"`, `">"`, or `"≥"`) and give the
+  bound as `value` (`0.001`). The task shows the saved output of each
   notebook cell it cites. The tool checks the quote against the notebook,
   and the report says the value was printed by the authors' notebook, not
   run by the audit. A number you can recompute goes in `values` instead.
@@ -179,7 +181,7 @@ script in a `python` block, and nothing else:
 
 ```json
 {
-  "instructions": "derive v9",
+  "instructions": "derive v10",
   "claims": [
     {"claim": "R1.2.a",
      "values": [

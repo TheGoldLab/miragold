@@ -229,6 +229,20 @@ _INEQUALITIES = {
     Relation.GT: operator.gt,
     Relation.GE: operator.ge,
 }
+_UPPER = {Relation.LT, Relation.LE}
+"""Bounds from above: the value is below the number."""
+
+
+def _bound_holds(o: Value, stated: Relation, ref: float, shift: float = 0.0) -> bool:
+    """Whether observed value ``o``, moved by ``shift``, satisfies the stated
+    inequality. An observed bound (a printed ``p < 0.001``) satisfies it when
+    every value the bound allows does: ``< 0.001`` satisfies ``< 0.001`` and
+    ``< 0.01``, but ``≤ 0.01`` does not satisfy ``< 0.01``."""
+    x = float(o.value) + shift
+    compare = _INEQUALITIES[stated]
+    if o.relation in (Relation.LT, Relation.GT):  # a strict bound may reach ref
+        compare = operator.le if stated in _UPPER else operator.ge
+    return compare(x, ref)
 
 
 class Kind(StrEnum):
@@ -449,7 +463,8 @@ class Value(Frozen):
     subject: str | None = None
     """The subject or selection the value applies to, e.g. ``subject B``."""
     relation: Relation = Relation.EQ
-    """How the value is stated; ``=`` for obtained values."""
+    """How the value is stated; ``=`` for obtained values, except that a
+    value the authors' notebook printed as a bound keeps it (``p < 0.001``)."""
     decimals: int | None = Field(default=None, ge=0)
     """Decimal places shown, for stated values compared at reported precision."""
     key: str | None = None
@@ -552,8 +567,24 @@ class Comparison(Frozen):
             raise ValueError("range values must be ordered low, high")
         if k is Kind.SIGN and stated[0].value not in (1, -1):
             raise ValueError("a sign comparison states +1 or -1")
-        if any(v.relation is not Relation.EQ for v in self.observed):
-            raise ValueError("observed values are stated with =")
+        bounds = [v for v in self.observed if v.relation is not Relation.EQ]
+        if any(v.relation is Relation.APPROX for v in bounds):
+            raise ValueError("observed values are stated with =, or as printed bounds")
+        if bounds and (
+            k not in (Kind.INEQUALITY, Kind.P) or stated[0].relation is Relation.EQ
+        ):
+            raise ValueError(
+                f"a printed bound ({bounds[0].printed()}) is compared only with a "
+                "stated inequality, such as p < 0.01; it cannot confirm a stated "
+                "value, so give that finding as not_verifiable (wording)"
+            )
+        if any(
+            (v.relation in _UPPER) != (stated[0].relation in _UPPER) for v in bounds
+        ):
+            raise ValueError(
+                f"a printed bound ({bounds[0].printed()}) points the other way from "
+                f"the stated {stated[0].printed()}, so it cannot show it"
+            )
         if self.span is not None:
             if (
                 k not in (Kind.PRECISION, Kind.INEQUALITY, Kind.P)
@@ -602,8 +633,8 @@ class Comparison(Frozen):
                 half = 0.5 * 10.0 ** -(self.stated[0].decimals or 0)
                 return all(abs(x - ref) <= half + slack for x in obs)
             case Kind.INEQUALITY:
-                compare = _INEQUALITIES[Relation(self.stated[0].relation)]
-                return all(compare(x, ref) for x in obs)
+                relation = Relation(self.stated[0].relation)
+                return all(_bound_holds(o, relation, ref) for o in self.observed)
             case Kind.RELATIVE:
                 bound = (self.amount or 0) * abs(ref)
                 return all(abs(x - ref) <= bound + slack for x in obs)
@@ -634,11 +665,22 @@ class Comparison(Frozen):
                 low - margin <= ref + half and high + margin >= ref - half
                 for low, high in ranges
             )
-        compare = _INEQUALITIES[relation]
-        if compare(0, 1):  # < or ≤: the low end decides
-            bound = max(ref, floor)
-            return all(compare(low - margin, bound) for low, _ in ranges)
-        return all(compare(high + margin, ref) for _, high in ranges)
+        if self.span is not None:
+            compare = _INEQUALITIES[relation]
+            if relation in _UPPER:  # the low end decides
+                return compare(ranges[0][0] - margin, max(ref, floor))
+            return compare(ranges[0][1] + margin, ref)
+        bound, sign = (max(ref, floor), -1) if relation in _UPPER else (ref, 1)
+        return all(
+            # a printed bound is exact as printed: no slack for rounding noise
+            _bound_holds(
+                o,
+                relation,
+                bound,
+                sign * (margin if o.relation is Relation.EQ else self.amount or 0.0),
+            )
+            for o in self.observed
+        )
 
     def values_text(self) -> str:
         """The stated value beside what was found, short enough for the report:
@@ -647,7 +689,12 @@ class Comparison(Frozen):
         name = s.name + (f" (for {s.subject})" if s.subject else "")
         stated = " to ".join(v.printed() for v in self.stated)
         found = ", ".join(
-            f"{v.value:.4g}" if isinstance(v.value, float) else v.printed()
+            (
+                ("" if v.relation is Relation.EQ else f"{v.relation} ")
+                + f"{v.value:.4g}"
+                if isinstance(v.value, float)
+                else v.printed()
+            )
             for v in self.observed
         )
         return f"{name} {stated} vs {found}"
@@ -805,8 +852,11 @@ class Observation(Frozen):
         elif isinstance(self.anchor, OutputAnchor):
             if not self.values:
                 raise ValueError("a printed output observation gives its values")
-            if any(v.relation is not Relation.EQ for v in self.values):
-                raise ValueError("printed output values are stated with =")
+            if any(v.relation is Relation.APPROX for v in self.values):
+                raise ValueError(
+                    "printed output values are stated with =, or as the bound "
+                    "printed (<, ≤, >, ≥)"
+                )
         if not isinstance(self.anchor, DataAnchor) and any(
             v.key is not None for v in self.values
         ):

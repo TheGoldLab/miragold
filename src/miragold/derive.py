@@ -49,7 +49,7 @@ from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path, PurePosixPath
 from typing import Literal
 
-from pydantic import ConfigDict, Field, PositiveInt
+from pydantic import ConfigDict, Field, PositiveInt, field_validator
 
 from miragold import decompose, docs, handoffs, instructions, materials, trace
 from miragold.codeindex import (
@@ -73,6 +73,7 @@ from miragold.schema import (
     Observation,
     Obtained,
     OutputAnchor,
+    Relation,
     Source,
     Value,
 )
@@ -175,10 +176,17 @@ class InOutput(Frozen):
     """The lines of the cell's output that show the value, copied exactly."""
     value: int | float
     """The value as the output prints it."""
+    relation: Literal["=", "<", "≤", ">", "≥"] = "="
+    """A bound, when the output prints one (``p<0.001``): ``"<"``."""
     name: str | None = None
     """What it is, for a value not printed in the paper."""
     unit: str | None = None
     """When the output's unit differs from the paper's."""
+
+    @field_validator("relation", mode="before")
+    @classmethod
+    def _plain_keys(cls, v: object) -> object:
+        return {"<=": "≤", ">=": "≥"}.get(v, v) if isinstance(v, str) else v
 
 
 class Cannot(Frozen):
@@ -876,13 +884,44 @@ def _in_output_problems(
             f"{where}: the quote does not show {o.value!r}; give the value as the "
             "output prints it.",
         )
+    elif o.relation != "=" and not any(
+        sign in o.quote for sign in _SIGNS[Relation(o.relation)]
+    ):
+        problems.add(
+            "bound-not-shown",
+            f"{where}: the quote shows no {o.relation!r}; give relation only when "
+            "the output prints a bound.",
+        )
+    elif o.relation == "=" and any(
+        shown_in(_printed_value(o, None), m.group(1))
+        for m in _BOUND.finditer(o.quote.replace("−", "-"))
+    ):
+        problems.add(
+            "bound-missing",
+            f"{where}: the output prints {o.value!r} as a bound; give its relation "
+            '("<" for p<0.001).',
+        )
     return problems
+
+
+_SIGNS = {
+    Relation.LT: ("<",),
+    Relation.LE: ("≤", "<="),
+    Relation.GT: (">",),
+    Relation.GE: ("≥", ">="),
+}
+"""How a printed output may write each bound."""
+
+
+_BOUND = re.compile(r"[<>≤≥]=?\s*(-?\d*\.?\d+(?:[eE][-+]?\d+)?)")
+"""A number printed after a bound sign, as in ``p<0.001``."""
 
 
 def _printed_value(o: InOutput, stated: Stated | None) -> Value:
     return Value(
         name=stated.name if stated else o.name or o.for_,
         value=o.value,
+        relation=Relation(o.relation),
         unit=o.unit or (stated.unit if stated else None),
         subject=stated.subject if stated else None,
     )
@@ -1523,7 +1562,7 @@ def _in_output_observation(
     got = _printed_value(o, stated)
     return Observation(
         source=Source.OUTPUT,
-        statement=f"the authors' notebook printed {got.name} as {o.value!r}",
+        statement=f"the authors' notebook printed {got.name} as {got.printed()}",
         obtained=Obtained.PRINTED,
         anchor=OutputAnchor(
             file=f"{settings.code.path}/{o.file.lstrip('/')}",

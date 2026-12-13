@@ -570,7 +570,8 @@ runs it. A script that fails, does not save
 a value it promised, or saves a printed number as anything but a number,
 is sent back with what went wrong. So is a setting
 whose lines do not show its value, and a printed value whose lines are not
-in the cell's saved output or do not show it. The handoff shows, below each
+in the cell's saved output or do not show it, and one that leaves out the
+bound the output prints (`p<0.001` is given with its "<"). The handoff shows, below each
 notebook cell the trace cites, what the cell printed when the authors last
 ran it (up to 40 lines; pictures and errors left out). A value quoted from
 there is marked in the report as printed by the authors' notebook, not run
