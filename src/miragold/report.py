@@ -141,6 +141,13 @@ STATUS_LABEL = {  # in the order outcomes are always listed
     Status.NOT_DESCRIBED: "Not described",
     Status.NOT_VERIFIABLE: "Not verifiable",
 }
+STATUS_MEANING = {
+    Status.CONSISTENT: "The sources agree, within the tolerance the card gives",
+    Status.DIFFERS: "The sources disagree by more than the tolerance allows",
+    Status.NOT_DESCRIBED: "One source states or does this; another that should say so does not",
+    Status.NOT_VERIFIABLE: "The sources could not be compared; the card says why",
+}
+"""What each status means, shown when the pointer rests on it."""
 STATUS_CLASS = {
     Status.CONSISTENT: "ok",
     Status.DIFFERS: "dif",
@@ -214,12 +221,20 @@ REVIEW_KEY = (
     )
     + "</p>"
 )
+NOT_TRACED_MEANING = (
+    "Not traced to evidence: not yet done, resting on a cited paper, "
+    "or an interpretation of other claims"
+)
 KEY = (
     '<div class="key">'
-    '<span><span class="sw" style="border-color:var(--ok)"></span>consistent</span>'
-    '<span><span class="sw" style="border-color:var(--dif)"></span>differs</span>'
-    '<span><span class="sw" style="border-color:var(--nd)"></span>not described</span>'
-    '<span><span class="sw" style="border-color:var(--ref);border-bottom-style:dashed">'
+    + "".join(
+        f'<span title="{STATUS_MEANING[st]}"><span class="sw" '
+        f'style="border-color:var(--{STATUS_CLASS[st]})"></span>'
+        f"{STATUS_LABEL[st].lower()}</span>"
+        for st in (Status.CONSISTENT, Status.DIFFERS, Status.NOT_DESCRIBED)
+    )
+    + f'<span title="{NOT_TRACED_MEANING}"><span class="sw" '
+    'style="border-color:var(--ref);border-bottom-style:dashed">'
     "</span>not traced / cited / interpretation</span></div>"
 )
 
@@ -939,7 +954,13 @@ class _Page:
             }
         )
         buttons = [
-            (st.value, STATUS_CLASS[st], STATUS_LABEL[st], by_status[st], "")
+            (
+                st.value,
+                STATUS_CLASS[st],
+                STATUS_LABEL[st],
+                by_status[st],
+                f' title="{STATUS_MEANING[st]}"',
+            )
             for st in STATUS_LABEL  # in a fixed order, not by count or severity
             if by_status.get(st)
         ]
@@ -1071,7 +1092,7 @@ def unsupported(c: Claim) -> bool:
 
 def chip(status: Status, text: str | None = None) -> str:
     return (
-        f'<span class="chip {STATUS_CLASS[status]}">'
+        f'<span class="chip {STATUS_CLASS[status]}" title="{STATUS_MEANING[status]}">'
         f"{escape(text or STATUS_LABEL[status])}</span>"
     )
 
@@ -1174,7 +1195,8 @@ def cells(fs: list[Finding]) -> str:
         elif states:
             st = min(states, key=RANK.get)
             out.append(
-                f'<span class="cell {STATUS_CLASS[st]}">{STATUS_LABEL[st].lower()}</span>'
+                f'<span class="cell {STATUS_CLASS[st]}" title="{STATUS_MEANING[st]}">'
+                f"{STATUS_LABEL[st].lower()}</span>"
             )
         else:
             out.append('<span class="cell none">·</span>')

@@ -1189,7 +1189,7 @@ miragold reads.
 | Obtained | How an observation was got: *quoted* (paper), *read* (code inspected), *executed* (authors' code run), *printed* (the output the authors' notebook saved, quoted, not run), *recomputed* (the audit's own computation), or *computed* (worked out by the tool from numbers the paper prints, such as p from t) |
 | Derivation | A script in `derivations/` that runs the authors' code or recomputes a value; its outputs are read back by key |
 | Finding | The comparison of sources for one facet, or for a whole procedure: a status, a neutral summary, the observations compared, and the potential effect on the result |
-| Status | *Consistent*, *Differs*, *Not described*, or *Not verifiable* (with a reason, and its kind: wording, not recomputed, not in the materials, or outside the materials) |
+| Status | *Consistent*, *Differs*, *Not described*, or *Not verifiable* (with a reason, and its kind: wording, not recomputed, not in the materials, or outside the materials). In the report, resting the pointer on a status says what it means |
 | Basis, tolerance | How sources were compared (exact, reported precision, design vs realization, direction) and how far they may differ ([0006](decisions/0006-comparison-rules.md)) |
 | Computed status | A status that follows from the stored values and tolerance, never set by hand ([0007](decisions/0007-structured-values.md)) |
 | Trace state | Whether a claim is *pending*, *traced*, traced *via dependencies* (interpretations), or *deferred* (rests on a citation) |
