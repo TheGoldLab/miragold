@@ -412,7 +412,7 @@ def _match(answer: SegmentAnswer, pending: Sequence[Handoff]) -> Handoff | Probl
     if not pending:
         return Problem(
             "no-handoff-waiting",
-            "No handoff is waiting for an answer; run miragold handoff segment.",
+            handoffs.none_waiting("segment"),
         )
     if not fits:
         return Problem(
@@ -450,7 +450,7 @@ def import_answer(
             return None, [
                 Problem(
                     "no-handoff-waiting",
-                    f"No handoff named {handoff} is waiting for an answer.",
+                    handoffs.none_waiting("segment", handoff),
                 )
             ]
     else:

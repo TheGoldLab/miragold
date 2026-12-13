@@ -149,6 +149,20 @@ def claims_problems(answered: Sequence[str], task: Collection[str]) -> Problems:
     return problems
 
 
+REDO = (
+    "To redo a task whose answer was accepted, import the new reply with "
+    "--handoff <task> --replace."
+)
+"""How to replace an accepted answer, for messages that find no task waiting."""
+
+
+def none_waiting(step: str, name: str | None = None) -> str:
+    """The message for an answer that no waiting handoff is for."""
+    if name is not None:
+        return f"No handoff named {name} is waiting for an answer. {REDO}"
+    return f"No handoff is waiting for an answer; run miragold handoff {step}. {REDO}"
+
+
 def choose[H](
     pending: Sequence[H],
     name: str | None,
@@ -160,13 +174,13 @@ def choose[H](
     holding the claims it answers."""
     if name is not None:
         found = [h for h in pending if h.name == name]
-        missing = f"No handoff named {name} is waiting for an answer."
+        missing = none_waiting(step, name)
     else:
         found = [h for h in pending if answered and set(answered) <= set(claims_of(h))]
         missing = (
             "The answer's claims are not all in any one handoff waiting for an "
             f"answer; run miragold handoff {step}, or say which handoff it "
-            "answers with --handoff."
+            f"answers with --handoff. {REDO}"
         )
     if not found:
         return Problem("no-handoff-waiting", missing)

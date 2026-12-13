@@ -598,7 +598,7 @@ def _match(answer: DecomposeAnswer, pending: Sequence[Handoff]) -> Handoff | Pro
     if not pending:
         return Problem(
             "no-handoff-waiting",
-            "No handoff is waiting for an answer; run miragold handoff decompose.",
+            handoffs.none_waiting("decompose"),
         )
     if not fits:
         return Problem(
@@ -632,7 +632,7 @@ def import_answer(
             return None, [
                 Problem(
                     "no-handoff-waiting",
-                    f"No handoff named {handoff} is waiting for an answer.",
+                    handoffs.none_waiting("decompose", handoff),
                 )
             ]
     else:

@@ -325,15 +325,14 @@ def test_import_returns_problems_and_saves_nothing(tmp_path):
 
 def test_import_needs_a_waiting_handoff(tmp_path):
     ws = workspace_with(tmp_path)
-    assert import_answer(ws, reply(GOOD), "M")[1] == [
-        "No handoff is waiting for an answer; run miragold handoff segment."
-    ]
+    assert import_answer(ws, reply(GOOD), "M")[1] == [handoffs.none_waiting("segment")]
+    assert "--handoff <task> --replace" in handoffs.none_waiting("segment")
     write_handoffs(ws)
     claim = {**GOOD[0], "id": "R7.1.a", "paragraph": "R7.1", "quote": "x"}
     assert "not all in any one handoff" in import_answer(ws, reply([claim]), "M")[1][0]
-    assert import_answer(ws, reply(GOOD), "M", handoff="segment-R9.9")[1] == [
-        "No handoff named segment-R9.9 is waiting for an answer."
-    ]
+    (named,) = import_answer(ws, reply(GOOD), "M", handoff="segment-R9.9")[1]
+    assert named.startswith("No handoff named segment-R9.9 is waiting for an answer.")
+    assert named.endswith("--handoff <task> --replace.")
 
 
 def test_ambiguous_reply_asks_for_the_handoff(tmp_path):

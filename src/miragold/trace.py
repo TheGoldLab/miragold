@@ -1532,7 +1532,7 @@ def import_answer(
             return None, [
                 Problem(
                     "no-handoff-waiting",
-                    "No handoff is waiting for an answer; run miragold handoff trace.",
+                    handoffs.none_waiting("trace"),
                 )
             ]
         return None, [

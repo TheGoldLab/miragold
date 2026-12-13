@@ -226,7 +226,7 @@ def import_answer(
         return None, [
             Problem(
                 "no-handoff-waiting",
-                "No handoff is waiting for an answer; run miragold handoff header.",
+                handoffs.none_waiting("header"),
             )
         ]
     chosen = pending[0]

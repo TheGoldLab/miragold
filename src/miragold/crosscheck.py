@@ -595,7 +595,7 @@ def import_answer(
         return None, [
             Problem(
                 "no-handoff-waiting",
-                "No handoff is waiting for an answer; run miragold handoff crosscheck.",
+                handoffs.none_waiting("crosscheck"),
             )
         ]
     chosen = pending[0]

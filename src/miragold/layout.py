@@ -893,7 +893,7 @@ def import_answer(
         return None, [
             Problem(
                 "no-handoff-waiting",
-                "No handoff is waiting for an answer; run miragold handoff layout.",
+                handoffs.none_waiting("layout"),
             )
         ]
     chosen = pending[0]
