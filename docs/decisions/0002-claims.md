@@ -28,7 +28,7 @@ facet-level comparison is needed to find and explain them.
 - 2026-10-30: Figure legends and tables are segmented alongside the Results
   in the example audits; legend claims that repeat a Results claim are
   linked to it (`restates`). Questions they raised for the segmentation
-  rules are listed in [design.md](../design.md#open-questions).
+  rules were listed in design.md at the time.
 - 2026-10-30: How statements are split into claims, from re-reading the
   example audits for merged claims. Several values of one statement stay one
   claim and are checked by scope within it ("rates rose in both groups, by 12
