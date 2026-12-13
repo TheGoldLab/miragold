@@ -1,7 +1,9 @@
 # User guide
 
 How to audit a paper with miragold, step by step. The [README](../README.md)
-says how to install the tool and try the example audit first.
+says how to install the tool and try the example audit first. Terms such as
+*facet*, *observation*, and *finding* are defined in the
+[Glossary](#glossary).
 
 Contents: [What you need](#what-you-need) ·
 [The guided audit](#the-guided-audit) ·
@@ -570,7 +572,9 @@ they are redone.
 
 Where a value has to be reproduced, a derivation recomputes it: a script in
 `derivations/` that runs the authors' code or recomputes the value from
-the data. An assistant writes one for every ten claims or so:
+the data. An assistant writes one for every ten claims or so. Before
+running the authors' code, read [Practical advice](#practical-advice):
+code rarely runs as received.
 
 ```
 miragold handoff derive              # writes work/derive/handoffs/*.md

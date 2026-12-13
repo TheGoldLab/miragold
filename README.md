@@ -24,20 +24,25 @@ This tool has been designed and tested primarily using neuroscience studies and 
    each claim into the parts that can be checked, and finds the Methods
    passages and code lines behind each. The tool writes the instructions and
    checks every answer against the paper and the code before accepting it.
-4. **Re-derive claims.** Where a number has to be reproduced, a short script
-   reruns the authors' code or recomputes it from the data.
-5. **Record results.** Claims, evidence, and comparisons are assembled into
-   one record. Whether sources agree is computed from the values, never
-   typed in.
-6. **Check claims.** The tool checks every quote, code line, checksum, and
-   value in the record against the materials, and lists numbers and
-   comparisons in the paper that no claim covers.
+4. **Re-derive claims.** Where a number has to be reproduced, the
+   assistant writes a short script that reruns the authors' code or
+   recomputes it from the data, and the tool runs it.
+5. **Record results.** The assistant says what each source states for
+   each claim, and the tool assembles the answers into one record. Whether
+   sources agree is computed from the values, never typed in.
+6. **Check claims.** The assistant says which values, printed in
+   different claims, are about the same thing. The tool checks every
+   quote, code line, checksum, and value in the record against the
+   materials, and lists numbers and comparisons in the paper that no claim
+   covers.
 7. **Report and review.** The tool writes the report; a person reviews it in
    the browser, confirming or correcting each claim and finding, with a
    reason if they choose to give one.
 
 The tool guides every step (`miragold audit`), with whichever AI
-assistant you have; the review in step 7 is yours. The
+assistant you have; the review in step 7 is yours. A chat or coding
+assistant uses your own subscription; letting the tool ask Claude itself
+costs money ([API mode](docs/guide.md#api-mode) says how much). The
 [user guide](docs/guide.md) covers every step.
 
 ## What works, and what does not yet
