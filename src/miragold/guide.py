@@ -801,8 +801,15 @@ class Guide:
                 "a time: each one's reading counts against the same usage limit. "
                 "Each helper checks each reply as soon as it is written, with\n"
                 f"  miragold import {step} {self.workspace / work / INBOX}/<task>.txt "
-                f'{self.workspace} --handoff <task> --by "{self.by or "<who>"}"\n'
-                f"and does not run miragold audit, which rewrites the task files. "
+                f'{self.workspace} --handoff <task> --by "<its own model>"\n'
+                "naming the model the helper runs on"
+                + (
+                    f", which may not be the one named at setup ({self.by})"
+                    if self.by
+                    else ""
+                )
+                + ", so the record names the model that wrote each answer. It does "
+                "not run miragold audit, which rewrites the task files. "
                 "Run it once when all are done."
                 if len(waiting) > 1
                 else ""

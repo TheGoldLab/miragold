@@ -613,8 +613,9 @@ def test_helpers_working_at_once_are_told_how_to_check_each_reply(tmp_path):
     assert "run only two or three at a time" in text
     assert (
         f"  miragold import trace {ws}/work/trace/inbox/<task>.txt {ws} "
-        '--handoff <task> --by "Test assistant"'
+        '--handoff <task> --by "<its own model>"'
     ) in text
+    assert "not be the one named at setup (Test assistant)" in text
     assert "working at once" not in g.tell_assistant("trace", [one])  # one task
 
 
