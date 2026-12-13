@@ -32,7 +32,7 @@ comparison:
 | `basis` | For | Comparisons it may use |
 |---|---|---|
 | `exact` | counts, identities, codings, code settings, named tests: any mismatch differs | `exact` |
-| `reported_precision` | a reported statistic against the audit's recomputation from the same data | `precision`, `inequality` (for "p < 0.001"), `relative` (for hedged values), `p` (for any p value) |
+| `reported_precision` | a reported statistic against the audit's recomputation from the same data | `precision`, `inequality` (for "p < 0.001"), `relative` (for hedged values), `range` (for a stated range), `p` (for any p value) |
 | `design_vs_realization` | a stated design (a probability, a duration, a range) against the recorded trials | `relative`, `absolute`, `range` |
 | `direction` | words such as "higher" or "increased" against the direction in the data | `sign`, `inequality` |
 
@@ -68,7 +68,13 @@ give that prediction as `predicted`. Never set a status by a p-value.
   ±2 percentage points (`absolute`, 2); design durations, rates, and other
   continuous values ±5% (`relative`, 0.05); hedged wording ("~",
   "approximately") ±10% (`relative`, 0.1), unless the wording implies a
-  tighter bound.
+  tighter bound. For a hedged `range` ("~2–4"), how far each end is
+  widened, as a fraction (0.1 by default). The report prints the amount
+  you give, so choose it for the wording.
+- A stated range ("2–4 steps", "between 200 and 400 ms") is one `range`
+  comparison, low and high, against the values it describes: the printed
+  or recomputed ends of the same spread (such as the quartiles), or every
+  value. Do not compare its ends one by one with a median or a mean.
 - `hedge` (optional): the wording that set the tolerance ("~80"), or that
   an inequality reads ("no reliable difference", read as p ≥ 0.05).
 - `negated` (optional): `true` when the two sources use opposite sign

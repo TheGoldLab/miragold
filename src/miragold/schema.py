@@ -259,7 +259,8 @@ class Kind(StrEnum):
     ABSOLUTE = "absolute"
     """Observed within ``amount`` (in the values' unit) of the reference."""
     RANGE = "range"
-    """Every observed value within the stated low and high values."""
+    """Every observed value within the stated low and high values; a hedged
+    range ("~2–4") is widened at each end by ``amount``, a fraction."""
     SIGN = "sign"
     """Observed has the stated sign (stated value +1 or -1)."""
     P = "p"
@@ -276,7 +277,13 @@ P_PLACES = 3
 
 _KINDS_FOR_BASIS = {
     Basis.EXACT: {Kind.EXACT},
-    Basis.REPORTED_PRECISION: {Kind.PRECISION, Kind.INEQUALITY, Kind.RELATIVE, Kind.P},
+    Basis.REPORTED_PRECISION: {
+        Kind.PRECISION,
+        Kind.INEQUALITY,
+        Kind.RELATIVE,
+        Kind.RANGE,
+        Kind.P,
+    },
     Basis.DESIGN_VS_REALIZATION: {Kind.RELATIVE, Kind.ABSOLUTE, Kind.RANGE},
     Basis.DIRECTION: {Kind.SIGN, Kind.INEQUALITY},
 }
@@ -513,7 +520,8 @@ class Comparison(Frozen):
     predicted: Value | None = None
     amount: float | None = Field(default=None, gt=0)
     """Tolerance for ``relative`` (a fraction, 0.05 for ±5%) or ``absolute``
-    (in the values' unit); for ``p``, an optional margin for resampling error."""
+    (in the values' unit); for a hedged ``range``, how far each end is
+    widened (a fraction); for ``p``, an optional margin for resampling error."""
     hedge: str | None = None
     """Wording that set the tolerance, e.g. ``~140``; for an inequality, the
     wording it reads, e.g. ``no reliable difference`` read as p ≥ 0.05; for a
@@ -532,10 +540,16 @@ class Comparison(Frozen):
         k, stated = self.kind, self.stated
         if (len(stated) == 2) != (k is Kind.RANGE):
             raise ValueError("range compares against two stated values; others one")
+        hedged_range = k is Kind.RANGE and any(
+            v.relation is Relation.APPROX for v in stated
+        )
         if k is not Kind.P and (self.amount is not None) != (
-            k in (Kind.RELATIVE, Kind.ABSOLUTE)
+            k in (Kind.RELATIVE, Kind.ABSOLUTE) or hedged_range
         ):
-            raise ValueError("amount is required for relative and absolute only")
+            raise ValueError(
+                "amount is required for relative, absolute, and a hedged range "
+                "(~2–4), and for no other comparison"
+            )
         if self.predicted is not None and k not in (
             Kind.EXACT,
             Kind.RELATIVE,
@@ -560,9 +574,9 @@ class Comparison(Frozen):
                 raise ValueError(
                     "an inequality comparison needs a stated <, ≤, >, or ≥"
                 )
-        elif k is Kind.RELATIVE:
+        elif k in (Kind.RELATIVE, Kind.RANGE):
             if not relations <= {Relation.EQ, Relation.APPROX}:
-                raise ValueError("a relative comparison needs a stated = or ~ value")
+                raise ValueError(f"a {k} comparison needs stated = or ~ values")
         elif relations != {Relation.EQ}:
             raise ValueError(f"a {k} comparison needs a stated = value")
         if k is Kind.PRECISION and stated[0].decimals is None:
@@ -664,11 +678,18 @@ class Comparison(Frozen):
             case Kind.ABSOLUTE:
                 return all(abs(x - ref) <= (self.amount or 0) + slack for x in obs)
             case Kind.RANGE:
-                low, high = (float(v.value) for v in self.stated)
+                low, high = self._range()
                 return all(low - slack <= x <= high + slack for x in obs)
             case Kind.SIGN:
                 return all(math.copysign(1, x) == ref and x != 0 for x in obs)
         raise AssertionError(k)
+
+    def _range(self) -> tuple[float, float]:
+        """:attr:`Kind.RANGE`: the stated ends, each widened by ``amount``
+        (a fraction of itself) when the range is hedged."""
+        low, high = (float(v.value) for v in self.stated)
+        a = self.amount or 0.0
+        return low - a * abs(low), high + a * abs(high)
 
     def _p_agrees(self, ref: float, obs: list[float], slack: float) -> bool:
         """:attr:`Kind.P`: each observed value, or its span, widened by
@@ -762,6 +783,10 @@ class Comparison(Frozen):
             text = (
                 f"all values within the stated range ({low.value}–{high.value}{unit})"
             )
+            if self.amount:
+                places = max(_decimals_of(float(v.value)) for v in self.stated) + 1
+                wide = "–".join(_fmt(x, places) for x in self._range())
+                text += f", each end ±{self.amount * 100:g}% ({wide}{unit})"
         elif k is Kind.SIGN:
             sign = "positive" if self.stated[0].value > 0 else "negative"
             if self.hedge:  # the words that state the direction, e.g. "higher"

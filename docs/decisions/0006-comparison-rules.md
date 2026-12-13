@@ -91,3 +91,12 @@ tolerance while the pooled values did not, as for subject B above.
   so. A flag was chosen over a computed negated item, as for unit
   changes, because the assistant, not the tool, can tell that the two
   sources mean the same quantity. Compare v12.
+- 2026-12-13: **Hedged ranges.** A range comparison took only stated
+  "=" ends, so a hedged range ("~2–4") was compared end by end with
+  `relative`, against a median and a quartile, and a value inside the
+  range could differ. A range may now have "~" ends; it is then widened
+  at each end by `amount`, a fraction, and the report prints the stated
+  and the widened range. Range is also allowed on the reported-precision
+  basis, for a range a result states. The instructions say to compare a
+  range with the values it describes (the ends of the same spread, or
+  every value), not end by end with a summary. Compare v13.

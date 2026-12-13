@@ -403,6 +403,13 @@ PREDICTED = obs_value(420.0, unit="ms")
          (obs_value(200.5, "min"), obs_value(1499.9, "max")), DVR, {}, Status.CONSISTENT),
         (Kind.RANGE, (v(200, "min"), v(1500, "max")),
          (obs_value(200.5, "min"), obs_value(1500.4, "max")), DVR, {}, Status.DIFFERS),
+        # hedged "~2–4" widened 10% at each end (1.8–4.4), against the quartiles
+        (Kind.RANGE, (v(2, "low", relation=Relation.APPROX), v(4, "high")),
+         (obs_value(1.9, "low"), obs_value(4.3, "high")), RP,
+         {"amount": 0.10, "hedge": "~2–4"}, Status.CONSISTENT),
+        (Kind.RANGE, (v(2, "low", relation=Relation.APPROX), v(4, "high")),
+         (obs_value(1.7, "low"), obs_value(4.3, "high")), RP,
+         {"amount": 0.10, "hedge": "~2–4"}, Status.DIFFERS),
         (Kind.SIGN, v(1, "rho"), obs_value(-0.31, "rho"), Basis.DIRECTION, {},
          Status.DIFFERS),
         (Kind.SIGN, v(1, "rho"), obs_value(0, "rho"), Basis.DIRECTION, {},
@@ -839,3 +846,18 @@ def test_a_sign_convention_compares_the_observed_values_negated():
             observed=(Value(name="p", value=0.03),),
             negated=True,
         )
+
+
+def test_a_hedged_range_needs_an_amount_and_says_how_far_it_is_widened():
+    low, high = v(2, "low", relation=Relation.APPROX), v(4, "high")
+    with pytest.raises(ValidationError, match="hedged range"):
+        Comparison(kind=Kind.RANGE, stated=(low, high), observed=(obs_value(3),))
+    with pytest.raises(ValidationError, match="hedged range"):
+        Comparison(kind=Kind.RANGE, stated=(v(2), v(4)), observed=(obs_value(3),),
+                   amount=0.1)  # fmt: skip
+    c = Comparison(kind=Kind.RANGE, stated=(low, high), observed=(obs_value(3),),
+                   amount=0.1, hedge="~2–4")  # fmt: skip
+    assert c.describe() == (
+        "hedged “~2–4”: all values within the stated range (2–4), "
+        "each end ±10% (1.8–4.4)"
+    )

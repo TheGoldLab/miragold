@@ -712,7 +712,9 @@ comparisons; the tool computes each status from the values. Where the two
 sources use opposite sign conventions (a loss printed as −5, stored in the
 code as a cost of 5), a comparison can say so, and the observed values are
 compared with their sign reversed; the report states it beside the
-tolerance. A finding the
+tolerance. A stated range ("~2–4 steps") is compared as one range with the
+values it describes, such as the quartiles; a hedged one is widened at
+each end by the amount the reply gives, and the report prints both. A finding the
 record's rules refuse (a comparison with one source, a status that
 contradicts the values) is sent back with the reason. A finding that is
 *not verifiable* gives its reason and one of four kinds of reason:
