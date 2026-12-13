@@ -34,7 +34,7 @@ from collections import Counter
 from collections.abc import Sequence
 from pathlib import Path, PurePosixPath
 
-from pydantic import Field, ValidationError
+from pydantic import Field, ValidationError, field_validator
 
 from miragold import decompose, derive, handoffs, instructions, segment, stats, trace
 from miragold.handoffs import AnswerError, Problem, Problems
@@ -102,6 +102,12 @@ class ComparisonAnswer(Frozen):
     hedge: str | None = None
     negated: bool = False
     """The sources use opposite sign conventions (:attr:`Comparison.negated`)."""
+
+    @field_validator("stated", "observed", mode="before")
+    @classmethod
+    def _one_label(cls, v: object) -> object:
+        """A single label or sign may be given without a list (``"+"``)."""
+        return (v,) if isinstance(v, str) else v
 
 
 class FindingAnswer(Frozen):

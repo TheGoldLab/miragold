@@ -1037,8 +1037,13 @@ class Finding(Frozen):
         obtained = [v for o in self.observations if not is_stated(o) for v in o.values]
         for c in self.comparisons:
             if c.kind not in _KINDS_FOR_BASIS[self.basis]:
+                fits = sorted(
+                    b.value for b, ks in _KINDS_FOR_BASIS.items() if c.kind in ks
+                )
                 raise ValueError(
-                    f"a {c.kind} comparison does not fit basis {self.basis}"
+                    f"a {c.kind} comparison does not fit basis {self.basis}; it fits "
+                    f"{' or '.join(fits)}. A finding has one basis: give comparisons "
+                    "on another basis their own finding, with a scope for each"
                 )
             if any(v not in stated for v in c.stated):
                 raise ValueError(

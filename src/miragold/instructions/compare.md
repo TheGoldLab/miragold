@@ -1,6 +1,6 @@
 ---
 step: compare
-version: 12
+version: 13
 ---
 
 # Compare what each source says about each claim
@@ -74,7 +74,7 @@ give that prediction as `predicted`. Never set a status by a p-value.
   stored in the code as a cost of 5. The observed values are compared
   with their sign reversed, and the report says so. Not for p values or
   printed bounds; a sign that differs for any other reason differs.
-- For `sign`, `stated` is `"+"` or `"-"`, the direction the words state,
+- For `sign`, `stated` is `["+"]` or `["-"]`, the direction the words state,
   and `hedge` gives those words ("higher in block A"); the Results or
   Methods item with the words must be among the finding's observations.
   The observed value is the signed quantity, such as the difference in
@@ -101,7 +101,11 @@ give that prediction as `predicted`. Never set a status by a p-value.
   the status from the comparisons: do not give one.
 - Otherwise, a `status`:
   - `consistent` or `differs`, with a `basis` (usually `exact`) and a
-    `tolerance` saying what had to match ("same exclusion rule");
+    `tolerance` saying what had to match ("same exclusion rule"). A
+    finding differs only when a reader following one source would get a
+    different result from the other. The same event in other words ("stimulus
+    onset" and "the first frame showing the stimulus") is consistent. So is a code branch that never runs: before reading a
+    branch, check where the value it tests is set;
   - `not_described`, when a source is silent on what another states or
     does: give the silent sources in `not_described_in` (`methods`,
     `code`, `data`, `output`, `results`). The legend of a figure the claim
@@ -152,7 +156,7 @@ nothing else, in this form:
 
 ```json
 {
-  "instructions": "compare v12",
+  "instructions": "compare v13",
   "claims": [
     {"claim": "R1.2.a",
      "findings": [

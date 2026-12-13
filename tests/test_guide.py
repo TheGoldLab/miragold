@@ -139,7 +139,7 @@ def replies(ws):
         f"{json.dumps(answer)}\n\n```python\n{script}```\n", encoding="utf-8"
     )
     out["derive"] = str(path)
-    save("compare", {"instructions": "compare v12", "claims": [{"claim": "R1.1.a",
+    save("compare", {"instructions": "compare v13", "claims": [{"claim": "R1.1.a",
         "findings": [{"facet": "quantity", "observations": ["O1", "O3"],
          "basis": "reported_precision",
          "comparisons": [{"kind": "precision", "stated": ["O1.v1"], "observed": ["O3.v1"]}],

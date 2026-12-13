@@ -23,7 +23,7 @@ def derived(ws):  # noqa: F811
 
 
 def answer(*findings):
-    return json.dumps({"instructions": "compare v12", "claims": [
+    return json.dumps({"instructions": "compare v13", "claims": [
         {"claim": "R1.1.a", "findings": list(findings)}]})  # fmt: skip
 
 
@@ -105,6 +105,11 @@ def test_a_finding_the_record_would_refuse_is_sent_back(derived):
         derived, answer({**PRECISION, "status": "differs"}, SILENT), "T"
     )
     assert "contradicts the comparisons" in problems[0]
+    # a comparison on another basis is sent back with what to do
+    off_basis = {**PRECISION, "basis": "exact"}
+    _, problems = compare.import_answer(derived, answer(off_basis, SILENT), "T")
+    assert "it fits reported_precision" in problems[0]
+    assert "their own finding" in problems[0]
 
 
 def test_a_direction_stated_in_words_is_compared_by_sign(derived):
@@ -117,7 +122,10 @@ def test_a_direction_stated_in_words_is_compared_by_sign(derived):
     assert [p.kind for p in problems] == ["unknown-label"]
     assert "needs the words" in problems[0]
 
-    saved, problems = compare.import_answer(derived, answer(sign, SILENT), "T")
+    # a bare "+" and a bare label are read as one-item lists
+    bare = {**sign, "comparisons": [{**sign["comparisons"][0], "stated": "+",
+                                     "observed": "O2.v1"}]}  # fmt: skip
+    saved, problems = compare.import_answer(derived, answer(bare, SILENT), "T")
     assert problems == [] and saved is not None
     [found, _] = compare.read_accepted(derived)[0].findings
     assert found.status is Status.CONSISTENT
@@ -157,7 +165,7 @@ def test_claims_share_a_task_and_every_one_needs_findings(ws_two):  # noqa: F811
 
     a = {"claim": "R1.1.a", "findings": [finding("O1", "O2")]}
     b = {"claim": "R1.1.b", "findings": [finding("O3", "O4")]}
-    reply_ = {"instructions": "compare v12", "claims": [a]}
+    reply_ = {"instructions": "compare v13", "claims": [a]}
     _, problems = compare.import_answer(ws_two, json.dumps(reply_), "T")
     assert [p.kind for p in problems] == ["claim-missing"]
     reply_["claims"] = [a, b]
