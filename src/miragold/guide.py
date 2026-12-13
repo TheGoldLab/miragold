@@ -96,8 +96,9 @@ audit:
 materials:
   manuscript:
     path: manuscript/paper.pdf      # FILL IN: the paper, in materials/
-    # Put the article's XML file beside the PDF if there is one: its
-    # paragraphs are exact (docs/guide.md, "Getting the article's XML").
+    # Put the article's XML file, or the authors' Word file the PDF was
+    # saved from, beside the PDF if there is one: its paragraphs are exact
+    # (docs/guide.md, "Getting the article's XML", "The authors' Word file").
     received_from: ""               # where it came from (journal page, preprint)
   code:
     path: code                      # the tool downloads the code here
@@ -1101,8 +1102,12 @@ class Guide:
                 self.say("\nStopped. Run miragold audit again to pick up here.")
             else:
                 self.say(
-                    "\nStopped at a question for the user. Ask the user to run "
-                    f"miragold audit {self.workspace} in a terminal and answer it."
+                    "\nStopped at the question above, which is the user's to "
+                    "answer. Put it to the user with its choices. Then either "
+                    f"the user runs miragold audit {self.workspace} in a "
+                    "terminal and answers it, or you pass on their answers, "
+                    "one line each, on standard input: printf '<answer>\\n' | "
+                    f"miragold audit {self.workspace}"
                 )
         except Exception as e:
             self.record("audit", outcome="failed", error=e)

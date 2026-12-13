@@ -98,6 +98,10 @@ questions, tell the assistant:
 Run miragold audit my-audit and do the tasks it gives you.
 ```
 
+If the assistant runs the guide before you have answered, it stops at the
+first question and shows it; the assistant puts it to you and can pass
+your answers on.
+
 When the assistant runs it, the guide lists the tasks waiting and where
 each reply goes: `work/<step>/inbox/<task>.txt`. Each run checks every
 reply in the inbox, keeps the good ones in `work/<step>/replies/`, writes
@@ -314,7 +318,18 @@ record that quotes are checked against) and put both in
 lock files do not count). The manifest names the PDF. The tool reads the
 paragraphs from the Word file, including legends in text boxes, and finds
 each sentence in the PDF for its page, as for the XML; an XML file beside
-the PDF is used instead if there is one.
+the PDF is used instead if there is one. Name the Word file in the
+manifest too, under the manuscript, so `miragold check` notices if it
+changes (the paragraphs, and so the claim IDs, come from it):
+
+```yaml
+  manuscript:
+    path: manuscript/paper.pdf
+    made_from:
+      path: manuscript/paper.docx
+      sha256: 0123abc...
+      how: saved as PDF by Word
+```
 
 ## 2. Extract information
 
@@ -961,7 +976,10 @@ can tell which paper the quotes come from.
 If someone has made a claim graph of the paper, copy it, as received, into
 `materials/mira/`, and list it in the manifest with its checksum, under
 `materials: mira:` as for data. It may be in the claim-graphs JSON format (nodes with an
-`anchor`, the paper's words each comes from) or in MIRA's JSON-LD.
+`anchor`, the paper's words each comes from) or in MIRA's JSON-LD. If you
+make one yourself with the claim-graphs tools, keep them in their own
+environment: from a terminal where miragold's is active, start them with
+`env -u VIRTUAL_ENV`, or their packages are installed into miragold's.
 `miragold check` then finds each node's quotes in the paper and links the
 node to every claim whose quote shares at least 10 characters with it,
 ignoring case, spacing, and the style of quote marks and dashes. Each link
