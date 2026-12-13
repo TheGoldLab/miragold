@@ -56,7 +56,7 @@ from pathlib import Path
 from pypdf import PdfReader
 from pypdf.errors import PyPdfError
 
-from miragold import docx, grobid, numbering, pictures
+from miragold import docx, graph, grobid, numbering, pictures
 from miragold.equations import (
     EQUATIONS_FILE,
     PICTURES,
@@ -326,6 +326,7 @@ def extract(
     (workspace / PARAGRAPHS).write_text(
         json.dumps(paragraphs, indent=1, ensure_ascii=False) + "\n", encoding="utf-8"
     )
+    graph.write_text(workspace)
     if pdf is not None and any(r["box"] for r in records):
         try:
             draw_equations(folder, pdf, records)

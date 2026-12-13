@@ -49,12 +49,15 @@ from typing import Any, NamedTuple
 
 from miragold.paragraphs import PARAGRAPHS, Paragraph, read_paragraphs
 from miragold.schema import AuditRecord, ClaimId, Frozen
+from miragold.sections import FRONT
 from miragold.words import plural
 
 GRAPHS = PurePosixPath("materials/mira")
 """Where an audit keeps the claim graphs made of its paper, as received."""
 LINKS = PurePosixPath("work/mira/links.json")
 """Where :func:`write` saves each graph's nodes and the claims they link to."""
+TEXT = PurePosixPath("work/mira/text.txt")
+"""The paper's text for making a claim graph from (:func:`write_text`)."""
 MIN_OVERLAP = 10
 """Fewest characters (spaces not counted) a node's quote and a claim's
 quote must share to be linked."""
@@ -368,6 +371,24 @@ def _link(
             )
         )
     return tuple(out)
+
+
+def write_text(workspace: Path) -> Path:
+    """Write the extracted paragraphs as plain text to :data:`TEXT`, for a
+    graph maker to quote from, so that its quotes are found here: each
+    paragraph in order, a blank line between, and each section's name on a
+    line of its own where the section changes (none for the front matter).
+    Rewritten whenever the paragraphs are."""
+    blocks, last = [], None
+    for e in json.loads((workspace / PARAGRAPHS).read_text(encoding="utf-8")):
+        if e["section"] != last and e["section"] != FRONT:
+            blocks.append(e["section"])
+        last = e["section"]
+        blocks.append(e["text"].strip())
+    path = workspace / TEXT
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("\n\n".join(blocks) + "\n", encoding="utf-8")
+    return path
 
 
 def links(workspace: Path, record: AuditRecord) -> Links | None:

@@ -992,6 +992,10 @@ If someone has made a claim graph of the paper, copy it, as received, into
 make one yourself with the claim-graphs tools, keep them in their own
 environment: from a terminal where miragold's is active, start them with
 `env -u VIRTUAL_ENV`, or their packages are installed into miragold's.
+Give them the paper's text as `work/mira/text.txt`, which `miragold
+extract` writes from the extracted paragraphs (and rewrites when the
+layout step changes them), so the graph quotes the same text the nodes
+are matched against.
 `miragold check` then finds each node's quotes in the paper and links the
 node to every claim whose quote shares at least 10 characters with it,
 ignoring case, spacing, and the style of quote marks and dashes. Each link
@@ -1120,6 +1124,7 @@ everything in it by these fixed paths:
 | `work/<step>/` | Handoffs to an assistant, its accepted answers, every reply it gave (`replies/`, unless you saved them as files yourself), and a coding assistant's replies still to check (`inbox/`) (steps 3 to 6, and the report's header in step 7). For a coding assistant, each step's instructions (`instructions.md`), in `work/trace/` what every trace task shares: the Methods (`methods.md`), a map of the code (`code.md`), and each notebook's code cells (`notebooks/`), and in `work/derive/` the notes on the authors' documentation (`docs.md`) |
 | `work/checks.json` | The results of the latest `miragold check` |
 | `work/crosscheck/findings.json` | Values printed in more than one claim, compared (step 6); the handoff and answer that grouped them are beside it, as for every step |
+| `work/mira/text.txt` | The extracted paragraphs as plain text, for making a claim graph from (from `miragold extract`) |
 | `work/mira/links.json` | Each claim graph's nodes and edges, and the claims the nodes are linked to (from `miragold check`, when `materials/mira/` has a graph) |
 | `work/feedback/` | The feedback report and its log |
 | `derivations/` | Scripts that rerun the authors' code or recompute values (one for each task an assistant did, named for its claims, step 4); their outputs in `derivations/output/` |

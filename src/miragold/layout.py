@@ -54,7 +54,7 @@ from typing import Annotated, Literal
 
 from pydantic import BeforeValidator, Field
 
-from miragold import handoffs, instructions, segment
+from miragold import graph, handoffs, instructions, segment
 from miragold.coverage import sentences
 from miragold.handoffs import AnswerError, Problem, Problems
 from miragold.paragraphs import (
@@ -928,6 +928,7 @@ def import_answer(
     path.write_text(
         json.dumps(new, indent=1, ensure_ascii=False) + "\n", encoding="utf-8"
     )
+    graph.write_text(workspace)
     record = Accepted(
         handoff=chosen.name,
         drafted_by=drafted_by,

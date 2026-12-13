@@ -259,3 +259,21 @@ def test_a_quote_not_found_is_explained_with_what_to_do(ws):
     text = graph.describe(graph.links(ws, record(ws)))
     assert "1 with a quote not found in the paper" in text
     assert "quoting this version of the paper" in text
+
+
+def test_the_text_for_a_graph_maker_is_the_extracted_paragraphs(tmp_path):
+    entries = [
+        {"section": "Front matter", "paragraph": 1, "text": "Tone learning"},
+        {"section": "Results › Speed", "paragraph": 1, "text": "Mice were fast. "},
+        {"section": "Results › Speed", "paragraph": 2, "text": "Rats were slow."},
+        {"section": "Methods", "paragraph": 1, "text": "Mice pressed a lever."},
+    ]
+    path = tmp_path / "work" / "extract" / "paragraphs.json"
+    path.parent.mkdir(parents=True)
+    path.write_text(json.dumps(entries), encoding="utf-8")
+    written = graph.write_text(tmp_path)
+    assert written == tmp_path / graph.TEXT
+    assert written.read_text(encoding="utf-8") == (
+        "Tone learning\n\nResults › Speed\n\nMice were fast.\n\nRats were slow."
+        "\n\nMethods\n\nMice pressed a lever.\n"
+    )
