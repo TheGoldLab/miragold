@@ -44,7 +44,7 @@ it.
 ## Why
 
 The finding then says what is true: the paper's number matches what the
-authors' code printed, and the audit did not rerun it. The reader can
+authors' code printed, though that code was not run again. The reader can
 weigh that, which *Not verifiable* did not allow.
 
 A new outcome, *consistent with the printed output*, was considered. It
