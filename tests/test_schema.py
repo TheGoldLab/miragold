@@ -34,12 +34,14 @@ from miragold.schema import (
     Value,
 )
 
-CLAIM_TEXT = "Accuracy increased with stimulus strength (β = 0.42, p < .001; Fig. 2a)"
+CLAIM_TEXT = (
+    "Widget yield increased with knob rotation (\u03b2 = 0.42, p < .001; Fig. 2a)"
+)
 
 
 def ms_anchor(quote: str = CLAIM_TEXT, section: str = "Results") -> ManuscriptAnchor:
     return ManuscriptAnchor(
-        file="manuscript.pdf",
+        file="synthetic_paper.pdf",
         section=section,
         paragraph=3,
         char_start=0,
@@ -50,18 +52,18 @@ def ms_anchor(quote: str = CLAIM_TEXT, section: str = "Results") -> ManuscriptAn
 
 def code_anchor() -> CodeAnchor:
     return CodeAnchor(
-        file="analysis/fit_glm.m",
+        file="analysis/fit_widgets.m",
         line_start=41,
         line_end=41,
-        quote="data = data(data.rt < 2, :);",
+        quote="data = data(data.spin < 2, :);",
     )
 
 
 def methods_obs() -> Observation:
     return Observation(
         source=Source.METHODS,
-        statement="All trials are included.",
-        anchor=ms_anchor("All trials were analyzed.", section="Methods"),
+        statement="All widgets are included.",
+        anchor=ms_anchor("All widgets were analyzed.", section="Methods"),
         obtained=Obtained.QUOTED,
     )
 
@@ -69,7 +71,7 @@ def methods_obs() -> Observation:
 def code_obs() -> Observation:
     return Observation(
         source=Source.CODE,
-        statement="Trials with RT of 2 s or more are excluded.",
+        statement="Widgets with spin time \u2265 2 s are excluded.",
         anchor=code_anchor(),
         obtained=Obtained.READ,
     )
@@ -89,8 +91,8 @@ def differs_finding(**kwargs) -> Finding:
             "facet": Facet.CONDITION,
             "status": Status.DIFFERS,
             "basis": Basis.EXACT,
-            "summary": "Methods states all trials are included. "
-            "The code excludes trials with RT ≥ 2 s.",
+            "summary": "Methods states all widgets are included. "
+            "The code excludes widgets with spin time \u2265 2 s.",
             "observations": (methods_obs(), code_obs()),
             "effect": Effect.INDIRECT,
         }
@@ -116,7 +118,7 @@ def test_anchor_paths_must_stay_inside_materials(path):
 @pytest.mark.parametrize("quote", ["", "   "])
 def test_anchor_requires_quoted_evidence(quote):
     with pytest.raises(ValidationError):
-        DataAnchor(file="data/trials.csv", quote=quote)
+        DataAnchor(file="data/widgets.csv", quote=quote)
 
 
 def test_manuscript_span_must_be_nonempty():
@@ -319,7 +321,8 @@ def test_basis_required_exactly_for_comparisons():
 # --- Values, comparisons, computed status (decision 0007) ----------------------
 
 DERIVATION = Derivation(
-    script="derivations/durations.py", output="derivations/output/durations.json"
+    script="derivations/widget_durations.py",
+    output="derivations/output/widget_durations.json",
 )
 
 
@@ -346,7 +349,7 @@ def data_obs(*values: Value) -> Observation:
         source=Source.DATA,
         statement="Recorded values.",
         anchor=DataAnchor(
-            file="data/trials.csv", quote="see output", produced_by=DERIVATION
+            file="data/widgets.csv", quote="see output", produced_by=DERIVATION
         ),
         obtained=Obtained.RECOMPUTED,
         values=values,
@@ -382,7 +385,7 @@ PREDICTED = obs_value(420.0, unit="ms")
          {"predicted": PREDICTED, "amount": 0.05}, Status.DIFFERS),
         (Kind.RELATIVE, v(500, unit="ms"), obs_value(415.3, unit="ms"), DVR,
          {"predicted": PREDICTED, "amount": 0.05}, Status.CONSISTENT),
-        # switch rate: ±2 percentage points of 30%
+        # switch rate: +-2 percentage points of 30%
         (Kind.ABSOLUTE, v(30, "switch", unit="%"), obs_value(33.5, "switch", unit="%"),
          DVR, {"amount": 2}, Status.DIFFERS),
         (Kind.ABSOLUTE, v(30, "switch", unit="%"), obs_value(30.4, "switch", unit="%"),
@@ -396,20 +399,20 @@ PREDICTED = obs_value(420.0, unit="ms")
          RP, {}, Status.CONSISTENT),
         (Kind.INEQUALITY, v(0.001, "p", relation=Relation.LT), obs_value(0.002, "p"),
          RP, {}, Status.DIFFERS),
-        # hedged "~80" within ±10%
+        # hedged "~80" within +-10%
         (Kind.RELATIVE, v(80, relation=Relation.APPROX), obs_value(83.0), RP,
          {"amount": 0.10, "hedge": "~80"}, Status.CONSISTENT),
         (Kind.RANGE, (v(200, "min"), v(1500, "max")),
          (obs_value(200.5, "min"), obs_value(1499.9, "max")), DVR, {}, Status.CONSISTENT),
         (Kind.RANGE, (v(200, "min"), v(1500, "max")),
          (obs_value(200.5, "min"), obs_value(1500.4, "max")), DVR, {}, Status.DIFFERS),
-        # hedged "~2–4" widened 10% at each end (1.8–4.4), against the quartiles
+        # hedged "~2-4" widened 10% at each end (1.8-4.4), against the quartiles
         (Kind.RANGE, (v(2, "low", relation=Relation.APPROX), v(4, "high")),
          (obs_value(1.9, "low"), obs_value(4.3, "high")), RP,
-         {"amount": 0.10, "hedge": "~2–4"}, Status.CONSISTENT),
+         {"amount": 0.10, "hedge": "~2-4"}, Status.CONSISTENT),
         (Kind.RANGE, (v(2, "low", relation=Relation.APPROX), v(4, "high")),
          (obs_value(1.7, "low"), obs_value(4.3, "high")), RP,
-         {"amount": 0.10, "hedge": "~2–4"}, Status.DIFFERS),
+         {"amount": 0.10, "hedge": "~2-4"}, Status.DIFFERS),
         (Kind.SIGN, v(1, "rho"), obs_value(-0.31, "rho"), Basis.DIRECTION, {},
          Status.DIFFERS),
         (Kind.SIGN, v(1, "rho"), obs_value(0, "rho"), Basis.DIRECTION, {},
@@ -459,7 +462,7 @@ def test_tolerance_text_is_generated():
         amount=0.05,
     )
     assert relative.tolerance_text == (
-        "±5% of the predicted mean 420.0 ms (399.0–441.0 ms)"
+        "\u00b15% of the predicted mean 420.0 ms (399.0\u2013441.0 ms)"
     )
     absolute = compared(
         Kind.ABSOLUTE,
@@ -468,7 +471,7 @@ def test_tolerance_text_is_generated():
         DVR,
         amount=2,
     )
-    assert absolute.tolerance_text == "±2 percentage points of 30% (28–32%)"
+    assert absolute.tolerance_text == "\u00b12 percentage points of 30% (28\u201332%)"
     hedged = compared(
         Kind.RELATIVE,
         v(80, relation=Relation.APPROX, unit="ms"),
@@ -477,9 +480,10 @@ def test_tolerance_text_is_generated():
         amount=0.1,
         hedge="~80",
     )
-    assert hedged.tolerance_text == "hedged “~80”: ±10% of 80 ms (72–88 ms)"
-    # A derived prediction prints one place beyond the stated value, and a
-    # name that already says "predicted" is not repeated
+    assert (
+        hedged.tolerance_text
+        == "hedged \u201c~80\u201d: \u00b110% of 80 ms (72\u201388 ms)"
+    )
     derived = compared(
         Kind.RELATIVE,
         v(500, unit="ms"),
@@ -489,7 +493,7 @@ def test_tolerance_text_is_generated():
         amount=0.05,
     )
     assert derived.tolerance_text == (
-        "±5% of the predicted mean 420.0 ms (399.0–441.0 ms)"
+        "\u00b15% of the predicted mean 420.0 ms (399.0\u2013441.0 ms)"
     )
 
 
@@ -502,7 +506,7 @@ def test_wording_read_as_an_inequality():
         hedge="neither term reliably predominating",
     )
     assert finding.tolerance_text == (
-        "“neither term reliably predominating” read as p ≥ 0.05"
+        "\u201cneither term reliably predominating\u201d read as p \u2265 0.05"
     )
 
 
@@ -543,7 +547,7 @@ def test_a_value_is_shown_as_printed():
 
 def test_a_value_computed_from_the_text_is_compared_with_the_text():
     anchor = ManuscriptAnchor(
-        file="paper.pdf", section="Results", paragraph=1, char_start=0, char_end=5,
+        file="synthetic_paper.pdf", section="Results", paragraph=1, char_start=0, char_end=5,
         quote="p = 0.047",
     )  # fmt: skip
     stated = Value(name="p", value=0.047, decimals=3)
@@ -650,7 +654,7 @@ def test_obtained_must_fit_source():
 
 
 def test_data_observations_name_their_derivation_and_keys():
-    anchor = DataAnchor(file="data/trials.csv", quote="n = 3")
+    anchor = DataAnchor(file="data/widgets.csv", quote="n = 3")
     kwargs = {"source": Source.DATA, "statement": "s", "obtained": Obtained.RECOMPUTED}
     with pytest.raises(ValidationError, match="produced_by"):
         Observation(anchor=anchor, values=(obs_value(3, "n"),), **kwargs)
@@ -663,7 +667,7 @@ def test_data_observations_name_their_derivation_and_keys():
 
 
 def test_a_printed_output_is_quoted_from_a_notebook_cell():
-    printed = OutputAnchor(file="code/fig.ipynb", cell=3, quote="mean = 0.418")
+    printed = OutputAnchor(file="code/fig_widgets.ipynb", cell=3, quote="mean = 0.418")
     kwargs = {"source": Source.OUTPUT, "statement": "s"}
     value = (v(0.418, "mean"),)
     assert Observation(
@@ -782,9 +786,9 @@ def test_a_printed_bound_agrees_when_it_is_at_least_as_strict_as_the_stated_one(
 
     assert agrees("< 0.001", "< 0.001")
     assert agrees("< 0.01", "< 0.001")
-    assert agrees("≤ 0.01", "< 0.01")
-    assert agrees("< 0.01", "≤ 0.005")
-    assert not agrees("< 0.01", "≤ 0.01")
+    assert agrees("\u2264 0.01", "< 0.01")
+    assert agrees("< 0.01", "\u2264 0.005")
+    assert not agrees("< 0.01", "\u2264 0.01")
     assert not agrees("< 0.001", "< 0.01")
     assert agrees("> 0.05", "> 0.1", Kind.INEQUALITY)
     assert not agrees("> 0.1", "> 0.05", Kind.INEQUALITY)
@@ -818,7 +822,7 @@ def test_a_p_margin_widens_the_comparison_for_resampling():
         kind=Kind.P, stated=(stated,), observed=(Value(name="p", value=0.04),),
         amount=0.0175,
     )  # fmt: skip
-    assert "±0.018 for resampling error" in c.describe()
+    assert "\u00b10.018 for resampling error" in c.describe()
 
 
 def test_a_sign_convention_compares_the_observed_values_negated():
@@ -856,8 +860,8 @@ def test_a_hedged_range_needs_an_amount_and_says_how_far_it_is_widened():
         Comparison(kind=Kind.RANGE, stated=(v(2), v(4)), observed=(obs_value(3),),
                    amount=0.1)  # fmt: skip
     c = Comparison(kind=Kind.RANGE, stated=(low, high), observed=(obs_value(3),),
-                   amount=0.1, hedge="~2–4")  # fmt: skip
+                   amount=0.1, hedge="~2\u20134")  # fmt: skip
     assert c.describe() == (
-        "hedged “~2–4”: all values within the stated range (2–4), "
-        "each end ±10% (1.8–4.4)"
+        "hedged \u201c~2\u20134\u201d: all values within the stated range (2\u20134), "
+        "each end \u00b110% (1.8\u20134.4)"
     )
