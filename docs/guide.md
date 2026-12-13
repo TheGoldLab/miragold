@@ -490,7 +490,7 @@ or is a bare page number. Other clutter, and any text said to be missing,
 is listed for you to deal with in the paragraphs file before going on. The
 step is not offered once segment has an accepted answer.
 
-**GROBID.** Without the XML, GROBID (a free program that reads scientific
+**GROBID.** Without the XML or a Word file, GROBID (a free program that reads scientific
 PDFs) finds paragraph breaks better than the tool does, most of all in
 two-column layouts. Run it yourself as a server (its Docker image is the
 easiest way) and name it in the manifest,

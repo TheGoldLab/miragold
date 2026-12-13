@@ -68,8 +68,8 @@ def _parser() -> argparse.ArgumentParser:
     )
     ex = command(
         "extract",
-        f"write the paper's paragraphs to {PARAGRAPHS}, from the publisher's XML "
-        "or the PDF",
+        f"write the paper's paragraphs to {PARAGRAPHS}, from the publisher's XML, "
+        "the authors' Word file, or the PDF",
     )
     ex.add_argument(
         "--replace",
@@ -80,7 +80,7 @@ def _parser() -> argparse.ArgumentParser:
         "--grobid",
         metavar="URL",
         help="read the PDF with the GROBID server at URL, if there is no "
-        "publisher's XML (default: the manifest's settings › extract › grobid)",
+        "publisher's XML or Word file (default: the manifest's settings › extract › grobid)",
     )
     ho = command(
         "handoff", "write the files to give an assistant for one step of the audit"
