@@ -450,7 +450,11 @@ back to the assistant. Accepted replies are kept in `work/<step>/answers/`,
 with who wrote them and when. The guide runs these commands for you.
 When a step's instructions change, answers accepted under the older version
 stay in use; the guide lists them each time it runs. To redo one, delete
-its file in `work/<step>/answers/` and run `miragold audit` again.
+its file in `work/<step>/answers/` and run `miragold audit` again. To
+correct an accepted answer with a new reply, add `--replace --handoff
+<task>` to `miragold import`: the new reply takes the old one's place only
+if it passes. Later steps keep what they built from the old answer until
+they are redone.
 
 - **docs.** Before anyone runs the authors' code, an assistant reads their
   documentation: every README and dependency file, the text cells of each

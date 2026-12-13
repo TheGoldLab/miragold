@@ -31,7 +31,7 @@ from miragold import (
     show,
     steps,
 )
-from miragold.handoffs import paste_back
+from miragold.handoffs import answer_dir, paste_back
 from miragold.paragraphs import PARAGRAPHS
 from miragold.words import plural
 
@@ -116,6 +116,12 @@ def _parser() -> argparse.ArgumentParser:
     )
     im.add_argument(
         "--handoff", help="the handoff it answers (default: worked out from the reply)"
+    )
+    im.add_argument(
+        "--replace",
+        action="store_true",
+        help="replace the accepted answer to --handoff with this reply, if it "
+        "passes; the old one is kept if it does not",
     )
     command(
         "materials",
@@ -245,7 +251,12 @@ def main(argv: list[str] | None = None) -> None:
                 "import",
                 args.step,
                 lambda: _import(
-                    args.step, workspace, args.reply, args.by, args.handoff
+                    args.step,
+                    workspace,
+                    args.reply,
+                    args.by,
+                    args.handoff,
+                    args.replace,
                 ),
             )
         elif args.command == "materials":
@@ -410,7 +421,52 @@ def _handoff(step: str, workspace: Path, max_chars: int, scripts: Sequence[str] 
     return f"wrote {len(written)}", [], None
 
 
-def _import(step: str, workspace: Path, reply: Path, by: str, handoff: str | None):
+def _import(
+    step: str,
+    workspace: Path,
+    reply: Path,
+    by: str,
+    handoff: str | None,
+    replace: bool = False,
+):
+    if not replace:
+        return _import_reply(step, workspace, reply, by, handoff)
+    if handoff is None:
+        raise SystemExit(
+            "--replace needs --handoff: the task whose answer it replaces."
+        )
+    old = answer_dir(workspace, step) / f"{handoff}.json"
+    if not old.is_file():
+        raise SystemExit(
+            f"{handoff} has no accepted answer to replace; import the reply "
+            "without --replace."
+        )
+    # set aside while the reply is checked, so the task waits again; put back
+    # unless the new answer is saved in its place
+    aside = old.with_name(old.name + ".replaced")
+    old.rename(aside)
+    replaced = False
+    try:
+        outcome = _import_reply(step, workspace, reply, by, handoff)
+    finally:
+        replaced = old.is_file()
+        if replaced:
+            aside.unlink()
+        else:
+            aside.rename(old)
+    if replaced:
+        print(
+            f"The answer to {handoff} was replaced. Steps after {step} keep what "
+            "they built from the old one until they are redone."
+        )
+    else:
+        print(f"The accepted answer to {handoff} is kept.")
+    return outcome
+
+
+def _import_reply(
+    step: str, workspace: Path, reply: Path, by: str, handoff: str | None
+):
     the = steps.STEPS[step]
     run = steps.Run(
         workspace,

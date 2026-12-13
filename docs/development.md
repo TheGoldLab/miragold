@@ -85,9 +85,9 @@ What it may open depends on the job it is doing:
   `record/` themselves, which are long. `miragold show <claim>` gives
   one claim's part of the record. Needing one of those files is a sign
   the tool lacks a view; add the view.
-- **Changing an answer:** through the tool only. To redo a task, delete its
-  accepted answer and import the reply again; never edit the saved files
-  by hand.
+- **Changing an answer:** through the tool only. To correct a task, import
+  the new reply with `--replace --handoff <task>`; never edit the saved
+  files by hand.
 
 To test a guided run against an audit of the same paper done by hand,
 `uv run python scripts/compare_claims.py REFERENCE GUIDED OUT.md` matches

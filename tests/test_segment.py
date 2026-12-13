@@ -366,6 +366,22 @@ def test_cli_import_prints_problems_to_paste_back(tmp_path, capsys):
     assert out.startswith("Accepted segment-R1.1: 2 claims and 0 left-out pieces")
     assert "Next: run miragold handoff segment" in out
 
+    # an accepted answer is replaced only by a reply that passes
+    def replace(text):
+        bad.write_text(text, encoding="utf-8")
+        args = ["import", "segment", str(bad), str(ws), "--by", "N", "--replace"]
+        cli.main([*args, "--handoff", "segment-R1.1"])
+        return capsys.readouterr().out, read_accepted(ws)[0].drafted_by
+
+    with pytest.raises(SystemExit):
+        replace(reply(GOOD[:1]))
+    assert "is kept" in capsys.readouterr().out
+    assert read_accepted(ws)[0].drafted_by == "M"
+    out, by = replace(reply(GOOD))
+    assert "was replaced" in out and by == "N"
+    with pytest.raises(SystemExit, match="needs --handoff"):
+        cli.main(["import", "segment", str(bad), str(ws), "--by", "N", "--replace"])
+
 
 # --- Claim types -------------------------------------------------------------
 
