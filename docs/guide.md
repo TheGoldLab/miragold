@@ -622,7 +622,9 @@ such as a table of fitted results saved by pandas), which can run code saved
 in the file, unless it is one you agreed to (below); and paths outside the
 workspace. A
 flagged script runs only once you have read it and agreed; open it in a
-text editor (or ask your assistant to explain it). The check catches
+text editor (or ask your assistant to explain it). Until then the reply is
+not saved. `miragold import` asks only at a terminal: run by an assistant,
+it does not wait, and prints the command for you to run. The check catches
 mistakes, not a script written to get past it.
 
 A script runs the authors' MATLAB code through `miragold.matlab`, which

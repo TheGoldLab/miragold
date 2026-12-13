@@ -347,10 +347,18 @@ def test_import_on_the_command_line_asks_before_a_flagged_script(
     (ws / "reply.txt").write_text(
         reply(GOOD, script="import os\n" + SCRIPT), encoding="utf-8"
     )
+    # with no one at a terminal it never waits, and says what a person must run
+    monkeypatch.setattr("builtins.input", lambda q: pytest.fail("waited"))
+    monkeypatch.setattr("sys.stdin.isatty", lambda: False)
+    cli.main(["import", "derive", str(ws / "reply.txt"), "--by", "T", str(ws)])
+    out = capsys.readouterr().out
+    assert "line 1: imports os" in out and "the task is not done" in out
+    assert "--handoff derive-R1.1.a" in out
+    monkeypatch.setattr("sys.stdin.isatty", lambda: True)
     questions = []
     monkeypatch.setattr("builtins.input", lambda q: questions.append(q) or "n")
     cli.main(["import", "derive", str(ws / "reply.txt"), "--by", "T", str(ws)])
-    assert "Not run" in capsys.readouterr().out
+    assert "the task is not done" in capsys.readouterr().out
     assert "line 1: imports os" in questions[0]
     monkeypatch.setattr("builtins.input", lambda q: "y")
     cli.main(["import", "derive", str(ws / "reply.txt"), "--by", "T", str(ws)])

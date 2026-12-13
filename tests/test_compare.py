@@ -7,7 +7,7 @@ import json
 import pytest
 from test_derive import GOOD, A, B, both, reply, ws, ws_two  # noqa: F401  (fixtures)
 
-from miragold import cli, compare, derive, instructions, settings
+from miragold import cli, compare, derive, instructions, settings, steps
 from miragold.schema import RECORD, AuditRecord, Status, Trace
 
 
@@ -211,3 +211,12 @@ def test_a_stated_value_is_given_in_the_codes_unit(ws):  # noqa: F811
     [[task]] = compare.claim_tasks(ws, s, [["R1.1.a"]])
     computed = [o for o in task.observations.values() if o.obtained == "computed"]
     assert [o.statement for o in computed] == ["accuracy 75% is 0.75 fraction."]
+
+
+def test_an_import_says_how_each_finding_came_out(derived):
+    _, problems = compare.import_answer(derived, answer(PRECISION, SILENT), "T")
+    assert not problems
+    [a] = compare.read_accepted(derived)
+    assert steps.STEPS["compare"].describe(a) == (
+        "2 findings for 1 claim (1 consistent, 1 not_verifiable)"
+    )

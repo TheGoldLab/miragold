@@ -13,6 +13,7 @@ this table, so a step is wired up here only.
 from __future__ import annotations
 
 import json
+from collections import Counter
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from functools import cached_property
@@ -34,7 +35,7 @@ from miragold import (
 from miragold.handoffs import Problem
 from miragold.paragraphs import PARAGRAPHS, read_paragraphs
 from miragold.report import HEADER
-from miragold.schema import AuditRecord
+from miragold.schema import AuditRecord, Status
 from miragold.settings import Settings, load
 from miragold.words import plural
 
@@ -188,6 +189,18 @@ def _derive(a: derive.Accepted) -> str:
     )
 
 
+def _compare(a: compare.Accepted) -> str:
+    """The findings' statuses as the tool computed them, those that differ
+    by ID, so a helper can see them without opening the saved answer."""
+    counts = Counter(f.status.value for f in a.findings)
+    differ = [f.id for f in a.findings if f.status is Status.DIFFERS]
+    return (
+        f"{plural(len(a.findings), 'finding')} for {plural(len(a.claims), 'claim')} "
+        f"({', '.join(f'{n} {s}' for s, n in counts.most_common())})"
+        + (f"; differs: {', '.join(differ)}" if differ else "")
+    )
+
+
 _ALL: list[Step] = [
     Step(
         "layout",
@@ -272,9 +285,7 @@ _ALL: list[Step] = [
         plan=lambda run: compare.plan_handoffs(run.workspace, run.settings),
         write=lambda run: compare.write_handoffs(run.workspace, run.settings),
         import_answer=_plain(compare),
-        describe=lambda a: (
-            f"{plural(len(a.findings), 'finding')} for {plural(len(a.claims), 'claim')}"
-        ),
+        describe=_compare,
         # an audit with its own record.py builds its record without this step
         applies=lambda run: not (run.workspace / compare.SCRIPT).is_file(),
     ),

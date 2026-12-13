@@ -7,6 +7,7 @@ from __future__ import annotations
 import argparse
 import getpass
 import subprocess
+import sys
 import time
 from collections.abc import Sequence
 from pathlib import Path
@@ -325,6 +326,12 @@ def _recorded(workspace: Path, command: str, step: str, run) -> None:
 
 
 def _approve_run(script: Path, concerns: Sequence[str]) -> bool:
+    if not sys.stdin.isatty():  # no one at a terminal to agree: never wait
+        print(
+            f"The reply passed its checks. Its script, saved as {script}, waits for "
+            f"a person to read it. {derive.concerns_text(concerns)}"
+        )
+        return False
     try:
         answer = input(
             f"The reply passed its checks. Its script is saved as {script}. "
@@ -424,7 +431,13 @@ def _import(step: str, workspace: Path, reply: Path, by: str, handoff: str | Non
         guess = handoff or (pending[0].name if len(pending) == 1 else None)
         return "sent back", problems, guess
     if saved is None:  # a script the user did not agree to run
-        print("Not run, so not saved. Import the reply again to run it.")
+        name = handoff or (pending[0].name if len(pending) == 1 else "<task>")
+        print(
+            "The script was not run, so the reply is not saved and the task is not "
+            "done. A person must read the script and agree, by running in a "
+            f"terminal:\n  miragold import {step} {reply} {workspace} --handoff "
+            f'{name} --by "{by}"'
+        )
         return "not run", [], handoff
     if (asked := the.after_import(run, saved)) is not None:
         print(asked)
@@ -440,7 +453,9 @@ def _import(step: str, workspace: Path, reply: Path, by: str, handoff: str | Non
     if left := the.left(accepted):
         print("Left for you:\n" + "\n".join(f"- {line}" for line in left))
     if waiting := the.pending(run):
-        print(f"Still waiting for an answer: {', '.join(h.name for h in waiting)}.")
+        print(
+            f"{plural(len(waiting), 'other task')} still {'waits' if len(waiting) == 1 else 'wait'}."
+        )
     elif the.next_hint is not None:
         print(
             the.next_hint
