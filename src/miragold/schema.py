@@ -954,8 +954,10 @@ class Finding(Frozen):
     facet: Facet | None = None
     """None when the finding concerns the claim as a whole."""
     scope: str | None = None
-    """The part of the facet covered, when a source covers only part of it,
-    e.g. ``bins 2 and 4``. One finding per part keeps each status exact."""
+    """What this finding covers, when a facet or procedure needs several:
+    a part a source covers (``bins 2 and 4``), one of two checks on
+    different bases (``direction``), or one of two steps. One finding per
+    part keeps each status exact; each finding of a facet has its own."""
     status: Status
     basis: Basis | None = None
     """How the sources were compared; required for consistent and differs."""

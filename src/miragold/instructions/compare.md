@@ -1,6 +1,6 @@
 ---
 step: compare
-version: 15
+version: 16
 ---
 
 # Compare what each source says about each claim
@@ -103,8 +103,17 @@ give that prediction as `predicted`. Never set a status by a p-value.
 ## Each finding
 
 - `facet`: the facet it is about. Give every facet of every claim at
-  least one finding. If a source covers only part of a facet (two blocks of
-  three), give one finding per part, each with a `scope` ("block A").
+  least one finding.
+- `scope`: give a facet, or a procedure, more than one finding only when
+  one cannot say it all, and then give each a different `scope`, a few
+  words naming what it covers:
+  - a source covers only part of it (two blocks of three): one finding
+    per part ("block A");
+  - it is checked in two ways that need different bases (its direction
+    and its printed value; a setting in the code and a count an output
+    printed): one finding per check ("direction", "printed count");
+  - a procedure states two steps that come out differently: one finding
+    per step.
 - Judge each facet as it is stated, for its own claim. If it seems to
   belong to another claim (one citation at the end of a sentence that
   makes several claims), still judge it as stated, and say in the summary
@@ -161,8 +170,8 @@ For a step stated in words only ("responses were z-scored"), give the
 status with a `tolerance` saying what had to match. If the code does not
 carry out the step, the finding is `not_described` in `code`; if the step
 cannot be seen in code at all (how participants were recruited), it is
-`not_verifiable` (`outside_materials`), with the reason. Give two findings, each with a `scope`,
-only when the claim states two steps that come out differently.
+`not_verifiable` (`outside_materials`), with the reason. Give more than
+one finding only as `scope` above says.
 
 ## Your answer
 
@@ -171,7 +180,7 @@ nothing else, in this form:
 
 ```json
 {
-  "instructions": "compare v15",
+  "instructions": "compare v16",
   "claims": [
     {"claim": "R1.2.a",
      "findings": [

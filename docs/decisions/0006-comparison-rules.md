@@ -113,3 +113,9 @@ tolerance while the pooled values did not, as for subject B above.
   ends recomputed as 19.6 and 40.4 differed though they print as stated.
   Each end is now judged at the decimals shown, as `precision` judges
   one value: widened by half a unit in its last place. Compare v15.
+- 2026-12-13: **When a facet has several findings.** The instructions
+  named one case for a `scope` (a source covering part of a facet), while
+  the import also asked for one when a facet was checked on two bases (its
+  direction and its printed value) or a procedure's setting was checked
+  beside a printed count. The instructions now list the three cases, under
+  `scope`. Compare v16.
