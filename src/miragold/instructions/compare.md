@@ -128,7 +128,7 @@ give that prediction as `predicted`. Never set a status by a p-value.
     | `unverifiable` | when |
     |---|---|
     | `wording` | the text gives nothing exact to check: a word with no threshold ("comparable", "a close match"), or a number printed as approximate with nothing to compare it to; say in the summary which values bear on it |
-    | `not_recomputed` | the materials would allow the check, but no value was recomputed for it (it is among the values that could not be recomputed, or none was asked for) |
+    | `not_recomputed` | a recomputation could have been done from the available materials, but it was not attempted or not requested for this item |
     | `not_in_materials` | the check needs data or code that are not in the materials |
     | `outside_materials` | no data or code could show it: an ethics approval, how participants were recruited, a step done by hand |
 - `summary`: one or two neutral sentences, in the form "The Results state
