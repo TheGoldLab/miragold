@@ -45,7 +45,8 @@ miragold audit my-audit
 ```
 
 takes you through the audit in order, and picks up where you left off each
-time you run it. On a folder with no manifest, it makes the
+time you run it: it opens by naming the step it picks up at, and lists what
+is done when it stops. On a folder with no manifest, it makes the
 [workspace's folders](#the-workspace) and a manifest, `audit.yaml`, to fill
 in. (A folder inside another audit's workspace, such as its `work/`, gets
 neither: it names that workspace and stops.) Then, in this order, it:

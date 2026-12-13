@@ -1019,6 +1019,10 @@ class Guide:
         # The list is printed when the run stops, after any replies are
         # checked, so it agrees with the "done" lines above it.
         done = finished_steps()
+        if done and len(done) < len(todo):
+            self.say(
+                f"\nPicking up at {todo[len(done)].name} (done: {', '.join(done)})."
+            )
         try:
             for step in todo:
                 if step.name not in done:

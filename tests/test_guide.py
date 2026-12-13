@@ -291,6 +291,10 @@ def test_problems_are_given_to_paste_back_and_the_guide_can_stop(tmp_path, upstr
     outcome, script = run(ws, r["docs"], "")
     assert outcome == "stopped"
     assert "Which kind of assistant" not in script.text and "docs: done." in script.text
+    assert "Picking up" not in script.text  # nothing was done before this run
+
+    outcome, script = run(ws, "")
+    assert "\nPicking up at segment (done: docs).\n" in script.text
 
 
 def test_a_commit_that_is_not_there_leaves_nothing_behind(tmp_path, upstream):
