@@ -5,7 +5,8 @@
 The report opens with the audit's own header, ``report/header.html``
 (:data:`miragold.report.HEADER`): the paper, what the audit covers, and
 where each material came from. Once the other steps are done, this step
-hands an assistant the manifest and the paper's first page
+hands an assistant the manifest's audit and materials parts
+(:func:`manifest_parts`) and the paper's first page
 (``miragold/instructions/header.md``), and the assistant answers with
 the header's parts as plain text: a short heading, the paper's title word
 for word, where it was published, what the audit covers, and a line for
@@ -20,7 +21,9 @@ wrote it; edit that file to change the header.
 from __future__ import annotations
 
 import datetime
+import re
 from collections import Counter
+from collections.abc import Sequence
 from html import escape
 from pathlib import Path
 
@@ -40,7 +43,7 @@ class Handoff(Frozen):
     name: NonEmptyStr
     instructions: NonEmptyStr
     manifest: NonEmptyStr
-    """The manifest's text."""
+    """The manifest's audit and materials parts, as its text gives them."""
     first_page: NonEmptyStr
     """The paper's first page, from its text layer."""
     scope: tuple[str, ...]
@@ -55,7 +58,7 @@ class Material(Frozen):
 
 class HeaderAnswer(Frozen):
     instructions: NonEmptyStr
-    """The instructions the answer followed, e.g. ``"header v1"``."""
+    """The instructions the answer followed, e.g. ``"header v2"``."""
     heading: NonEmptyStr
     """E.g. ``"Lee et al. (2026)"``."""
     title: NonEmptyStr
@@ -82,6 +85,27 @@ def read_accepted(workspace: Path) -> list[Accepted]:
     return handoffs.read_answers(workspace, STEP, Accepted)
 
 
+PARTS = ("audit", "materials")
+"""The manifest's parts a header is written from; the settings, often long
+with checksums, are left out."""
+
+
+def manifest_parts(text: str, parts: Sequence[str] = PARTS) -> str:
+    """The lines of the manifest's ``parts``, each a top-level key with the
+    lines under it, in the order the manifest gives them.
+
+    >>> manifest_parts("audit:\n  id: x\nsettings:\n  scope: [Results]\n")
+    'audit:\n  id: x\n'
+    """
+    kept, keep = [], False
+    for line in text.splitlines(keepends=True):
+        if m := re.match(r"([A-Za-z_]\w*):", line):
+            keep = m[1] in parts
+        if keep:
+            kept.append(line)
+    return "".join(kept)
+
+
 def plan_handoffs(workspace: Path, settings: Settings) -> list[Handoff]:
     """The handoff still needed: none once the header exists or is answered."""
     if (workspace / HEADER).is_file() or read_accepted(workspace):
@@ -90,7 +114,7 @@ def plan_handoffs(workspace: Path, settings: Settings) -> list[Handoff]:
         Handoff(
             name=NAME,
             instructions=instructions.load(STEP).label,
-            manifest=(workspace / MANIFEST).read_text(encoding="utf-8"),
+            manifest=manifest_parts((workspace / MANIFEST).read_text(encoding="utf-8")),
             first_page=read_pages(workspace / TEXT)[0],
             scope=settings.scope,
             materials=("Manuscript", "Code") if settings.code else ("Manuscript",),

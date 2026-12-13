@@ -23,7 +23,7 @@ def ws(tmp_path):
 
 def answer(**change):
     return json.dumps({
-        "instructions": "header v1",
+        "instructions": "header v2",
         "heading": "Example (2026)",
         "title": "Tone discrimination learning in mice",
         "covers": "The Results <b>only</b>.",
@@ -42,6 +42,7 @@ def test_the_header_is_drafted_from_the_manifest_and_first_page(ws):
     assert "Give a line for each of: Manuscript, Code." in text
     assert "# Tone discrimination learning in mice" in text  # the first page
     assert "audit:\n  title:" in text  # the manifest
+    assert "materials:\n" in text and "settings:" not in text  # its long part left out
 
     saved, problems = header.import_answer(ws, answer(), "test")
     assert problems == [] and saved is not None

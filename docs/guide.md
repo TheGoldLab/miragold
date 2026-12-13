@@ -882,8 +882,9 @@ miragold handoff header              # writes work/header/handoffs/header.md
 miragold import header reply.txt --by "<assistant>"
 ```
 
-The assistant answers with the parts in plain text, from the manifest and
-the paper's first page; the tool checks the paper's title is on that page
+The assistant answers with the parts in plain text, from the manifest's
+audit and materials parts and the paper's first page (the year, if that
+page prints none, from the manifest's `year`); the tool checks the paper's title is on that page
 word for word and that the manuscript and the code each have a line, then
 writes the file. Edit it as you like: once the file is there, the step is
 done. Text

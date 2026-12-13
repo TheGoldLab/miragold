@@ -1,6 +1,6 @@
 ---
 step: header
-version: 1
+version: 2
 ---
 
 # Write the report's header
@@ -8,12 +8,16 @@ version: 1
 You are helping audit a scientific paper. The audit's report opens with a
 short header that tells a reader which paper was audited, what the audit
 covers, and where each material came from. Write its parts from the
-audit's manifest and the paper's first page, given below. Use only what
+audit's manifest (its audit and materials parts) and the paper's first
+page, given below. Use only what
 they say: do not judge the paper or the audit, and do not add anything
 you cannot find there.
 
 - **heading**: the first author's family name and the year, as in
-  "Lee et al. (2026)", or "Lee and Park (2026)" for two authors.
+  "Lee et al. (2026)", or "Lee and Park (2026)" for two authors. Take the
+  year from the first page; if it prints none (a manuscript not yet
+  published), from the manifest's `year`; if neither gives one, leave the
+  year out ("Lee et al.").
 - **title**: the paper's title, copied word for word from the first page.
 - **published**: where it was published, as the first page prints it
   (journal, volume, pages or article number, DOI). Leave it empty if the
@@ -34,7 +38,7 @@ Reply with a single JSON block and nothing else, in this form:
 
 ```json
 {
-  "instructions": "header v1",
+  "instructions": "header v2",
   "heading": "Lee et al. (2026)",
   "title": "Tone learning in mice",
   "published": "Journal of Examples 12:345. doi:10.0000/example.12345",

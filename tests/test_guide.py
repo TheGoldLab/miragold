@@ -144,7 +144,7 @@ def replies(ws):
          "basis": "reported_precision",
          "comparisons": [{"kind": "precision", "stated": ["O1.v1"], "observed": ["O3.v1"]}],
          "summary": "The Results state 80%. The data give 80%."}]}]})  # fmt: skip
-    save("header", {"instructions": "header v1", "heading": "Test (2026)",
+    save("header", {"instructions": "header v2", "heading": "Test (2026)",
         "title": TITLE, "covers": "The Results.", "materials": [
             {"name": "Manuscript", "text": "m"}, {"name": "Code", "text": "c"}]})  # fmt: skip
     return out
