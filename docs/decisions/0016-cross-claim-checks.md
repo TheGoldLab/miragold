@@ -154,3 +154,10 @@ on it stays valid.
   rules only propose groups, and an assistant joins labels that mean the
   same thing and separates values about different populations, so R3's
   strictness matters less.
+- 2026-12-13: **A bound and a threshold at the same number agree.** A
+  legend's "p < 0.05" and another claim's "significance threshold = 0.05"
+  say the same thing, but the bound was checked against the point (0.05 is
+  not below 0.05), so they were marked as differing. Now a point whose
+  name marks it as a threshold (threshold, alpha, α, cutoff, criterion,
+  significance level) agrees with a bound at the same number. A p printed
+  as 0.05 still differs from "p < 0.05".

@@ -91,6 +91,12 @@ value and still agree: ±10% of it, as compare's default (decision 0006)."""
 
 _LOWER = {Relation.GT, Relation.GE}
 _UPPER = {Relation.LT, Relation.LE}
+_THRESHOLD = re.compile(
+    r"threshold|alpha|α|cut-?off|criterion|significance level|level of significance",
+    re.IGNORECASE,
+)
+"""Names that mark a value as a threshold, such as ``significance threshold``:
+it agrees with a bound at the same number (``p < 0.05``)."""
 
 
 class CrossCheck(Frozen):
@@ -146,6 +152,8 @@ def agree(a: Value, b: Value) -> bool:
     if bounds:
         (bound,) = bounds
         point = b if bound is a else a
+        if point.value == bound.value and _THRESHOLD.search(point.name):
+            return True  # "p < 0.05" and a threshold of 0.05 say the same
         c = Comparison(kind=Kind.INEQUALITY, stated=(bound,), observed=(_plain(point),))
         return c.agrees()
     hedged = [v for v in (a, b) if v.relation is Relation.APPROX]

@@ -286,6 +286,10 @@ def test_how_two_printed_values_agree():
         v("p", 0.1, relation=Relation.GT), v("p", 0.05, relation=Relation.LT)
     )
     assert agree(v("p", 0.05, relation=Relation.GE), v("p", 0.05, relation=Relation.LE))
+    # a bound and a threshold at the same number say the same
+    assert agree(v("p", 0.05, relation=Relation.LT), v("significance threshold", 0.05))
+    assert agree(v("alpha", 0.01), v("p", 0.01, relation=Relation.LT))
+    assert not agree(v("p", 0.05, relation=Relation.LT), v("p", 0.05))
     assert agree(v("rt", 140, relation=Relation.APPROX), v("rt", 140.4, decimals=1))
     # a value printed as approximate agrees within 10% of it
     assert agree(v("n", 50, relation=Relation.APPROX), v("n", 52))

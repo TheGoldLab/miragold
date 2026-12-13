@@ -811,7 +811,8 @@ each candidate, with a reason, and adds groups the rules missed (a count
 called "subjects" in one claim and "participants" in another). The tool
 then compares the values of each group at the coarser of the two printed
 precisions; a value printed as approximate ("∼50") agrees with one within
-10% of it. The results are written to `work/crosscheck/findings.json` and
+10% of it, and a threshold ("significance threshold 0.05") agrees with a
+bound at the same number ("p < 0.05"). The results are written to `work/crosscheck/findings.json` and
 shown in the report; a difference does not fail the check. The answer is
 used only for the values it was given: if the record changes, the step is
 handed off again, and until it is answered the check and the report say it
