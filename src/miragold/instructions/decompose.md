@@ -1,6 +1,6 @@
 ---
 step: decompose
-version: 5
+version: 6
 ---
 
 # Split each claim into its parts
@@ -58,10 +58,12 @@ facets (figure numbers such as "Figure 3A" do not count as numbers).
 
 ## Statistical tests
 
-If the claim reports a statistical test, such as "t(22) = 2.10, p = 0.047",
+If the claim reports a statistical test, such as "t(22)=2.10, p=0.047",
 also copy the test, part by part, into the claim's `tests` (one entry per
 test). Copy only; work nothing out. Leave out any part the paragraph does
-not print or state.
+not print or state. Copy the spacing too: a paper that prints "p=0.047"
+needs "p=0.047" in every quote, and one that prints "p = 0.047" needs the
+spaces. This is the most common reason a reply is sent back.
 
 - `quote`: the words that report the test, copied exactly; they must
   appear only once in the paragraph.
@@ -96,15 +98,15 @@ Reply with a single JSON block and nothing else, in this form:
 
 ```json
 {
-  "instructions": "decompose v5",
+  "instructions": "decompose v6",
   "claims": [
     {"id": "R1.2.a", "facets": [
       {"facet": "quantity", "quote": "exact text", "states": "one sentence",
        "values": [{"name": "mean", "printed": "4.2 s"}]},
       {"facet": "display", "quote": "Figure 2B", "states": "Shown in Figure 2B."}
     ], "tests": [
-      {"quote": "t(22) = 2.10, p = 0.047", "statistic": "t", "value": "2.10",
-       "df": ["22"], "p": "= 0.047"}
+      {"quote": "t(22)=2.10, p=0.047", "statistic": "t", "value": "2.10",
+       "df": ["22"], "p": "=0.047"}
     ]}
   ]
 }
@@ -130,7 +132,7 @@ Answer:
 
 ```json
 {
-  "instructions": "decompose v5",
+  "instructions": "decompose v6",
   "claims": [
     {"id": "R2.1.a", "facets": [
       {"facet": "quantity", "quote": "licked more often",

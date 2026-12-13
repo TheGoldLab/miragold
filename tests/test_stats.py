@@ -144,7 +144,7 @@ def test_the_record_holds_the_tools_findings(tmp_path):
     assert not problems
     decompose.write_handoffs(ws)
     _, problems = decompose.import_answer(ws, json.dumps({
-        "instructions": "decompose v5", "claims": [{"id": "R1.1.a", "facets": [
+        "instructions": "decompose v6", "claims": [{"id": "R1.1.a", "facets": [
         {"facet": "quantity", "quote": "pressed faster, t(22) = 2.10, p = 0.047",
          "states": "s"}], "tests": [{"quote": "t(22) = 2.10, p = 0.047",
         "statistic": "t", "value": "2.10", "df": ["22"], "p": "= 0.047"}]}]}), "T")  # fmt: skip

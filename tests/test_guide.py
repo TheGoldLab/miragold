@@ -119,7 +119,7 @@ def replies(ws):
     save("segment", {"instructions": "segment v6", "claims": [
         {"id": "R1.1.a", "paragraph": "R1.1", "type": "new_result",
          "quote": "Accuracy was 80% in block A"}]})  # fmt: skip
-    save("decompose", {"instructions": "decompose v5", "claims": [{"id": "R1.1.a",
+    save("decompose", {"instructions": "decompose v6", "claims": [{"id": "R1.1.a",
         "facets": [{"facet": "quantity", "quote": "80%", "states": "s",
                     "values": [{"name": "accuracy", "printed": "80%"}]}]}]})  # fmt: skip
     save("trace", {"instructions": "trace v10", "claims": [{"id": "R1.1.a", "facets": [

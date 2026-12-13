@@ -54,7 +54,7 @@ def ws(tmp_path):
     assert not problems
     decompose.write_handoffs(ws)
     _, problems = decompose.import_answer(ws, json.dumps({
-        "instructions": "decompose v5", "claims": [{"id": "R1.1.a", "facets": [
+        "instructions": "decompose v6", "claims": [{"id": "R1.1.a", "facets": [
         {"facet": "quantity", "quote": "correct on 75% of trials", "states": "s",
          "values": [{"name": "accuracy", "printed": "75%", "subject": "block A"}]},
         {"facet": "condition", "quote": "in block A", "states": "s"}]}]}), "T")  # fmt: skip
@@ -525,7 +525,7 @@ def ws_two(tmp_path):
     assert not problems
     decompose.write_handoffs(ws)
     _, problems = decompose.import_answer(ws, json.dumps({
-        "instructions": "decompose v5", "claims": [
+        "instructions": "decompose v6", "claims": [
         {"id": "R1.1.a", "facets": [{"facet": "quantity", "quote": "correct on 75% of trials",
          "states": "s", "values": [{"name": "accuracy", "printed": "75%"}]}]},
         {"id": "R1.1.b", "facets": [{"facet": "population", "quote": "over 4 trials",
@@ -612,7 +612,7 @@ def ws_test(tmp_path):
     assert not problems
     decompose.write_handoffs(ws)
     _, problems = decompose.import_answer(ws, json.dumps({
-        "instructions": "decompose v5", "claims": [{"id": "R1.1.a", "facets": [
+        "instructions": "decompose v6", "claims": [{"id": "R1.1.a", "facets": [
         {"facet": "population", "quote": "12 mice", "states": "s",
          "values": [{"name": "mice", "printed": "12"}]},
         {"facet": "analysis", "quote": "t(10) = 2.50, p = 0.031", "states": "s",

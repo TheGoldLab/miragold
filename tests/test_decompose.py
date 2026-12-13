@@ -28,7 +28,7 @@ WHERE = {"R1.1.a": "R1.1", "R1.1.b": "R1.1"}
 PARAS = {"R1.1": TEXT}
 
 
-def answer(claims, version="decompose v5"):
+def answer(claims, version="decompose v6"):
     return parse_answer(json.dumps({"instructions": version, "claims": claims}))
 
 
@@ -224,7 +224,7 @@ def test_bad_facet_name_is_described():
     with pytest.raises(
         AnswerError, match="In claim 1, facet 1, facet: Input should be"
     ):
-        parse_answer(json.dumps({"instructions": "decompose v5", "claims": bad}))
+        parse_answer(json.dumps({"instructions": "decompose v6", "claims": bad}))
 
 
 # --- From segment answers to observations ------------------------------------
@@ -256,7 +256,7 @@ def test_example_audit_from_segment_to_results_observations(tmp_path, capsys):
     assert "decompose-R1.2.a.md" in capsys.readouterr().out
     reply = tmp_path / "reply.txt"
     dec = {
-        "instructions": "decompose v5",
+        "instructions": "decompose v6",
         "claims": [
             {"id": "R1.2.a", "facets": [
                 {"facet": "population", "quote": "Twelve mice", "states": "12 mice.",
