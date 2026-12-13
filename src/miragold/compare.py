@@ -29,6 +29,7 @@ instead.
 from __future__ import annotations
 
 import datetime
+import json
 import re
 from collections import Counter
 from collections.abc import Sequence
@@ -143,8 +144,11 @@ class ClaimTask(Frozen):
     paragraph: NonEmptyStr
     """The paragraph's label."""
     observations: dict[str, Observation]
-    """Each observation by its label, ``O1``, numbered through the handoff."""
-    facet_of: dict[str, Facet | None]
+    """Each observation by its label, ``O1``, numbered through the handoff;
+    an item seen again in the handoff keeps its first label."""
+    placed: tuple[tuple[str, Facet | None], ...]
+    """Each label with the facet it is listed under, in order; an item may
+    be listed under several facets. ``None`` for a procedure."""
     facets: tuple[Facet, ...]
     """Empty for a procedure, compared whole."""
     cannot: tuple[str, ...]
@@ -166,6 +170,7 @@ class Handoff(Frozen):
     claims: tuple[ClaimTask, ...]
     paragraphs: dict[str, str]
     places: dict[str, str]
+    """Where each paragraph shown or quoted is, by its label."""
 
 
 class Accepted(Frozen):
@@ -209,19 +214,32 @@ def plan_handoffs(
     ):
         todo = [c for c in todo if c not in done]
         groups += [todo[i : i + size] for i in range(0, len(todo), size)]
-    out = []
-    for tasks in claim_tasks(workspace, settings, groups):
-        labels = list(dict.fromkeys(c.paragraph for c in tasks))
-        out.append(
-            Handoff(
-                name=f"compare-{tasks[0].claim}",
-                instructions=version,
-                claims=tuple(tasks),
-                paragraphs={lab: paragraphs[lab].text for lab in labels},
-                places={lab: paragraphs[lab].place for lab in labels},
-            )
-        )
-    return out
+    return [
+        handoff(tasks, paragraphs, version)
+        for tasks in claim_tasks(workspace, settings, groups)
+    ]
+
+
+def handoff(
+    tasks: Sequence[ClaimTask], paragraphs: dict[str, Paragraph], version: str
+) -> Handoff:
+    """One handoff for ``tasks``, with their paragraphs and the places of
+    every paragraph they quote."""
+    labels = list(dict.fromkeys(c.paragraph for c in tasks))
+    quoted = {
+        f"{o.anchor.section} ¶{o.anchor.paragraph}"
+        for c in tasks
+        for o in c.observations.values()
+        if o.anchor.kind == "manuscript"
+    }
+    cited = [lab for lab, p in paragraphs.items() if p.place in quoted or lab in labels]
+    return Handoff(
+        name=f"compare-{tasks[0].claim}",
+        instructions=version,
+        claims=tuple(tasks),
+        paragraphs={lab: paragraphs[lab].text for lab in labels},
+        places={lab: paragraphs[lab].place for lab in cited},
+    )
 
 
 def decomposed(workspace: Path) -> list[str]:
@@ -263,18 +281,25 @@ def claim_tasks(
         by_tool.setdefault(f.claim_id, []).append(f)
     out = []
     for group in groups:
-        tasks, n = [], 0
+        tasks: list[ClaimTask] = []
+        labels: dict[str, str] = {}
+
+        def label(o: Observation, labels=labels) -> str:
+            """The item's label in this handoff: the same for the same item."""
+            return labels.setdefault(_item_key(o), f"O{len(labels) + 1}")
+
         for claim in group:
             if claim in whole:
-                observations = {f"O{n + k}": o for k, o in enumerate(whole[claim], 1)}
-                n += len(observations)
+                observations: dict[str, Observation] = {}
+                for o in whole[claim]:
+                    observations.setdefault(label(o), o)
                 tasks.append(
                     ClaimTask(
                         claim=claim,
                         quote=where[claim].quote,
                         paragraph=where[claim].paragraph,
                         observations=observations,
-                        facet_of=dict.fromkeys(observations),
+                        placed=tuple((lab, None) for lab in observations),
                         facets=(),
                         cannot=(),
                         searched=searched.get(claim, {}),
@@ -283,8 +308,8 @@ def claim_tasks(
                 )
                 continue
             facets = results[claim]
-            observations: dict[str, Observation] = {}
-            facet_of: dict[str, Facet] = {}
+            observations = {}
+            placed: list[tuple[str, Facet | None]] = []
             for facet in Facet:
                 others = [
                     *traced.get(claim, {}).get(facet, []),
@@ -304,16 +329,17 @@ def claim_tasks(
                     *others,
                 ]
                 for o in found:
-                    n += 1
-                    observations[f"O{n}"] = o
-                    facet_of[f"O{n}"] = facet
+                    lab = label(o)
+                    observations.setdefault(lab, o)
+                    if (lab, facet) not in placed:
+                        placed.append((lab, facet))
             tasks.append(
                 ClaimTask(
                     claim=claim,
                     quote=where[claim].quote,
                     paragraph=where[claim].paragraph,
                     observations=observations,
-                    facet_of=facet_of,
+                    placed=tuple(placed),
                     facets=tuple(facets),
                     searched=searched.get(claim, {}),
                     cannot=tuple(
@@ -337,16 +363,28 @@ def claim_tasks(
     return out
 
 
+def _item_key(o: Observation) -> str:
+    """What makes two observations the same item: source, how obtained,
+    anchor, and values; not the statement, which trace words per facet."""
+    return json.dumps(
+        o.model_dump(mode="json", include={"source", "obtained", "anchor", "values"}),
+        sort_keys=True,
+    )
+
+
 def describe(
-    label: str, o: Observation, shown: handoffs.Shown | None = None
+    label: str,
+    o: Observation,
+    shown: handoffs.Shown | None = None,
+    paragraph: str | None = None,
 ) -> list[str]:
     """One observation as Markdown lines: its label, source, place, and
     statement, then its quote and its values, labelled ``O1.v1``, … A code
     or output quote already in ``shown`` points back to the item that shows
-    it."""
+    it. A manuscript place is given as ``paragraph``, its label, if known."""
     a = o.anchor
     where = {
-        "manuscript": lambda: f"{a.section}, paragraph {a.paragraph}",
+        "manuscript": lambda: paragraph or f"{a.section}, paragraph {a.paragraph}",
         "code": lambda: f"`{a.file}`, lines {a.line_start}–{a.line_end}",
         "output": lambda: f"`{a.file}`, saved output of code cell {a.cell}",
         "data": lambda: (
@@ -376,8 +414,30 @@ def describe(
 
 
 def render_handoff(h: Handoff) -> str:
+    by_place = {place: lab for lab, place in h.places.items()}
     body = []
+    if quoted := [lab for lab in h.places if lab not in h.paragraphs]:
+        body += ["", "Other paragraphs quoted below, by label:", ""]
+        body += [f"- `{lab}`: {h.places[lab]}" for lab in quoted]
     shown = handoffs.Shown()
+    first: dict[str, tuple[str, str]] = {}
+
+    def item(ref: str, o: Observation, where: str) -> list[str]:
+        """The item in full the first time; after that, its label, where it
+        is shown, and its statement if worded differently here."""
+        if ref in first:
+            at, said = first[ref]
+            line = f"- `{ref}`: shown above, under {at}"
+            return [line + (f"; here: {o.statement}" if o.statement != said else "")]
+        first[ref] = (where, o.statement)
+        a = o.anchor
+        place = (
+            by_place.get(f"{a.section} ¶{a.paragraph}")
+            if a.kind == "manuscript"
+            else None
+        )
+        return describe(ref, o, shown, place and f"paragraph {place}")
+
     for label, text in h.paragraphs.items():
         body += ["", f"## Paragraph {label} ({h.places[label]})", "", text]
         for c in h.claims:
@@ -386,15 +446,15 @@ def render_handoff(h: Handoff) -> str:
             body += ["", f"### Claim `{c.claim}`", "", f"> {c.quote}"]
             if c.whole:
                 body += ["", "A procedure: compare it as a whole claim.", ""]
-                for ref, o in c.observations.items():
-                    body += describe(ref, o, shown)
+                for ref, _ in c.placed:
+                    body += item(ref, c.observations[ref], c.claim)
                 if "whole" in c.searched:
                     body += [f"- {c.searched['whole']}"]
             for facet in c.facets:
                 body += ["", f"#### {facet}", ""]
-                for ref, o in c.observations.items():
-                    if c.facet_of[ref] is facet:
-                        body += describe(ref, o, shown)
+                for ref, at in c.placed:
+                    if at is facet:
+                        body += item(ref, c.observations[ref], f"{c.claim}, {facet}")
                 if facet.value in c.searched:
                     body += [f"- {c.searched[facet.value]}"]
             if c.cannot:

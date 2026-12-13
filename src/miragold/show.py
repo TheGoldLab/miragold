@@ -107,20 +107,20 @@ def render(workspace: Path, claim_id: str) -> str:
     if claim_id in compare.decomposed(workspace):
         [[task]] = compare.claim_tasks(workspace, s, [[claim_id]])
     labelled: dict[str, Observation] = dict(task.observations) if task else {}
-    facet_of: dict[str, Facet | None] = dict(task.facet_of) if task else {}
+    placed: list[tuple[str, Facet | None]] = list(task.placed) if task else []
     for f in findings:
         for o in f.observations:
             if o not in labelled.values():
                 label = f"O{len(labelled) + 1}"
                 labelled[label] = o
-                facet_of[label] = f.facet
+                placed.append((label, f.facet))
     if labelled:
         out += ["", "## What each source says"]
-        for facet in dict.fromkeys(facet_of.values()):
+        for facet in dict.fromkeys(at for _, at in placed):
             out += ["", f"### {facet or 'whole claim'}", ""]
-            for label, o in labelled.items():
-                if facet_of[label] == facet:
-                    out += compare.describe(label, o)
+            for label, at in placed:
+                if at == facet:
+                    out += compare.describe(label, labelled[label])
     context = [x for x in record.context if x.claim_id == claim_id]
     if context:
         out += ["", "## Beside each test (no status)", ""]

@@ -1,6 +1,6 @@
 ---
 step: compare
-version: 16
+version: 17
 ---
 
 # Compare what each source says about each claim
@@ -11,7 +11,12 @@ task has been split into its facets, and for each facet the task lists
 what each source says: the Results, the Methods, the authors' code, the values the
 audit recomputed, and values the authors' notebook printed in its saved
 output (`output`, `printed`), which the audit quotes but did not run. Every item has a label (`O1`, numbered through the
-whole task), and every value in it a label too (`O1.v1`). In this task you write the **findings**: for each
+whole task), and every value in it a label too (`O1.v1`). An item that
+bears on several facets or claims keeps one label: it is shown in full
+the first time, and after that a line points back to it (with how it
+bears on this facet, if worded differently). Use the label wherever it
+is listed. Paragraphs are named by their labels (`M3.1`), and those not
+shown in full are listed, with their places, at the top of the task. In this task you write the **findings**: for each
 facet, whether the sources agree, and on what grounds.
 
 You do not decide by eye whether two numbers agree. You say how they are
@@ -180,7 +185,7 @@ nothing else, in this form:
 
 ```json
 {
-  "instructions": "compare v16",
+  "instructions": "compare v17",
   "claims": [
     {"claim": "R1.2.a",
      "findings": [

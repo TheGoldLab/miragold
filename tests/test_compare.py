@@ -24,7 +24,7 @@ def derived(ws):  # noqa: F811
 
 
 def answer(*findings):
-    return json.dumps({"instructions": "compare v16", "claims": [
+    return json.dumps({"instructions": "compare v17", "claims": [
         {"claim": "R1.1.a", "findings": list(findings)}]})  # fmt: skip
 
 
@@ -40,13 +40,26 @@ SILENT = {"facet": "condition", "observations": ["O3"], "status": "not_verifiabl
 def test_the_handoff_labels_every_observation_and_value(derived):
     [path] = sorted((derived / "work" / "compare" / "handoffs").glob("*.md"))
     text = path.read_text(encoding="utf-8")
-    assert "- `O1` (results, quoted; Results, paragraph 1)" in text
+    assert "- `O1` (results, quoted; paragraph R1.1)" in text
     assert "`O1.v1`: accuracy 75% (for block A, 0 decimals shown)" in text
     assert (
         "- `O2` (data, recomputed; `data/trials.json`, by `derivations/R1.1.a.py`)"
         in text
     )
     assert "## condition" in text
+
+
+def test_an_item_seen_again_keeps_its_label_and_is_shown_once(derived):
+    s = settings.load(derived)
+    [[a, b]] = compare.claim_tasks(derived, s, [["R1.1.a", "R1.1.a"]])
+    assert b.observations == a.observations and b.placed == a.placed
+    h = compare.Handoff(
+        name="compare-R1.1.a", instructions="compare v1", claims=(a, b),
+        paragraphs={"R1.1": "text"}, places={"R1.1": "Results ¶1"},
+    )  # fmt: skip
+    text = compare.render_handoff(h)
+    assert text.count("- `O1` (results, quoted; paragraph R1.1)") == 1
+    assert "- `O1`: shown above, under R1.1.a, quantity" in text
 
 
 def test_the_handoff_gives_why_a_worded_claim_cannot_be_checked(ws):  # noqa: F811
@@ -166,7 +179,7 @@ def test_claims_share_a_task_and_every_one_needs_findings(ws_two):  # noqa: F811
 
     a = {"claim": "R1.1.a", "findings": [finding("O1", "O2")]}
     b = {"claim": "R1.1.b", "findings": [finding("O3", "O4")]}
-    reply_ = {"instructions": "compare v16", "claims": [a]}
+    reply_ = {"instructions": "compare v17", "claims": [a]}
     _, problems = compare.import_answer(ws_two, json.dumps(reply_), "T")
     assert [p.kind for p in problems] == ["claim-missing"]
     reply_["claims"] = [a, b]

@@ -327,6 +327,9 @@ once. The trace instructions tell a coding assistant to read only the
 parts of those files each claim needs. Within one derive or compare task,
 code lines or saved output cited for several claims or facets are shown
 the first time only; later citations point back to it (`handoffs.Shown`).
+In a compare task, an item that bears on several facets or claims keeps
+one label (`compare.claim_tasks`), and manuscript places are given as
+paragraph labels, listed once at the top.
 
 Each stage writes its accepted answers to `work/<stage>/`, so stages can
 be run, evaluated, and replaced independently. The record is assembled

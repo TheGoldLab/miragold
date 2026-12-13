@@ -76,3 +76,13 @@ across modes and across audits.
 - **The API's batch discount.** Batched requests cost half as much, but
   can take up to a day and do not suit a guided run that checks each
   reply as it comes back.
+
+## Notes
+
+- 2026-12-13: **Each item once per task.** In one audit, compare tasks
+  ran to 60 KB: the same Methods sentence or recomputed value was listed
+  again, under a new label, for every facet and claim it bore on, and
+  every manuscript item spelled out its section's full title. An item now
+  keeps one label through a compare task and is shown in full once; later
+  listings point back to it. Manuscript places are paragraph labels,
+  listed once. This made those tasks about a sixth smaller (compare v17).
