@@ -338,6 +338,23 @@ def plan_handoffs(
     ]
 
 
+def later_round(workspace: Path, scope: Sequence[str] = DEFAULT_SCOPE) -> str | None:
+    """While Results paragraphs are still waiting, what follows them: the
+    legends, tables, and other audited paragraphs, so the first round is not
+    taken for the whole paper."""
+    paragraphs = read_paragraphs(workspace / PARAGRAPHS)
+    done = {label for a in read_accepted(workspace) for label in a.paragraphs}
+    todo = [p for p in paragraphs if in_scope(p.section, scope) and p.label not in done]
+    rest = [p for p in todo if p.top != "Results"]
+    if len(rest) == len(todo) or not rest:
+        return None
+    return (
+        f"These are the Results. A second round, of {plural(len(rest), 'paragraph')} "
+        "outside them (legends, tables, and other audited sections), follows once "
+        "every Results paragraph has an accepted answer."
+    )
+
+
 def render_handoff(handoff: Handoff) -> str:
     """The text to paste into a chat: the instructions, then the task."""
     body = []

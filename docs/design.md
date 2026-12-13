@@ -119,7 +119,10 @@ comparison word, and named statistical test in the audited text must lie
 inside a claim, inside a manuscript quote used as evidence, or inside an
 exclusion that gives its reason (often that the text restates other
 claims, which it names). The segment step's left-out items are exclusions,
-and an audit can add its own in `record/coverage_exclusions.json`. Uncovered items are reported by sentence. The check
+and an audit can add its own in `record/coverage_exclusions.json`.
+References to figures, tables, and other parts of the paper, citations,
+labels ("cohort 3"), and list markers ("1)") are not items; numbered
+times ("session 10") are, since the data can show them. Uncovered items are reported by sentence. The check
 cannot see claims stated without such words, such as an interpretation in
 plain prose, or paragraphs that were never extracted.
 

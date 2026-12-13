@@ -461,7 +461,8 @@ its file in `work/<step>/answers/` and run `miragold audit` again.
   statements that could be true or false on their own. Each gets a type:
   new result, referenced result, comparison, interpretation, procedure, or
   no stated support. Results paragraphs come first; legends and tables
-  follow, and may say which Results claims they restate. Only a sentence
+  follow in a second round, once the Results are accepted, and may say
+  which Results claims they restate. Only a sentence
   that repeats a nearby claim with nothing that could differ is left out;
   one that sums a result up in other words ("a tendency", "most") is a
   claim of its own that restates it. Every number,

@@ -1,6 +1,6 @@
 ---
 step: segment
-version: 5
+version: 6
 ---
 
 # Split the text into claims
@@ -83,8 +83,10 @@ reason. Leave text out only when it holds nothing that could be checked:
   own with `restates`, since the new wording can disagree with the
   result.
 
-Figure and table references ("Figure 2B") and citations ("Lee et al.,
-2019") are not checkable items, so you never need to leave them out. Keep a
+Figure and table references ("Figure 2B"), citations ("Lee et al.,
+2019"), pointers to another part of the paper ("see Methods for
+details"), labels ("cohort 3", "Experiment 2"), and list markers ("1)",
+"(ii)") are not checkable items, so you never need to leave them out. Keep a
 citation inside the claim that cites it; keep a figure reference out of a
 claim's quote unless it falls in the middle of it.
 
@@ -130,7 +132,7 @@ Reply with a single JSON block and nothing else, in this form:
 
 ```json
 {
-  "instructions": "segment v5",
+  "instructions": "segment v6",
   "claims": [
     {"id": "R1.2.a", "paragraph": "R1.2", "quote": "exact text", "type": "new_result"},
     {"id": "R1.2.b", "paragraph": "R1.2", "quote": "exact text", "type": "comparison",
@@ -168,7 +170,7 @@ Answer:
 
 ```json
 {
-  "instructions": "segment v5",
+  "instructions": "segment v6",
   "claims": [
     {"id": "R2.1.a", "paragraph": "R2.1", "type": "new_result",
      "quote": "Mice licked more often after the reward tone than after the neutral tone"},

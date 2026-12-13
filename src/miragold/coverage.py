@@ -15,7 +15,9 @@ the reason.
 
 Uncovered items are reported by sentence, the unit a claim is made in.
 References to figures, tables, equations, appendices, and citations ("Figure 2—figure
-supplement 1", "Figures 5D–F and 8A", "Fig 2B", "fig. 3", "Smith et al., 2015") are not items. An exclusion whose quote
+supplement 1", "Figures 5D–F and 8A", "Fig 2B", "fig. 3", "Smith et al., 2015"),
+pointers to other parts of the paper ("see Methods for details"), labels
+("cohort 3"), and list markers ("1)") are not items. An exclusion whose quote
 is no longer in its paragraph is reported, not silently ignored.
 
 The word list is deliberately broad: a missed claim is worse than an
@@ -41,7 +43,7 @@ COMPARISON = re.compile(
     r"(?:high|low|great|small|larg|strong|weak|fast|slow|steep|shallow)er"
     r"|more|less|fewer"
     r"|(?:increas|decreas|reduc|enhanc)(?:e|ed|es|ing)"
-    r"|significant(?:ly)?|correlat(?:ed|es|ion)|predict(?:ed|s)"
+    r"|significant(?:ly)?|correlat(?:ed|es|ion)"
     r"|differ(?:ed|s)?|similar(?:ly)?|comparable"
     r"|no (?:difference|effect|modulation|relationship)"
     r")\b",
@@ -50,7 +52,7 @@ COMPARISON = re.compile(
 TEST = re.compile(
     r"\b(?:t-tests?|Wilcoxon|rank-sum|signed-rank|sign test|Pearson|Spearman"
     r"|ANOVA|chi-square|Kolmogorov|bootstrap\w*|permutation|shuffl\w*"
-    r"|regressions?|linear fit|logistic|ROC|CI|SEM|SD"
+    r"|regressions?(?! to the mean)|linear fit|logistic|ROC|CI|SEM|SD"
     r"|standard (?:error|deviation)s?|confidence intervals?)\b"
     r"|\bs\.[ed]\.(?:m\.)?"
 )
@@ -64,7 +66,20 @@ REFERENCE = re.compile(
     r"(?:\s*[—–-]\s*figure supplement \d+[A-Z]?)?"
     r"(?:(?:[,–-]\s*|,?\s+and\s+)\d*[A-Z](?![a-z]))*"
     r"|[A-Z][\w’'-]+(?: et al\.| and [A-Z][\w’'-]+)?,? \d{4}[a-z]?"
+    r"|\b(?:see|described in|details in) (?:the )?(?:Materials and )?(?:Methods"
+    r"|Introduction|Results|Discussion|Supplementary|Appendix)[^.;:)]*"
 )
+LABEL = re.compile(
+    r"\b(?:[Cc]ohort|[Gg]roup|[Ee]xperiment|[Ss]tudy|[Cc]ondition"
+    r"|[Mm]odel|[Tt]ask|[Mm]onkey|[Ss]ubject|[Pp]articipant"
+    r"|[Mm]ouse|[Rr]at|[Aa]nimal|[Ss]ite)s? \d+[A-Za-z]?\b"
+    r"(?:(?:,\s*|,?\s+and\s+|\s*[–-]\s*)\d+[A-Za-z]?\b)*"
+    r"|(?:^|(?<=[:;,(]\s)|(?<=\band\s)|(?<=\bor\s))\(?(?:\d{1,2}|[ivx]{1,4})\)(?=\s)"
+)
+"""Labels and list markers, which name things rather than measure them:
+"cohort 3", "Experiments 1 and 2", and "1)" or "(ii)" opening an item of a
+list. Numbered times ("session 10", "block 3") are left as items: the data
+can show how many there were."""
 SENTENCE_END = re.compile(
     r"(?<!et al)(?<!\b[a-z]\.[a-z])(?<!\bvs)(?<!\bcf)[.!?](?=\s+[A-Z(‘“])"
 )
@@ -133,7 +148,11 @@ class Report:
 
 def items(text: str) -> list[Item]:
     """The checkable items in ``text``, references left out."""
-    refs = [(m.start(), m.end()) for m in REFERENCE.finditer(text)]
+    refs = [
+        (m.start(), m.end())
+        for pattern in (REFERENCE, LABEL)
+        for m in pattern.finditer(text)
+    ]
     found = [
         Item(m.start(), m.end(), m.group(), kind)
         for pattern, kind in (

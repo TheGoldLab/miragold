@@ -393,6 +393,8 @@ def _handoff(step: str, workspace: Path, max_chars: int, scripts: Sequence[str] 
     )
     for path in written:
         print(f"  {path.relative_to(workspace).as_posix()}")
+    if later := steps.STEPS[step].later(run):
+        print(later)
     print(
         "\nFor each one: paste the whole file into the chat (or attach it), save the"
         "\nreply as a text file, and give it to the tool to check:"

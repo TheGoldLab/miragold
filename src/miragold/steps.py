@@ -89,6 +89,8 @@ class Step:
     after_import: Callable[[Run, Path], str | None] = lambda run, saved: None
     """Run after a reply is saved. A message means the reply was not an
     answer but a request (trace asking for code), and new handoffs are out."""
+    later: Callable[[Run], str | None] = lambda run: None
+    """Tasks that follow once these are answered, said when listing them."""
     next_hint: str | None = ""
     """Printed after an import when no task waits; empty for the default
     (hand off anything left), ``None`` for nothing."""
@@ -215,6 +217,7 @@ _ALL: list[Step] = [
             run.workspace, run.settings.scope, run.max_chars or segment.MAX_CHARS
         ),
         import_answer=_plain(segment),
+        later=lambda run: segment.later_round(run.workspace, run.settings.scope),
         describe=lambda a: (
             f"{plural(len(a.answer.claims), 'claim')} and "
             f"{plural(len(a.answer.left_out), 'left-out piece')}"

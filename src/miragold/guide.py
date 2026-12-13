@@ -579,7 +579,10 @@ class Guide:
             self.read_inbox(step, pending, import_answer, then)
             write()  # accepted replies can open the next round of tasks
             if waiting := pending():
-                raise Waiting(self.tell_assistant(step, waiting))
+                raise Waiting(
+                    self.tell_assistant(step, waiting)
+                    + (f"\n{later}" if (later := the.later(run)) else "")
+                )
             self.say(f"\n{step}: done.")
             return
         by_api = self.choice("mode") == "api"

@@ -113,3 +113,16 @@ def test_exclusions_must_restate_claims_in_the_record():
     bad = Exclusion(paragraph="P", quote="212", reason="Repeats.", restates=("R9.9.a",))
     with pytest.raises(ValueError, match="R9.9.a"):
         record_coverage(AuditRecord(drafted_by=DRAFTER), {"P": TEXT}, {}, [bad])
+
+
+def test_labels_list_markers_and_pointers_are_not_items():
+    text = (
+        "Cohorts 2 and 3 differed in two ways: 1) speed and (ii) accuracy, "
+        "see Methods for how blocks were set; rates were 12 (5) Hz."
+    )
+    assert [i.text for i in items(text)] == ["differed", "12", "5"]
+
+
+def test_regression_to_the_mean_and_predicted_are_not_items():
+    text = "Scores showed regression to the mean, as predicted; a regression fit 4."
+    assert [i.text for i in items(text)] == ["regression", "4"]

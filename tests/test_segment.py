@@ -17,6 +17,7 @@ from miragold.segment import (
     Handoff,
     check_answer,
     import_answer,
+    later_round,
     parse_answer,
     pending_handoffs,
     plan_handoffs,
@@ -34,7 +35,7 @@ HANDOFFS = Path("work/segment/handoffs")
 ANSWERS = Path("work/segment/answers")
 
 
-def answer(claims=(), left_out=(), version="segment v5"):
+def answer(claims=(), left_out=(), version="segment v6"):
     return parse_answer(
         json.dumps(
             {
@@ -54,7 +55,7 @@ GOOD = [
 
 def test_instructions_load_with_version():
     seg = instructions.load("segment")
-    assert seg.label == "segment v5"
+    assert seg.label == "segment v6"
     assert seg.text.startswith("# Split the text into claims")
 
 
@@ -78,7 +79,7 @@ def test_good_answer_has_no_problems():
 
 
 def test_reply_with_text_around_a_fenced_block_is_read():
-    reply = 'Here it is:\n```json\n{"instructions": "segment v5"}\n```\nDone.'
+    reply = 'Here it is:\n```json\n{"instructions": "segment v6"}\n```\nDone.'
     assert parse_answer(reply).claims == ()
 
 
@@ -87,7 +88,7 @@ def test_unreadable_answers_are_described_in_words():
         parse_answer("{claims: }")
     with pytest.raises(AnswerError) as e:
         parse_answer(
-            '{"instructions": "segment v5", "claims": [{"id": "R1.1.a", "paragraph": "R1.1"}]}'
+            '{"instructions": "segment v6", "claims": [{"id": "R1.1.a", "paragraph": "R1.1"}]}'
         )
     assert e.value.problems == [
         "In claim 1, quote: this is needed but not given.",
@@ -175,7 +176,7 @@ def test_left_out_quote_and_paragraph_are_checked():
 def test_outdated_instructions_are_flagged():
     problems = check_answer(answer(GOOD, version="segment v0"), PARAGRAPHS)
     assert problems == [
-        "The answer names instructions 'segment v0'; the current instructions are 'segment v5'."
+        "The answer names instructions 'segment v0'; the current instructions are 'segment v6'."
     ]
 
 
@@ -235,7 +236,7 @@ def test_a_coding_assistant_gets_the_instructions_once(tmp_path):
     given = ws / "work" / "segment" / "instructions.md"
     assert given.read_text(encoding="utf-8").startswith("# Split the text into claims")
     assert text.startswith(
-        "Read the instructions in `work/segment/instructions.md` (segment v5) once"
+        "Read the instructions in `work/segment/instructions.md` (segment v6) once"
     )
     assert "# Split the text into claims" not in text
     assert "# Your task: segment-R1.1" in text
@@ -250,10 +251,13 @@ def test_a_coding_assistant_gets_the_instructions_once(tmp_path):
 def test_legends_follow_with_the_results_claims(tmp_path):
     ws = workspace_with(tmp_path)
     write_handoffs(ws)
+    # the first round says that a second follows
+    assert "second round, of 1 paragraph outside them" in later_round(ws)
     left = [{"paragraph": "R1.2", "quote": "40 trials", "reason": "design"}]
     accept(ws, "segment-R1.1", GOOD[:1], left)
     [md] = write_handoffs(ws)
     assert md.name == "segment-F1.1.md"
+    assert later_round(ws) is None
     text = md.read_text(encoding="utf-8")
     assert f"- R1.1.a: {GOOD[0]['quote']}" in text
     # the answered handoff is kept; nothing else is left over
@@ -279,7 +283,7 @@ DAY = datetime.date(2026, 1, 2)
 def reply(claims=(), left_out=()):
     body = json.dumps(
         {
-            "instructions": "segment v5",
+            "instructions": "segment v6",
             "claims": list(claims),
             "left_out": list(left_out),
         }
@@ -395,7 +399,7 @@ def test_depends_on_and_no_stated_support():
     c = {**GOOD[1], "type": "no_stated_support", "depends_on": ["R1.1.a"]}
     [problem] = check_answer(answer([GOOD[0], c]), PARAGRAPHS)
     assert "cannot have citations or depends_on" in problem
-    bad_type = {"instructions": "segment v5", "claims": [{**GOOD[0], "type": "result"}]}
+    bad_type = {"instructions": "segment v6", "claims": [{**GOOD[0], "type": "result"}]}
     with pytest.raises(AnswerError, match="type"):
         parse_answer(json.dumps(bad_type))
 
