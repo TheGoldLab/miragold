@@ -2,11 +2,22 @@
 # SPDX-License-Identifier: BSD-2-Clause
 
 import json
+import re
 import subprocess
 
 import pytest
 
-from miragold import cli, compare, decompose, handoffs, segment, settings, stats, trace
+from miragold import (
+    cli,
+    compare,
+    decompose,
+    handoffs,
+    instructions,
+    segment,
+    settings,
+    stats,
+    trace,
+)
 from miragold.schema import DrafterKind, Facet, Source, Status, Trace
 
 CODE = """import json
@@ -860,3 +871,11 @@ def test_lengths_convert_like_other_units(claim, code, factor):
     (kind, size), (code_kind, code_size) = trace.SCALES[claim], trace.SCALES[code]
     assert kind == code_kind == "length"
     assert float(size / code_size) == pytest.approx(factor)
+
+
+def test_the_instructions_name_every_unit_the_tool_converts():
+    # µm is in SCALES three ways (micro sign, Greek mu, u); the instructions name one
+    text = " ".join(instructions.load(trace.STEP).text.split())
+    listed = re.search(r"give the code's `unit`, one of (.*?)\s\(", text)[1]
+    named = set(re.findall(r"`([^`]+)`", listed))
+    assert named == set(trace.SCALES) - {"μm", "um"}
