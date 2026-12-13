@@ -331,6 +331,25 @@ changes (the paragraphs, and so the claim IDs, come from it):
       how: saved as PDF by Word
 ```
 
+Tables are sometimes kept in separate Excel files (`.xlsx`), which neither
+the PDF nor the Word file holds. List each under the manuscript, with its
+checksum:
+
+```yaml
+    tables:
+      - path: manuscript/table1.xlsx
+        sha256: 0123abc...
+```
+
+The extract step reads each file's first sheet: its first row is the
+table's title ("Table 1. ..."), its second the column headings, and each
+row after that a paragraph of section `Table 1 caption`, with each value
+named by its column ("Model: full; AIC: 120"); a row with one long value
+only is a note under the table. These paragraphs replace any the Word
+file has for the same table. Their text is typed in from the file
+(`"transcribed": true`), so their quotes are not checked against the PDF
+([0035](decisions/0035-tables-from-excel-files.md)).
+
 ## 2. Extract information
 
 ```

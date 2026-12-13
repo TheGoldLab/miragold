@@ -17,6 +17,9 @@ entries from it, and reads them forgivingly::
         supplement: manuscript/figures.pdf  # optional: a separate PDF with
                                           # what the paper's PDF leaves out,
                                           # such as figure supplements
+        tables:                           # optional: tables kept as Excel
+          - path: manuscript/table1.xlsx  # files (decision 0035)
+            sha256: 0123abc...
       code:
         path: code
         repository: https://github.com/<owner>/<repo>
@@ -131,6 +134,8 @@ class Settings:
     supplement: str | None = None
     """A separate PDF printing what the manuscript's PDF leaves out (often
     figure supplements), relative to ``materials/``."""
+    tables: tuple[str, ...] = ()
+    """Tables kept as Excel files, relative to ``materials/`` (decision 0035)."""
     code: Code | None = None
     code_access: CodeAccess = "auto"
     run_scripts: tuple[str, ...] = ()
@@ -307,7 +312,11 @@ def _pickles(entries: object, path: Path) -> dict[str, str]:
 def missing_paper(workspace: Path, s: Settings, command: str) -> str | None:
     """What to do if the paper or its supplement is not where the manifest
     says, ending with running ``command`` again; ``None`` if both are there."""
-    for what, name in (("paper", s.manuscript), ("paper's supplement", s.supplement)):
+    for what, name in (
+        ("paper", s.manuscript),
+        ("paper's supplement", s.supplement),
+        *(("paper's table", t) for t in s.tables),
+    ):
         if name and not (workspace / "materials" / name).is_file():
             return (
                 f"The manifest says the {what} is materials/{name}, but there is "
@@ -344,6 +353,14 @@ def load(workspace: Path) -> Settings:
     supplement = (materials.get("manuscript") or {}).get("supplement")
     if isinstance(supplement, dict):
         supplement = supplement.get("path")
+    tables = (materials.get("manuscript") or {}).get("tables") or []
+    if not isinstance(tables, list) or not all(
+        isinstance(e, str) or (isinstance(e, dict) and e.get("path")) for e in tables
+    ):
+        raise ValueError(
+            f"{path}: materials › manuscript › tables should list each table file "
+            "as path: (in materials/) and sha256: (its checksum)"
+        )
     code = None
     entry = materials.get("code")
     if isinstance(entry, dict) and entry.get("path"):
@@ -419,6 +436,9 @@ def load(workspace: Path) -> Settings:
     return Settings(
         manuscript=_in_materials(manuscript),
         supplement=_in_materials(str(supplement)) if supplement else None,
+        tables=tuple(
+            _in_materials(str(e["path"] if isinstance(e, dict) else e)) for e in tables
+        ),
         code=code,
         code_access=access,
         run_scripts=tuple(_in_materials(str(s)) for s in scripts),

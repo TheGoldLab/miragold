@@ -53,7 +53,8 @@ please [report them](docs/guide.md#feedback). Known limits:
   differ from the printed page, and the quote check then reports a mismatch
   to look at. A PDF made from a Word file can put spaces inside numbers
   ("3 7"), which no claim's value can then be read from: give the Word file
-  too.
+  too. Tables kept as separate Excel files are read as typed-in text, and
+  their quotes are not checked against the PDF.
 - **A sentence continued after a full-page figure** is not found by the
   quote check.
 - **Code:** Python, MATLAB, R, and Julia files and Jupyter notebooks are

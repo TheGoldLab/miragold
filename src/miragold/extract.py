@@ -92,6 +92,7 @@ from miragold.sections import (
     Sections,
     figure_number,
 )
+from miragold.tables import table_paragraphs
 from miragold.words import plural
 
 READ_ERRORS = (OSError, ValueError, ET.ParseError, PyPdfError)
@@ -182,6 +183,8 @@ class Result:
     """GROBID route: paragraphs in :data:`~miragold.grobid.UNPLACED`."""
     equations: int = 0
     """Display equations listed."""
+    tables: int = 0
+    """Tables read from Excel files (:mod:`miragold.tables`)."""
     pictured: int = 0
     """Equations with a picture."""
     pictures_failed: str | None = None
@@ -220,6 +223,7 @@ def extract(
     manuscript: str,
     server: str | None = None,
     supplement: str | None = None,
+    tables: Sequence[str] = (),
 ) -> Result:
     """Write the text layer, outline, and paragraphs for the workspace.
 
@@ -227,8 +231,11 @@ def extract(
     manifest gives it; ``server`` is a GROBID server to read the PDF with
     when there is no publisher's XML; ``supplement`` is a separate PDF
     printing what the article's PDF leaves out (often the figure
-    supplements), whose text is added to the text layer.
+    supplements), whose text is added to the text layer. ``tables`` are
+    tables kept as Excel files (:mod:`miragold.tables`): their paragraphs
+    take the place of any the manuscript has for the same tables.
     """
+    added = [p for t in tables for p in table_paragraphs(workspace / "materials" / t)]
     path = workspace / "materials" / manuscript
     xml = find_xml(path)
     word = find_docx(path) if xml is None else None
@@ -322,6 +329,11 @@ def extract(
                 grobid=server,
                 grobid_failed=failed,
             )
+    if added:
+        replaced = {p["section"] for p in added}
+        paragraphs = [p for p in paragraphs if p["section"] not in replaced] + added
+        result.paragraphs = len(paragraphs)
+        result.tables = len(tables)
     folder.mkdir(parents=True, exist_ok=True)
     (workspace / PARAGRAPHS).write_text(
         json.dumps(paragraphs, indent=1, ensure_ascii=False) + "\n", encoding="utf-8"
@@ -364,6 +376,13 @@ def describe(result: Result) -> str:
     """What the extract step did, for the user, and what looks wrong."""
     return (
         _describe(result)
+        + (
+            f" {plural(result.tables, 'table')} came from Excel files; their text is "
+            "typed in from those files, so their quotes are not checked against "
+            "the PDF."
+            if result.tables
+            else ""
+        )
         + "".join(" " + s for s in result.suspects)
         + (
             " Sections, as settings › scope in the manifest names them: "

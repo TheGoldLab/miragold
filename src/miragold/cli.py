@@ -389,7 +389,9 @@ def _extract(workspace: Path, replace: bool, server: str | None):
     s = settings.load(workspace)
     if missing := settings.missing_paper(workspace, s, "extract"):
         raise FileNotFoundError(missing)
-    result = extract.extract(workspace, s.manuscript, server or s.grobid, s.supplement)
+    result = extract.extract(
+        workspace, s.manuscript, server or s.grobid, s.supplement, s.tables
+    )
     print(extract.describe(result))
     if note := layout.rough_note(workspace):
         print(note)

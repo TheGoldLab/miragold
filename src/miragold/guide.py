@@ -76,6 +76,7 @@ from miragold import (
 )
 from miragold.paragraphs import PARAGRAPHS
 from miragold.schema import RECORD
+from miragold.tables import TableError
 from miragold.words import plural
 
 FOLDERS = ("materials", "work", "derivations", "record", "review", "report", "notes")
@@ -101,6 +102,7 @@ materials:
     # Put the article's XML file, or the authors' Word file the PDF was
     # saved from, beside the PDF if there is one: its paragraphs are exact
     # (docs/guide.md, "Getting the article's XML", "The authors' Word file").
+    # Tables kept as Excel files: list each, as tables: - path: and sha256:.
     received_from: ""               # where it came from (journal page, preprint)
   code:
     path: code                      # the tool downloads the code here
@@ -339,8 +341,12 @@ class Guide:
         start = time.monotonic()
         try:
             result = extract.extract(
-                self.workspace, s.manuscript, s.grobid, s.supplement
+                self.workspace, s.manuscript, s.grobid, s.supplement, s.tables
             )
+        except TableError as e:
+            self.record("audit", step="extract", outcome="failed", error=e)
+            self.say(str(e).replace("miragold extract --replace", "miragold audit"))
+            return False
         except extract.READ_ERRORS as e:
             self.record("audit", step="extract", outcome="failed", error=e)
             self.say(

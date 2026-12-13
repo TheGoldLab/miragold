@@ -54,6 +54,7 @@ record.
 | [0032](0032-kinds-of-not-verifiable.md) | Each *Not verifiable* finding names one of four kinds of reason | |
 | [0033](0033-printed-notebook-output.md) | A value the authors' notebook printed can be quoted from its saved output | notes |
 | [0034](0034-paragraphs-looked-over.md) | Paragraphs read from a PDF are looked over by an assistant, which names fixes the tool makes | notes |
+| [0035](0035-tables-from-excel-files.md) | Tables kept as Excel files are read by extract, as typed-in text | |
 
 2026-11-04: The tool was renamed from rigoraudit to miragold. The name
 was replaced in the records above, and nothing else in them was changed.
