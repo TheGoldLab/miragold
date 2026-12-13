@@ -58,7 +58,7 @@ the data and choose the subjects. Give the task's name (from the line
 
 ```json
 {
-  "instructions": "trace v9",
+  "instructions": "trace v10",
   "task": "trace-R1.2.a",
   "requests": [{"file": "analysis/fit.py", "lines": [30, 80]},
                {"file": "analysis/load.py"}]
@@ -204,7 +204,7 @@ block and nothing else, in this form:
 
 ```json
 {
-  "instructions": "trace v9",
+  "instructions": "trace v10",
   "claims": [
     {"id": "R1.2.a", "facets": [
       {"facet": "analysis",
@@ -241,7 +241,7 @@ block and nothing else, in this form:
 If you could not open the repository, answer instead:
 
 ```json
-{"instructions": "trace v9", "task": "trace-R1.2.a",
+{"instructions": "trace v10", "task": "trace-R1.2.a",
  "no_access": "what happened, e.g. the link did not open"}
 ```
 

@@ -15,6 +15,15 @@ def test_every_step_has_instructions_and_the_functions_it_is_used_through():
             assert hasattr(step.module, attr), (name, attr)
 
 
+def test_the_examples_in_each_step_s_instructions_name_its_current_version():
+    import re
+
+    for name in steps.STEPS:
+        current = instructions.load(name)
+        named = set(re.findall(rf'"({name} v\d+)"', current.text + current.files_text))
+        assert named <= {current.label}, (name, named)
+
+
 def test_a_step_that_cannot_be_planned_yet_counts_as_done(tmp_path):
     def plan(run):
         raise steps.NotReady("There is no record yet.")
