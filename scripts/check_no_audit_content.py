@@ -17,6 +17,12 @@ can see, which stay outside the repository:
   sides, since any two scripts may share them;
 - material files: PDFs, data and archive formats, and files over ``MAX_BYTES``.
 
+For staged changes, a run of words that the file already held when last
+committed is not flagged: it came from the tool, and a helper may have
+copied the tool's own wording into a workspace (an instruction phrase in a
+finding's reason). Terms are always checked, and checking all tracked files
+flags every run.
+
 Workspaces roots are read from ``MIRAGOLD_PRIVATE_ROOTS`` (separated by
 ``os.pathsep``), or default to ``../audit_examples`` beside the repository. A
 workspace is any subfolder holding an ``audit.yaml``. With no root found, only
@@ -181,18 +187,22 @@ def git(*args: str) -> str:
     ).stdout
 
 
-def files_to_check(staged: bool) -> list[tuple[str, bytes]]:
-    """(path, content) for each file: staged versions, or the tracked files on disk."""
+def files_to_check(staged: bool) -> list[tuple[str, bytes, bytes]]:
+    """(path, content, committed content) for each file: staged versions and
+    what HEAD holds (empty for a new file), or the tracked files on disk with
+    nothing committed to compare."""
     if staged:
         names = git(
             "diff", "--cached", "--name-only", "--diff-filter=ACMR", "-z"
         ).split("\0")
-        show = (lambda n: subprocess.run(
-            ["git", "show", f":{n}"], cwd=REPO, check=True, capture_output=True
+        show = (lambda ref: subprocess.run(
+            ["git", "show", ref], cwd=REPO, check=False, capture_output=True
         ).stdout)  # fmt: skip
-        return [(n, show(n)) for n in names if n]
+        return [(n, show(f":{n}"), show(f"HEAD:{n}")) for n in names if n]
     names = git("ls-files", "-z").split("\0")
-    return [(n, (REPO / n).read_bytes()) for n in names if n and (REPO / n).is_file()]
+    return [
+        (n, (REPO / n).read_bytes(), b"") for n in names if n and (REPO / n).is_file()
+    ]
 
 
 def file_problems(name: str, content: bytes) -> list[str]:
@@ -207,15 +217,22 @@ def file_problems(name: str, content: bytes) -> list[str]:
 
 
 def text_problems(
-    name: str, text: str, terms: list[str], seen: set[tuple[str, ...]]
+    name: str,
+    text: str,
+    terms: list[str],
+    seen: set[tuple[str, ...]],
+    committed: str = "",
 ) -> list[str]:
+    """Terms and copied runs in ``text``; a run ``committed`` already holds
+    is not flagged."""
     problems = []
+    old = {r for _, r in runs(words(committed))}
     for n, line in enumerate(text.splitlines(), 1):
         for term in terms:
             if re.search(rf"(?<!\w){re.escape(term)}(?!\w)", line):
                 problems.append(f"{name}:{n}: term {term!r}")
     tokens = words(text)
-    hits = [i for i, r in runs(tokens) if r in seen]
+    hits = [i for i, r in runs(tokens) if r in seen and r not in old]
     if hits:
         # report each stretch of overlapping runs once
         start = prev = hits[0]
@@ -251,11 +268,15 @@ def main(argv: list[str] | None = None) -> int:
         text = "\n".join(ln for ln in text.splitlines() if not ln.startswith("#"))
         problems = text_problems("commit message", text, terms, seen)
     else:
-        for name, content in files_to_check(args.staged):
+        for name, content, committed in files_to_check(args.staged):
             problems += file_problems(name, content)
             if name not in NOT_TEXT_CHECKED:
                 problems += text_problems(
-                    name, content.decode(errors="ignore"), terms, seen
+                    name,
+                    content.decode(errors="ignore"),
+                    terms,
+                    seen,
+                    committed.decode(errors="ignore"),
                 )
 
     for p in problems:

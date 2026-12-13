@@ -56,7 +56,9 @@ commit message, and push, and refuse any that contain:
   folder that holds the workspaces (author names, subjects, distinctive
   values; one per line);
 - eight or more words in a row that also appear in a workspace's paper
-  text, record, or code;
+  text, record, or code, unless the file already held them when last
+  committed (the tool's own wording, which a helper may copy into a
+  record);
 - a material file: a PDF, data or archive file, or any file over 1 MB.
 
 The check looks for workspaces in `../audit_examples/`, beside the

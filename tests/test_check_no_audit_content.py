@@ -157,3 +157,15 @@ def test_material_files_are_refused():
 def test_no_workspaces_means_file_checks_only(tmp_path, monkeypatch):
     monkeypatch.setenv("MIRAGOLD_PRIVATE_ROOTS", str(tmp_path))
     assert check.workspaces(check.private_roots()) == []
+
+
+def test_text_the_file_held_when_committed_is_not_flagged_but_terms_are(root):
+    terms, seen = private(root)
+    copied = "participants pressed the left key whenever the striped grating tilted"
+    committed = f"Zorblatt wrote: {copied}."
+    assert check.text_problems("f.md", copied, terms, seen, committed) == []
+    assert check.text_problems("f.md", committed, terms, seen, committed) == [
+        "f.md:1: term 'Zorblatt'"
+    ]
+    [problem] = check.text_problems("f.md", copied, terms, seen, "other text")
+    assert "text found in an audit workspace" in problem
