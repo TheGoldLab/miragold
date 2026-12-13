@@ -48,43 +48,43 @@ takes you through the audit in order, and picks up where you left off each
 time you run it. On a folder with no manifest, it makes the
 [workspace's folders](#the-workspace) and a manifest, `audit.yaml`, to fill
 in. (A folder inside another audit's workspace, such as its `work/`, gets
-neither: it names that workspace and stops.) Then it:
+neither: it names that workspace and stops.) Then, in this order, it:
 
-1. checks that the paper is in `materials/`, and downloads the authors'
-   code from the repository the manifest names, at the version the paper
-   used;
-2. extracts the paper's paragraphs. Paragraphs cut from a PDF are a best
-   guess, so it offers to stop for you to look them over, unless a coding
-   assistant does the tasks;
-3. asks once which kind of assistant will do the tasks: a chat in your
-   web browser, a coding assistant on your computer
-   ([With a coding assistant](#with-a-coding-assistant)), or none, so
-   that the tool asks Claude itself, which costs money
-   ([API mode](#api-mode)). Then it asks the assistant's name, for the
-   record; the model is optional. If the authors' code includes MATLAB
-   files, it also asks whether the assistant's scripts may start MATLAB
-   without asking each time ([step 4](#4-re-derive-claims));
-4. for each step that needs judgment (looking over the paragraphs, if
-   the text came from the PDF and you agree; reading the
-   authors' documentation, splitting the text into claims, splitting each claim into facets,
-   finding the Methods and code behind each facet), puts each task on
-   your clipboard to paste into the assistant's chat, and reads the reply
-   you copy back. Every reply is checked; a reply with problems gets a note
-   to paste back to the assistant, on the clipboard too. (Where the tool
-   cannot use the clipboard, it gives you a file to paste or attach, and
-   asks for the path of the reply you saved.)
-5. for the claims with numbers, has the assistant write scripts that
-   recompute them ([step 4](#4-re-derive-claims)), and runs each; a script
-   the checks flag runs only once you have read it and agreed;
-6. for every claim, has the assistant compare what the sources say, and
-   builds the record from the answers ([step 5](#5-record-results));
-   then has it say which values, printed in different claims, are about
-   the same thing ([step 6](#6-check-claims));
-7. if the audit has no `report/header.html` yet, has the assistant draft
-   it from the manifest and the paper's first page
-   ([The report](#the-report));
-8. checks the record ([step 6](#6-check-claims)) and, if every check
-   passes, writes the report ([step 7](#7-report-and-review)).
+- checks that the paper is in `materials/`, and downloads the authors'
+  code from the repository the manifest names, at the version the paper
+  used;
+- extracts the paper's paragraphs. Paragraphs cut from a PDF are a best
+  guess, so it offers to stop for you to look them over, unless a coding
+  assistant does the tasks;
+- asks once which kind of assistant will do the tasks: a chat in your
+  web browser, a coding assistant on your computer
+  ([With a coding assistant](#with-a-coding-assistant)), or none, so
+  that the tool asks Claude itself, which costs money
+  ([API mode](#api-mode)). Then it asks the assistant's name, for the
+  record; the model is optional. If the authors' code includes MATLAB
+  files, it also asks whether the assistant's scripts may start MATLAB
+  without asking each time ([step 4](#4-re-derive-claims));
+- for each step that needs judgment (looking over the paragraphs, if
+  the text came from the PDF and you agree; reading the
+  authors' documentation, splitting the text into claims, splitting each claim into facets,
+  finding the Methods and code behind each facet), puts each task on
+  your clipboard to paste into the assistant's chat, and reads the reply
+  you copy back. Every reply is checked; a reply with problems gets a note
+  to paste back to the assistant, on the clipboard too. (Where the tool
+  cannot use the clipboard, it gives you a file to paste or attach, and
+  asks for the path of the reply you saved.)
+- for the claims with numbers, has the assistant write scripts that
+  recompute them ([step 4](#4-re-derive-claims)), and runs each; a script
+  the checks flag runs only once you have read it and agreed;
+- for every claim, has the assistant compare what the sources say, and
+  builds the record from the answers ([step 5](#5-record-results));
+  then has it say which values, printed in different claims, are about
+  the same thing ([step 6](#6-check-claims));
+- if the audit has no `report/header.html` yet, has the assistant draft
+  it from the manifest and the paper's first page
+  ([The report](#the-report));
+- checks the record ([step 6](#6-check-claims)) and, if every check
+  passes, writes the report ([step 7](#7-report-and-review)).
 
 Press Enter at any question to stop, except while a task is on your
 clipboard: there Enter means you have copied the reply, and `q` stops.
@@ -792,6 +792,12 @@ values and the tolerance, and the tool computes the status from them
 item, with helpers worth copying.
 
 ## 6. Check claims
+
+The checks are of three kinds: the record matches the materials (quotes,
+code, data, and values), every number in the audited text is in a claim,
+and a value printed in more than one claim is the same each time. The
+first two need no assistant; the third needs one to say which values are
+about the same thing.
 
 ```
 miragold check
