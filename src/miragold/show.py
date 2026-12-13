@@ -1,6 +1,7 @@
 # Copyright (c) 2026, Joshua I. Gold
 # SPDX-License-Identifier: BSD-2-Clause
-"""Everything the audit holds on one claim, as text (``miragold show``).
+"""Everything the audit holds on one claim, as text (``miragold show``);
+with no claim named, the list of claims.
 
 A view of the record for whoever develops the tool or reviews results,
 so they need not open the files in ``work/`` and ``record/``
@@ -8,7 +9,9 @@ so they need not open the files in ``work/`` and ``record/``
 claim; what each source says about each facet, every observation labelled
 ``O1``, ``O2``, … as in the compare handoff; the values that could not be
 recomputed; the findings, by those labels; the gaps that name the claim;
-the cross-claim findings that hold it; and the review actions on it.
+the cross-claim findings that hold it; and the review actions on it. The
+list gives each claim's ID, type, and the start of its quote, so the claims
+can be looked over as a whole once segment is done, before decompose.
 
 The record is built from the accepted answers, as ``miragold record``
 builds it, so it shows the latest answers; an audit with its own
@@ -24,6 +27,7 @@ from miragold import compare, crosscheck, review, settings
 from miragold.report import BASIS_LABEL, EFFECT_LABEL
 from miragold.schema import RECORD, AuditRecord, Comparison, Facet, Observation
 from miragold.settings import Settings
+from miragold.words import plural
 
 
 def _record(workspace: Path, s: Settings) -> tuple[AuditRecord, str | None]:
@@ -60,6 +64,26 @@ def _values(c: Comparison) -> str:
     flipped = " (sign reversed)" if c.negated else ""
     line = f"{c.kind}: stated {shown(c.stated)}{against}; observed {shown(c.observed)}{flipped}"
     return f"{line} — agrees" if c.agrees() else f"**{line} — does not agree**"
+
+
+QUOTE_START = 70
+"""How much of each claim's quote the list gives, in characters."""
+
+
+def list_claims(workspace: Path) -> str:
+    """Every claim in the reviewed record, one line each, as Markdown."""
+    s = settings.load(workspace)
+    draft, note = _record(workspace, s)
+    record = review.apply(draft, review.load(workspace / review.LOG)).record
+    out = [f"# {plural(len(record.claims), 'claim')}", ""]
+    if note:
+        out += [f"Note: {note}", ""]
+    for c in record.claims:
+        quote = " ".join(c.anchor.quote.split())
+        if len(quote) > QUOTE_START:
+            quote = quote[:QUOTE_START].rsplit(" ", 1)[0] + " …"
+        out.append(f"- {c.id} ({c.type}): {quote}")
+    return "\n".join(out) + "\n"
 
 
 def render(workspace: Path, claim_id: str) -> str:

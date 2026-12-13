@@ -138,7 +138,7 @@ your own `.claude/settings.local.json`.
 | `status` | The generated paragraph on where an audit stands |
 | `review` | The review log, and the reviewed record (the draft with the log applied) |
 | `report` | The report page, `miragold report` |
-| `show` | One claim's part of the record, as text, `miragold show` |
+| `show` | One claim's part of the record, or the list of claims, as text, `miragold show` |
 | `server` | The review page, `miragold review` |
 | `feedback` | The feedback report each run writes, which only the user sends |
 | `words` | Wording shared by the tool's messages |

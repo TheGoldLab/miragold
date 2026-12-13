@@ -141,9 +141,12 @@ def _parser() -> argparse.ArgumentParser:
     sh = command(
         "show",
         "print everything the audit holds on one claim: what each source says, "
-        "the findings, the gaps that name it, and the review actions on it",
+        "the findings, the gaps that name it, and the review actions on it; "
+        "with no claim named, list every claim",
     )
-    sh.add_argument("claim", help="the claim's ID, e.g. R1.2.a")
+    sh.add_argument(
+        "claim", nargs="?", help="the claim's ID, e.g. R1.2.a; leave out for the list"
+    )
     command(
         "report",
         f"write the report page, {report.PAGE}: the paper beside a card for each "
@@ -222,6 +225,14 @@ def main(argv: list[str] | None = None) -> None:
         args.workspace, extra = Path(extra[0]), []
     if extra:
         parser.error(f"unrecognized arguments: {' '.join(extra)}")
+    # `show my-audit`: the one argument is the workspace, not a claim
+    if (
+        args.command == "show"
+        and args.claim
+        and args.workspace == Path(".")
+        and Path(args.claim).is_dir()
+    ):
+        args.claim, args.workspace = None, Path(args.claim)
     if args.command == "osf":
         _osf(args.link, args.dest, args.list, None if args.all else args.max_mb)
         return
@@ -271,7 +282,12 @@ def main(argv: list[str] | None = None) -> None:
             if not result.passed:
                 raise SystemExit(1)
         elif args.command == "show":
-            print(show.render(workspace, args.claim), end="")
+            print(
+                show.render(workspace, args.claim)
+                if args.claim
+                else show.list_claims(workspace),
+                end="",
+            )
         elif args.command == "report":
             page = report.write(workspace).resolve()
             print(

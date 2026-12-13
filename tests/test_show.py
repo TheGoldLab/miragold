@@ -40,3 +40,20 @@ def test_an_unknown_claim_names_the_form_of_an_id(derived, capsys):  # noqa: F81
         cli.main(["show", "R9.9.z", str(derived)])
     cli.main(["show", "R1.1.a", str(derived)])
     assert capsys.readouterr().out.startswith("# Claim R1.1.a")
+
+
+def test_with_no_claim_named_it_lists_the_claims(derived, capsys, monkeypatch):  # noqa: F811
+    text = show.list_claims(derived)
+    assert text.startswith("# 1 claim\n")
+    assert "\n- R1.1.a (" in text
+    cli.main(["show", str(derived)])  # the one argument is the workspace
+    assert capsys.readouterr().out == text
+    monkeypatch.chdir(derived)
+    cli.main(["show"])
+    assert capsys.readouterr().out == text
+
+
+def test_the_list_gives_the_start_of_a_long_quote(derived, monkeypatch):  # noqa: F811
+    monkeypatch.setattr(show, "QUOTE_START", 10)
+    line = show.list_claims(derived).splitlines()[-1]
+    assert line.endswith(" …") and len(line.split(": ", 1)[1]) <= 12

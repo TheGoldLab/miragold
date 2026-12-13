@@ -289,7 +289,7 @@ for now the manifest is written by hand.
 | crosscheck | 6 | record → values printed in more than one claim, compared with each other | rules R1–R3 propose groups; the assistant confirms, splits, or adds them (R4); the tool compares within each group in `miragold check` ([0016](decisions/0016-cross-claim-checks.md)) | `crosscheck` |
 | header | 7 | manifest and first page → the report's header | plain-text answer, checked; skipped once `report/header.html` exists ([0027](decisions/0027-report-header-step.md)) | `header` |
 | verify | 6 | record → checks of every quote, value, and status against the materials | `miragold check` | `check`, `verify`, `values`, `coverage` |
-| report | 7 | evidence graph → human-readable report | `miragold report`, the review page (`miragold review`), one claim as text (`miragold show`) | `report`, `server`, `review`, `show` |
+| report | 7 | evidence graph → human-readable report | `miragold report`, the review page (`miragold review`), one claim or the list of claims as text (`miragold show`) | `report`, `server`, `review`, `show` |
 
 *Guide* is the section of the [user guide](guide.md) that describes the
 stage. The guided command runs them in this order (so verify, whose

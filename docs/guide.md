@@ -496,6 +496,8 @@ they are redone.
   claim of its own that restates it. Every number,
   comparison word, and test name must be in a claim or left out with a
   reason; the left-out items are the coverage check's exclusions (step 6).
+  To look the claims over as a whole before decompose, run `miragold show`
+  ([One claim](#one-claim)).
 - **decompose.** Each new-result claim is split into facets: quantity,
   population, analysis, condition, and display. A claim that names a
   figure or table, or is followed directly by a reference to one
@@ -1004,6 +1006,9 @@ works at any step after segment, from the accepted answers, so it shows the
 latest even before `miragold record`, and says when `record/record.json`
 is older than them. An audit with its own `record/record.py` is shown from
 `record/record.json`.
+
+With no claim named, `miragold show` lists every claim, one line each: its
+ID, its type, and the start of its quote.
 
 ### For MIRA claim graphs
 
