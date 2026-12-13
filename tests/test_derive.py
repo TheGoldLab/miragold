@@ -762,3 +762,19 @@ def test_a_stated_unit_may_be_quoted_from_a_legend_the_claim_cites(tmp_path):
     assert derive.unit_paragraph(tmp_path, "R1.1", "one mouse") is None
     found = derive.unit_paragraph(tmp_path, "R1.1", "one mouse", ("F1.1",))
     assert found is not None and found.section == "Figure 1 legend"
+
+
+def test_a_code_passage_cited_again_in_a_task_points_back():
+    shown = handoffs.Shown()
+    k = (
+        "quantity: `fit.py`, lines 1–2 — fits\n\n```\nx = 1\n```"
+        "\n\nSaved output of code cell 2:\n\n```\n0.5\n```"
+    )
+    first = derive._code_item(k, "R1.1.a", shown)
+    assert first == k
+    again = derive._code_item(k.replace("quantity", "condition"), "R1.2.a", shown)
+    assert again == (
+        "condition: `fit.py`, lines 1–2 — fits\n\n"
+        "(The same as shown above, under claim `R1.1.a`.)\n\n"
+        "(The same as shown above, under claim `R1.1.a`.)"
+    )

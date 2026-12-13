@@ -337,9 +337,13 @@ def claim_tasks(
     return out
 
 
-def describe(label: str, o: Observation) -> list[str]:
+def describe(
+    label: str, o: Observation, shown: handoffs.Shown | None = None
+) -> list[str]:
     """One observation as Markdown lines: its label, source, place, and
-    statement, then its quote and its values, labelled ``O1.v1``, …"""
+    statement, then its quote and its values, labelled ``O1.v1``, … A code
+    or output quote already in ``shown`` points back to the item that shows
+    it."""
     a = o.anchor
     where = {
         "manuscript": lambda: f"{a.section}, paragraph {a.paragraph}",
@@ -353,7 +357,12 @@ def describe(label: str, o: Observation) -> list[str]:
     }[a.kind]()
     lines = [f"- `{label}` ({o.source}, {o.obtained}; {where}): {o.statement}"]
     if a.kind in ("code", "output"):
-        lines += ["", "  ```", *(f"  {x}" for x in a.quote.splitlines()), "  ```"]
+        block = "\n".join(["```", *a.quote.splitlines(), "```"])
+        if shown is not None:
+            block = shown.once(f"{where}\n{block}", f"`{label}`").removeprefix(
+                f"{where}\n"
+            )
+        lines += ["", *(f"  {x}" for x in block.splitlines())]
     elif a.kind == "manuscript":
         lines.append(f"  > {a.quote}")
     for i, v in enumerate(o.values, 1):
@@ -368,6 +377,7 @@ def describe(label: str, o: Observation) -> list[str]:
 
 def render_handoff(h: Handoff) -> str:
     body = []
+    shown = handoffs.Shown()
     for label, text in h.paragraphs.items():
         body += ["", f"## Paragraph {label} ({h.places[label]})", "", text]
         for c in h.claims:
@@ -377,14 +387,14 @@ def render_handoff(h: Handoff) -> str:
             if c.whole:
                 body += ["", "A procedure: compare it as a whole claim.", ""]
                 for ref, o in c.observations.items():
-                    body += describe(ref, o)
+                    body += describe(ref, o, shown)
                 if "whole" in c.searched:
                     body += [f"- {c.searched['whole']}"]
             for facet in c.facets:
                 body += ["", f"#### {facet}", ""]
                 for ref, o in c.observations.items():
                     if c.facet_of[ref] is facet:
-                        body += describe(ref, o)
+                        body += describe(ref, o, shown)
                 if facet.value in c.searched:
                     body += [f"- {c.searched[facet.value]}"]
             if c.cannot:

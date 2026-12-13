@@ -512,11 +512,12 @@ def render_handoff(h: Handoff, docs_file: Path | None = None) -> str:
     list come before the task, as material every derive task shares
     (:func:`handoffs.render`)."""
     body = []
+    shown = handoffs.Shown()
     for label, text in h.paragraphs.items():
         body += ["", f"## Paragraph {label} ({h.places[label]})", "", text]
         for c in h.claims:
             if c.paragraph == label:
-                body += _render_claim(c)
+                body += _render_claim(c, shown)
     shared = []
     if docs_file is None:
         shared = [
@@ -564,7 +565,15 @@ def render_handoff(h: Handoff, docs_file: Path | None = None) -> str:
     return handoffs.render(STEP, h.name, h.instructions, what, body, shared)
 
 
-def _render_claim(c: ClaimTask) -> list[str]:
+def _code_item(k: str, claim: str, shown: handoffs.Shown) -> str:
+    """One code passage (its heading, lines, and any saved output), with the
+    lines and each output shown once per task (:class:`handoffs.Shown`)."""
+    head, _, rest = k.partition("\n\n")
+    blocks = re.split(r"\n\n(?=Saved output of code cell )", rest) if rest else []
+    return "\n\n".join([head, *(shown.once(b, f"claim `{claim}`") for b in blocks)])
+
+
+def _render_claim(c: ClaimTask, shown: handoffs.Shown) -> list[str]:
     body = [
         "",
         f"### Claim `{c.claim}`",
@@ -588,7 +597,9 @@ def _render_claim(c: ClaimTask) -> list[str]:
     body += ["", "What the Methods and the legends it cites say:", ""]
     body += [f"- {m}" for m in c.methods] or ["(nothing found)"]
     body += ["", "The code behind it:", ""]
-    body += [f"- {k}" for k in c.code] or ["(nothing found)"]
+    body += [f"- {_code_item(k, c.claim, shown)}" for k in c.code] or [
+        "(nothing found)"
+    ]
     if c.tests:
         body += ["", "The tests it reports:", ""]
         body += [f"- Test {n}: {t}" for n, t in enumerate(c.tests, 1)]

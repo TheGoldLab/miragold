@@ -280,6 +280,23 @@ def save_answer(workspace: Path, step: str, name: str, accepted: BaseModel) -> P
     return path
 
 
+class Shown:
+    """The long blocks a task has shown (code passages, saved output), so
+    that one cited again later in the same task points back to where it is
+    shown instead of being repeated (decision 0020)."""
+
+    def __init__(self) -> None:
+        self.where: dict[str, str] = {}
+
+    def once(self, block: str, where: str) -> str:
+        """``block`` the first time; after that, a line naming ``where`` it
+        was first shown."""
+        if block in self.where:
+            return f"(The same as shown above, under {self.where[block]}.)"
+        self.where[block] = where
+        return block
+
+
 def render(
     step: str,
     name: str,
