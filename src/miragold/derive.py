@@ -288,6 +288,14 @@ class Stated(Frozen):
     subject: str | None = None
 
 
+class MethodsItem(Frozen):
+    """A Methods or legend sentence trace cited for a facet."""
+
+    facet: Facet
+    quote: NonEmptyStr
+    states: NonEmptyStr
+
+
 class ClaimTask(Frozen):
     claim: ClaimId
     quote: NonEmptyStr
@@ -297,7 +305,7 @@ class ClaimTask(Frozen):
     """What the paragraph states about each facet."""
     stated: tuple[Stated, ...]
     """Labelled ``V1``, ``V2``, numbered through the handoff."""
-    methods: tuple[str, ...]
+    methods: tuple[MethodsItem, ...]
     code: tuple[str, ...]
     """Each cited code passage, as Markdown."""
     tests: tuple[str, ...] = ()
@@ -438,7 +446,7 @@ def plan_handoffs(
                     facets={f.facet: f.states for f in c.facets},
                     stated=tuple(stated),
                     methods=tuple(
-                        f"{f.facet}: “{m.quote}” — {m.states}"
+                        MethodsItem(facet=f.facet, quote=m.quote, states=m.states)
                         for f in facets
                         for m in f.methods
                     ),
@@ -573,6 +581,17 @@ def _code_item(k: str, claim: str, shown: handoffs.Shown) -> str:
     return "\n\n".join([head, *(shown.once(b, f"claim `{claim}`") for b in blocks)])
 
 
+def _methods_item(m: MethodsItem, claim: str, shown: handoffs.Shown) -> str:
+    """One Methods sentence, quoted once per task; after that, a pointer to
+    the claim it is quoted under (decision 0020)."""
+    if m.quote in shown.where:
+        said = f"(the sentence quoted under {shown.where[m.quote]})"
+    else:
+        shown.where[m.quote] = f"claim `{claim}`, {m.facet}"
+        said = f"“{m.quote}”"
+    return f"- {m.facet}: {said} — {m.states}"
+
+
 def _render_claim(c: ClaimTask, shown: handoffs.Shown) -> list[str]:
     body = [
         "",
@@ -595,7 +614,7 @@ def _render_claim(c: ClaimTask, shown: handoffs.Shown) -> list[str]:
     if c.legends:
         body += ["", f"It cites the legend in {', '.join(c.legends)}."]
     body += ["", "What the Methods and the legends it cites say:", ""]
-    body += [f"- {m}" for m in c.methods] or ["(nothing found)"]
+    body += [_methods_item(m, c.claim, shown) for m in c.methods] or ["(nothing found)"]
     body += ["", "The code behind it:", ""]
     body += [f"- {_code_item(k, c.claim, shown)}" for k in c.code] or [
         "(nothing found)"

@@ -85,6 +85,19 @@ def test_the_handoff_lists_each_printed_number_and_the_materials(ws):
     assert "data/trials.json" in shared and "data/trials.json" not in task
 
 
+def test_a_methods_sentence_is_quoted_once_per_task():
+    m = derive.MethodsItem(facet=Facet.QUANTITY, quote="Trials were 2 s.", states="s")
+    shown = handoffs.Shown()
+    assert (
+        derive._methods_item(m, "R1.1.a", shown)
+        == "- quantity: \u201cTrials were 2 s.\u201d \u2014 s"
+    )
+    again = m.model_copy(update={"facet": Facet.CONDITION})
+    assert derive._methods_item(again, "R1.1.b", shown) == (
+        "- condition: (the sentence quoted under claim `R1.1.a`, quantity) \u2014 s"
+    )
+
+
 def test_a_coding_assistant_reads_the_shared_material_once(ws):
     (ws / handoffs.CHOICES).write_text('{"mode": "files"}\n', encoding="utf-8")
     [path] = derive.write_handoffs(ws, settings.load(ws))

@@ -86,3 +86,5 @@ across modes and across audits.
   keeps one label through a compare task and is shown in full once; later
   listings point back to it. Manuscript places are paragraph labels,
   listed once. This made those tasks about a sixth smaller (compare v17).
+  In derive tasks, a Methods sentence is now quoted once too; their size
+  is mostly the code each claim needs, already shown once.
