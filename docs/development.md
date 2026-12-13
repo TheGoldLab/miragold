@@ -14,10 +14,10 @@ scripts/install-hooks
 ```
 
 `uv sync` creates the project's environment (`.venv/`) with the package and
-the development tools, pytest and ruff; `--extra api` adds Anthropic's
-package, which the tests of API mode need (without it they are skipped).
-`scripts/install-hooks` sets up the
-check that keeps audit content out of the repository (below).
+the development tools, pytest and ruff. `--extra api` adds Anthropic's
+package, which the tests of API mode need; without it they are skipped.
+`scripts/install-hooks` sets up the check that keeps audit content out of
+the repository (below).
 
 ## After each change
 
@@ -27,21 +27,22 @@ uv run ruff format
 uv run pytest
 ```
 
-These fix and report lint problems, format the code, and run the tests. The
-tests include rebuilding the example audit
-([examples/example-audit/](../examples/example-audit/README.md)) and
-comparing it with what is committed; after a change that alters its output,
-run `examples/example-audit/rebuild.sh` and commit the result. The same
-checks run on Linux, macOS, and Windows at each push
+These fix and report lint problems, format the code, and run the tests.
+The same checks run on Linux, macOS, and Windows at each push
 (`.github/workflows/tests.yml`), without Anthropic's package.
+
+The tests include rebuilding the example audit
+([examples/example-audit/](../examples/example-audit/README.md)) and
+comparing it with what is committed. After a change that alters its
+output, run `examples/example-audit/rebuild.sh` and commit the result.
 
 After a change to how the PDF is read (`pdflines`, `pdfparagraphs`,
 `equations`, `sections`), also score the PDF test set in `../pdf_testset/`
-(published open-access papers with the publisher's XML) as its README
-says, and add the result to that README, giving this repository's commit.
-Its scripts import from the tool, so a change in the tool's modules
-changes them too. Its `dev` papers may be opened to find a fault; `held`
-and `fresh` papers are scored only.
+as its README says, and add the result to that README with this
+repository's commit. The test set holds published open-access papers with
+the publisher's XML. Its scripts import from the tool, so a change in the
+tool's modules changes them too. Its `dev` papers may be opened to find a
+fault; `held` and `fresh` papers are scored only.
 
 ## Keeping audit content out
 
@@ -49,8 +50,10 @@ The repository is meant to be public; the audits are not. Nothing from an
 audit may be committed: no quotes, values, names, file or script names,
 claim IDs, or counts of claims and findings from a real record, and no
 materials. Examples in the docs, docstrings, tests, and commit messages are
-made up. The hooks run `scripts/check_no_audit_content.py` on each commit,
-commit message, and push, and refuse any that contain:
+made up.
+
+The hooks run `scripts/check_no_audit_content.py` on each commit, commit
+message, and push, and refuse any that contain:
 
 - a term listed in a `release_terms.txt` file, in a workspace or in the
   folder that holds the workspaces (author names, subjects, distinctive
