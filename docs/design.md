@@ -275,28 +275,27 @@ for now the manifest is written by hand.
 
 ## Pipeline
 
-| Stage | Guide | Does | Built |
-|---|---|---|---|
-| materials | 1 | materials → every file, what each data file holds, and what the code reads | the list, `work/materials/files.md`, written at every guided run (`materials`, [0014](decisions/0014-list-the-materials.md)); a pickle is opened, in a separate process, only once the user agrees ([0021](decisions/0021-pickles-approved-once.md)) |
-| extract | 2 | manuscript → structured text with anchors; code and data indexed | `miragold extract` (`extract`): paragraphs from the publisher's XML (`jats`) or the authors' Word file (`docx`), with tables kept as Excel files added as typed-in text (`tables`, [0035](decisions/0035-tables-from-excel-files.md)), each sentence found in the PDF for its page, with characters either leaves out put in from the PDF (`locate`); or a best guess from the PDF's printed lines (`pdflines`, `pdfparagraphs`), its spaces inside words and its hyphens at lines' ends decided from the paper's own words (`pdfparagraphs.Words`) (the tool's own, or GROBID's if a server is named); the text layer quotes are checked against (`pdftext`); display equations (`equations`, [0026](decisions/0026-display-equations.md)); code indexed for trace (`codeindex`). Each build of the record finds every quote again in the paragraphs as now extracted, so extracting again after later steps is safe (`Paragraph.locate`) |
-| layout | 2 | paragraphs read from the PDF → doubtful breaks decided, and fixes named from a fixed list (split, join, legend, heading, not_heading, section, clutter, missing) | optional, offered only for paragraphs read from the PDF and before segment has an answer; the reference list is left out; the answer names paragraphs and sentences, never text; the tool checks and makes the fixes, removes clutter only where it is short and printed on other pages, and lists the rest for the user (`layout`, [0034](decisions/0034-paragraphs-looked-over.md)) |
-| docs | 3 | the authors' documentation → what each file says about running the code | listing, handoff, and check (`docs`); the guided command does it before segment, and derive hands its notes to the assistant writing scripts |
-| segment | 3 | text → claims, each with its type | instructions, files to paste into an assistant, the check and import of its reply, and record claims built from accepted replies (`segment`); the type is given in the same pass (there is no separate classify stage) |
-| decompose | 3 | new-result claim → facets | instructions, the check and import of an assistant's reply, and the Results observations built from it (`decompose`); values are read from the text as printed. Each reported test is copied part by part, and the tool works out p, N, and the effect size from it and builds those findings itself, drafted by the tool (`stats`, [0015](decisions/0015-statistical-tests.md)) |
-| trace | 3 | facets, and procedures whole → methods statements → code → data/outputs | Methods and code, with an assistant that reads the local copy's folder (a coding assistant: each notebook's code cells as a text file, and a map of the code, written once), browses the public repository at the manifest's commit, or, failing that, reads an index of the code and asks for lines (`trace`, `codeindex`); every citation is checked against the local copy, and where it cites nothing, or a test's setting or assumption is stated by only one source or by neither, the tool repeats its searches over the whole Methods and code ([0031](decisions/0031-silence-rests-on-a-search.md)). Claims are batched by the figure or table they are about, so one task reads that code once. For each copied test it also cites the test's settings and any check of its assumptions, and the tool compares them (`stats`, [0015](decisions/0015-statistical-tests.md)) |
-| derive | 4 | facets → recomputed values | an assistant writes one script for up to ten claims; the tool checks it, runs it (once the user agrees, if the script checks flag it; starting MATLAB through `miragold.matlab` is not flagged if the manifest allows it, nor opening a pickle the user agreed to before the step, [0021](decisions/0021-pickles-approved-once.md)), and builds output and data observations from what it saved, and code observations from the lines that set a value (`derive`). For each test the script recomputes, it saves the N, what one value is, the values in each group, and, if it reruns the test, its p; the tool compares the N, the unit, and p with the text (p widened for resampling error) and describes the values, with no status (`stats`, [0015](decisions/0015-statistical-tests.md)) |
-| compare | 5 | sources → status per link | an assistant names the observations and comparisons for each facet, or for a procedure as a whole ([0017](decisions/0017-procedures-traced-whole.md)); statuses are computed from them (`compare`, `schema`), and `miragold record` builds the record from the answers |
-| crosscheck | 6 | record → values printed in more than one claim, compared with each other | rules R1–R3 (restates, same place, same label) propose groups; an assistant confirms, splits, or adds them (R4); the tool compares within each group, in `miragold check`, and writes `work/crosscheck/findings.json` (`crosscheck`, [0016](decisions/0016-cross-claim-checks.md)) |
-| header | 7 | manifest and first page → the report's header | an assistant answers in plain text; the tool checks it and writes `report/header.html`, and the step is skipped once that file exists (`header`, [0027](decisions/0027-report-header-step.md)) |
-| verify | 6 | record → checks of every quote, value, and status against the materials | `miragold check` (`verify`, `values`, `coverage`) |
-| report | 7 | evidence graph → human-readable report | `miragold report`, and the review page (`miragold review`); one claim as text (`miragold show`) |
+| Stage | Guide | Does | How | Modules |
+|---|---|---|---|---|
+| materials | 1 | materials → every file, what each data file holds, and what the code reads | listed at every guided run, `work/materials/files.md` ([0014](decisions/0014-list-the-materials.md)); a pickle is opened, in a separate process, only once the user agrees ([0021](decisions/0021-pickles-approved-once.md)) | `materials` |
+| extract | 2 | manuscript → paragraphs with anchors, the PDF's text layer, display equations, an index of the code | paragraphs from the publisher's XML, the authors' Word file, or, as a last resort, the PDF's printed lines; tables kept as Excel files ([0035](decisions/0035-tables-from-excel-files.md)); equations ([0026](decisions/0026-display-equations.md)). Each build of the record finds every quote again, so extracting again after later steps is safe | `extract`, `jats`, `docx`, `tables`, `locate`, `pdflines`, `pdfparagraphs`, `grobid`, `pdftext`, `equations`, `codeindex` |
+| layout | 2 | paragraphs read from the PDF → doubtful breaks decided, fixes named from a fixed list | optional, before segment has an answer; the answer names paragraphs and sentences, never text; the tool makes the fixes ([0034](decisions/0034-paragraphs-looked-over.md)) | `layout` |
+| docs | 3 | the authors' documentation → what each file says about running the code | done before segment; its notes go to the assistant writing derive's scripts | `docs` |
+| segment | 3 | text → claims, each with its type | the type is given in the same pass (no separate classify stage) | `segment` |
+| decompose | 3 | new-result claim → facets | values read as printed; each reported test copied part by part, and its p, N, and effect size worked out by the tool ([0015](decisions/0015-statistical-tests.md)) | `decompose`, `stats` |
+| trace | 3 | facets, and procedures whole → Methods statements → code → data/outputs | the assistant reads the local copy, browses the public repository at the manifest's commit, or reads an index of the code; every citation is checked against the local copy; where a citation or a test's setting rests on silence, the tool searches again ([0031](decisions/0031-silence-rests-on-a-search.md)); claims batched by figure or table; tests' settings and assumption checks compared ([0015](decisions/0015-statistical-tests.md)) | `trace`, `codeindex`, `stats` |
+| derive | 4 | facets → recomputed values | one script for up to ten claims; the tool checks it, runs it (once the user agrees, if the checks flag it; [0021](decisions/0021-pickles-approved-once.md)), and builds observations from what it saved; for each test, N, unit, and p compared with the text ([0015](decisions/0015-statistical-tests.md)) | `derive`, `values`, `matlab`, `stats` |
+| compare | 5 | sources → status per link | the assistant names the observations and comparisons for each facet, or for a procedure as a whole ([0017](decisions/0017-procedures-traced-whole.md)); statuses are computed from them; `miragold record` builds the record | `compare`, `schema` |
+| crosscheck | 6 | record → values printed in more than one claim, compared with each other | rules R1–R3 propose groups; the assistant confirms, splits, or adds them (R4); the tool compares within each group in `miragold check` ([0016](decisions/0016-cross-claim-checks.md)) | `crosscheck` |
+| header | 7 | manifest and first page → the report's header | plain-text answer, checked; skipped once `report/header.html` exists ([0027](decisions/0027-report-header-step.md)) | `header` |
+| verify | 6 | record → checks of every quote, value, and status against the materials | `miragold check` | `check`, `verify`, `values`, `coverage` |
+| report | 7 | evidence graph → human-readable report | `miragold report`, the review page (`miragold review`), one claim as text (`miragold show`) | `report`, `server`, `review`, `show` |
 
 *Guide* is the section of the [user guide](guide.md) that describes the
 stage. The guided command runs them in this order (so verify, whose
-section is 6, runs after header, just before the report); the stages an
-assistant does, from layout to header, are one table, `steps.STEPS`,
-which gives each the same interface; the guided command and
-`miragold handoff <step>` and `miragold import <step>` all use it. Layout, docs,
+section is 6, runs after header, just before the report). The stages an
+assistant does, from layout to header, share one interface
+(`steps.STEPS`; see [The code](development.md#the-code)). Layout, docs,
 segment, decompose, trace, derive (writing the scripts), compare,
 crosscheck, and header use a language model; the other stages never do.
 A model's output passes the same checks as a hand-built record before it
@@ -381,24 +380,24 @@ given on the nodes) and draw the tab's tree, but are kept
 apart from `depends_on`: they record the graph maker's reading of the
 argument, not what a claim rests on.
 
-## Open questions
+## Known limits
+
+Found in the example audits, while refining the segmentation rules (0002):
+
+- *Notation.* Symbols such as subscripted signal names and Greek
+  statistics render differently in the XML and the PDF text layer, so
+  quotes are often trimmed to their non-math span. Either quotes may omit a
+  claim's symbolic subject, or quote matching needs a mode for math.
+- *Support outside the paper.* A claim can rest only on material in the
+  published peer-review record (a "Reviewer Figure"). The schema has no
+  source for it.
+- *Wrong cross-references.* A sentence can cite the wrong table or
+  figure for values that are correct where they are printed. A finding
+  needs two sources, and this has only the manuscript, so for now it is
+  stated in the summary of the finding that checks the values. It may
+  later become a cross-claim check (0016).
+
+## Future work
 
 - Exports alongside the HTML report (CSV, Markdown).
 - How reviewer decisions in `review/` carry across manuscript revisions.
-- Claim segmentation rules, refined from the example audits (0002). They
-  have raised:
-  - *Notation.* Symbols such as subscripted signal names and Greek
-    statistics render differently in the XML and the PDF text layer, so
-    quotes are often trimmed to their non-math span. Either quotes may omit a
-    claim's symbolic subject, or quote matching needs a mode for math.
-  - *Support outside the paper.* A claim can rest only on material in the
-    published peer-review record (a "Reviewer Figure"). The schema has no
-    source for it.
-  - *Wrong cross-references.* A sentence can cite the wrong table or
-    figure for values that are correct where they are printed. A finding
-    needs two sources, and this has only the manuscript, so for now it is
-    stated in the summary of the finding that checks the values. It may
-    later become a cross-claim check (0016).
-- Quotes interrupted by a full-page figure. `verify` joins a quote across
-  adjacent pages only, so a sentence continued after a figure page is not
-  found.

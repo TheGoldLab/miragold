@@ -161,3 +161,6 @@ on it stays valid.
   name marks it as a threshold (threshold, alpha, α, cutoff, criterion,
   significance level) agrees with a bound at the same number. A p printed
   as 0.05 still differs from "p < 0.05".
+- 2026-12-13: Wrong cross-references (item 7) are now listed in
+  design.md's [Known limits](../design.md#known-limits), which replaced
+  its Open questions.

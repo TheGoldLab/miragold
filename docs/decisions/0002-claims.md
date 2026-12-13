@@ -62,3 +62,6 @@ facet-level comparison is needed to find and explain them.
   several Results claims, and each is compared with it; a list also
   matches how a claim graph links one statement to several places in the
   text.
+- 2026-12-13: design.md's Open questions is now split into Known limits
+  and Future work; the segmentation questions above are in
+  [Known limits](../design.md#known-limits).
