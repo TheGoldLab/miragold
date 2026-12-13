@@ -217,6 +217,9 @@ These hold for every change.
 - Readable: names that say what things are, a docstring on every module and
   public function, and comments that say why rather than what. Match the
   style of the code around a change.
+- Each step keeps its handoffs (`plan_handoffs`, `write_handoffs`,
+  `import_answer`) in its own module. A long module is divided by section
+  markers (`# --- ... ---`) rather than split into several files.
 - New behavior gets a test. Test examples are made up.
 
 **Workspaces**
