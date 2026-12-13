@@ -1310,14 +1310,23 @@ def _gaps(page: _Page, absent: Sequence[str] = ()) -> str:
   </section>"""
 
 
-def _cross_pending(page: _Page) -> str:
-    """A line saying values across claims are not compared yet, if so."""
-    if page.cross is not None:
-        return ""
-    return (
-        '<p class="uncovered">Values across claims: not compared yet; the '
-        "crosscheck step waits for an answer for this record.</p>"
-    )
+def _cross_line(page: _Page) -> str:
+    """A line saying how many groups of values across claims were compared
+    and how many differ, or that they are not compared yet."""
+    if page.cross is None:
+        text = (
+            "not compared yet; the crosscheck step waits for an answer for this record"
+        )
+    elif not page.cross:
+        text = "no groups of values to compare"
+    else:
+        n, dif = len(page.cross), sum(x.status is Status.DIFFERS for x in page.cross)
+        cards = "card X1" if n == 1 else f"cards X1–X{n}"
+        text = (
+            f"{plural(n, 'group')} compared ({cards} in Claims); "
+            f"{dif or 'none'} {'differs' if dif == 1 else 'differ'}"
+        )
+    return f'<p class="uncovered">Values across claims: {text}.</p>'
 
 
 LINK_LABEL = {
@@ -1664,7 +1673,7 @@ def render(workspace: Path) -> tuple[str, str]:
         "{{UNCOVERED}}": escape(", ".join(uncovered)) or "none",
         "{{COVERAGE}}": coverage,
         "{{GAPS}}": _gaps(page, absent),
-        "{{CROSS_PENDING}}": _cross_pending(page),
+        "{{CROSS}}": _cross_line(page),
         "{{BY_SECTION}}": page.by_section(),
         "{{GRAPH_TAB}}": (
             '<button role="tab" type="button" data-tab="graph" aria-selected="false">'

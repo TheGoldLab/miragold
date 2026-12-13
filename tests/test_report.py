@@ -224,6 +224,7 @@ def test_a_value_printed_in_two_claims_is_listed_and_on_both_cards(ws, monkeypat
     cards = re.findall(r'<details class="card st.*?</div>\n</details>', html, re.DOTALL)
     assert sum('href="#card-X1">X1</a>' in c for c in cards) == 2
     assert 'value="across" checked> Across claims' in html
+    assert "Values across claims: 1 group compared (card X1 in Claims); " in html
     review.add(ws / review.LOG, review.Entry(
         operation=review.Operation.CONFIRM, target_kind=review.Target.CROSS,
         target=x.id, reason="The same trials.", reviewer="A. Reviewer",

@@ -890,7 +890,8 @@ prints the file's full path to open in your browser
 - on the right, three tabs ([0030](decisions/0030-whole-paper-into-claims.md)):
   - **About**: the audit's header and footer, the counts, a table of
     outcomes by section with the *not verifiable* findings counted by kind
-    of reason, the status paragraph, coverage, and *What could
+    of reason, the status paragraph, coverage, how many groups of values
+    across claims were compared and how many differ, and *What could
     not be checked* (the gaps in the materials, each also noted on the
     cards of the claims it affects);
   - **Claims**: a card for each claim, setting out what the Results,
