@@ -148,3 +148,9 @@ everyone.
   trace: 8 claims; derive: 10 claims); and the command is built (notes
   above). A website assistant connecting to the tool directly is still
   open; a coding assistant now reads the workspace's files itself.
+- 2026-12-13: The three ways in item 3 are now called a chat (tasks go
+  by the clipboard, or by a file where the clipboard cannot be used), a
+  coding assistant, and API mode. The guide says how to choose and how
+  each works: [The guided audit](../guide.md#the-guided-audit),
+  [With a coding assistant](../guide.md#with-a-coding-assistant), and
+  [API mode](../guide.md#api-mode).
