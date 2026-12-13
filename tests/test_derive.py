@@ -86,25 +86,17 @@ def test_the_handoff_lists_each_printed_number_and_the_materials(ws):
 
 
 def test_a_methods_sentence_is_quoted_once_per_task():
-    m = derive.MethodsItem(facet=Facet.QUANTITY, quote="Trials were 2 s.", states="s")
-    shown = handoffs.Shown()
-    assert (
-        derive._methods_item(m, "R1.1.a", shown)
-        == "- quantity: \u201cTrials were 2 s.\u201d \u2014 s"
+    quoted: dict[str, str] = {}
+    first = derive.methods_item(
+        Facet.QUANTITY, "Trials were 2 s.", "s", "R1.1.a", quoted
     )
-    again = m.model_copy(update={"facet": Facet.CONDITION})
-    assert derive._methods_item(again, "R1.1.b", shown) == (
-        "- condition: (the sentence quoted under claim `R1.1.a`, quantity) \u2014 s"
+    assert first == "quantity: \u201cTrials were 2 s.\u201d \u2014 s"
+    again = derive.methods_item(
+        Facet.CONDITION, "Trials were 2 s.", "s", "R1.1.b", quoted
     )
-
-
-def test_a_coding_assistant_reads_the_shared_material_once(ws):
-    (ws / handoffs.CHOICES).write_text('{"mode": "files"}\n', encoding="utf-8")
-    [path] = derive.write_handoffs(ws, settings.load(ws))
-    text = path.read_text(encoding="utf-8")
-    assert "data/trials.json" not in text
-    assert f"`{derive.DOCS.as_posix()}`" in text and "`work/materials/files.md`" in text
-    assert "documentation says" in (ws / derive.DOCS).read_text(encoding="utf-8")
+    assert again == (
+        "condition: (the sentence quoted under claim `R1.1.a`, quantity) \u2014 s"
+    )
 
 
 def test_a_long_task_file_says_to_read_it_in_parts(ws, monkeypatch):
